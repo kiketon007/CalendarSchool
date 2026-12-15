@@ -1251,7 +1251,8 @@ export interface paths {
          *     repetidos se colapsan) y las mismas reglas que el registro; no hay unicidad. `courseId` es
          *     obligatorio y `classId`, si viene, es opcional. `cafeteria` (si come en el comedor) es
          *     obligatorio. Con `cafeteria: true`, `scholarship` (beca de comedor) es obligatorio; con
-         *     `cafeteria: false`, `scholarship` y `foodType` no se admiten (`400` con `NOT_ALLOWED`).
+         *     `cafeteria: false`, `scholarship` y `foodType` se ignoran sin error y el alumno nuevo los guarda
+         *     como `null`.
          *     `foodType` tiene como máximo 255 caracteres y `observations` 5000, tras recortar los extremos;
          *     vacíos equivalen a `null`.
          *
@@ -1303,7 +1304,8 @@ export interface paths {
          *
          *     **Reglas.** Las mismas que `POST /api/students`. Lo que falta o es `null` (`classId`, `foodType`,
          *     `observations`) deja el campo vacío: no significa «no tocar». Con `cafeteria: false`, la beca y el
-         *     tipo de comida se guardan como `null`.
+         *     tipo de comida del cuerpo se ignoran y se conservan los que el alumno ya tenía guardados (dar de
+         *     baja a un alumno del comedor no borra su beca ni su tipo de comida).
          *
          *     **Curso y clase.** El curso debe ser del colegio y la clase, si se indica, de ese curso (`400` con
          *     `NOT_FOUND` en `courseId` o `classId`, sin distinguir los casos). Un alumno sin curso (se borró el
@@ -1881,7 +1883,8 @@ export interface paths {
          *     Errores de campo (`400`, no se guarda nada), en el orden del cuerpo: `closedDays` (`REQUIRED` si
          *     falta o no es una lista, `INVALID_LENGTH` con más de 366 elementos) y `closedDays[<i>]`
          *     (`REQUIRED`, `INVALID_FORMAT` si no es una fecha real `AAAA-MM-DD`, `OUT_OF_RANGE` si cae fuera
-         *     del periodo del calendario).
+         *     del periodo del calendario, `NOT_ALLOWED` si el día no estaba sin comedor y ya tiene lista de
+         *     asistencia de alguna clase: se rechaza todo el cuerpo).
          */
         put: operations["replaceDiningClosedDays"];
         post?: never;
@@ -1943,10 +1946,93 @@ export interface paths {
         /**
          * Archiva un calendario del comedor
          * @description Archiva el calendario vigente: queda en solo lectura para siempre (no se desarchiva ni se borra) y el
-         *     colegio puede crear el siguiente. Solo el rol `ADMIN`. No lleva cuerpo. Archivar uno ya archivado
-         *     responde `409 DINING_CALENDAR_ARCHIVED`.
+         *     colegio puede crear el siguiente. Solo el rol `ADMIN`. El cuerpo es opcional: si el calendario tiene
+         *     días de comedor pasados sin ninguna lista (`daysWithoutList`) y no trae `confirmDaysWithoutList: true`,
+         *     responde `409 DINING_CALENDAR_DAYS_WITHOUT_LIST` sin archivar. Archivar uno ya archivado responde
+         *     `409 DINING_CALENDAR_ARCHIVED`.
          */
         post: operations["archiveDiningCalendar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/dining/today": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Dice si hoy hay comedor, sin dar acceso al calendario
+         * @description Devuelve el día de hoy en hora de Madrid y su estado frente al calendario vigente del colegio, para
+         *     los roles `ADMIN` y `MEMBER`. Un `MEMBER` no puede consultar el calendario, así que esto es lo único
+         *     que sabe: **nunca** devuelve el calendario, sus días marcados ni ningún precio. El estado es
+         *     `OPEN`, `WEEKEND`, `CLOSED` (día sin comedor), `OUTSIDE_PERIOD` o `NO_ACTIVE_CALENDAR` (hoy
+         *     nunca es `FUTURE`).
+         */
+        get: operations["getDiningToday"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/dining/attendance/classes/{classId}/days/{date}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description Identificador de la clase. Un valor que no es un UUID se trata como una clase inexistente (`404`),
+                 *     igual que la de otro colegio.
+                 */
+                classId: components["parameters"]["DiningAttendanceClassId"];
+                /** @description Día de la lista, `AAAA-MM-DD`. Una fecha que no existe es un `400` con `INVALID_FORMAT` en `date`. */
+                date: components["parameters"]["DiningAttendanceDate"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Panel de asistencia de una clase en un día
+         * @description Devuelve el panel para pasar lista de una clase del colegio de la persona que hace la petición, en
+         *     los roles `ADMIN` y `MEMBER`. Un `MEMBER` solo puede pedir el día de hoy en hora de Madrid: con otra
+         *     fecha responde `403` (antes de mirar nada más). Un `ADMIN` puede pedir cualquier día.
+         *
+         *     Un día que no está `OPEN` responde `200` con su `status` y las listas vacías: el motivo es parte del
+         *     panel. Con el día `OPEN`, `students` trae los alumnos que hoy están en la clase con comedor más los
+         *     que ya tienen fila en la lista de ese día (aunque hoy estén en otra clase o sin comedor), sin los
+         *     alumnos borrados, por apellidos y nombre con la comparación del castellano; `addableStudents` trae
+         *     los alumnos de la clase sin comedor que aún no están en la lista. **Nunca** incluye `foodType` ni
+         *     `observations`. Un alumno con comedor y sin clase no aparece en ningún panel.
+         */
+        get: operations["getDiningAttendance"];
+        /**
+         * Guarda la lista de asistencia de una clase en un día
+         * @description Crea la lista de la clase y el día si no existe (también sin ningún cambio: una lista con 0
+         *     asistentes es distinta de «no se ha pasado lista») y aplica los cambios **por alumno**, sin tocar a
+         *     los que no vienen en el cuerpo: dos personas que pasan lista a la vez se suman. Es la excepción a
+         *     «estado final» de los `PUT` del proyecto, y por eso el cliente envía solo lo que cambió. Roles
+         *     `ADMIN` y `MEMBER`; un `MEMBER` solo puede guardar el día de hoy en hora de Madrid (`403` con otra
+         *     fecha, antes de validar el cuerpo); un `ADMIN` puede corregir o crear la de un día pasado.
+         *
+         *     El día debe estar `OPEN` (calendario vigente, laborable, con comedor, dentro del periodo y no
+         *     futuro): si no, `409 DINING_DAY_NOT_OPEN` sin guardar nada. La comprobación se hace dentro de la
+         *     transacción, con el calendario bloqueado.
+         *
+         *     Errores de campo (`400`, no se guarda nada): `changes` y `removals` (`INVALID_LENGTH` con más de
+         *     200 elementos), `changes[<i>].studentId` y `removals[<i>]` (`REQUIRED`, `INVALID_FORMAT` si no es un
+         *     UUID, `DUPLICATE` si se repite el alumno, `NOT_FOUND` si no es un alumno de la clase ni tiene fila
+         *     en la lista), `changes[<i>].attended` (`REQUIRED`, `INVALID_FORMAT`) y `removals[<i>]` con
+         *     `NOT_ALLOWED` si el alumno no es uno «añadido» de la lista. Una fila nueva de un alumno sin comedor
+         *     queda como «añadida» y no cambia su ficha.
+         */
+        put: operations["saveDiningAttendance"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2137,13 +2223,13 @@ export interface components {
             /** @description Si el alumno come en el comedor */
             cafeteria: boolean;
             /**
-             * @description Si tiene beca de comedor. Obligatorio con `cafeteria: true`; con `cafeteria: false` no se
-             *     admite (`400` con `NOT_ALLOWED`)
+             * @description Si tiene beca de comedor. Obligatorio con `cafeteria: true`; con `cafeteria: false` se
+             *     ignora
              */
             scholarship?: null | boolean;
             /**
-             * @description Tipo de comida (hasta 255 caracteres), p. ej. «Vegetariana». Dato sensible. Solo con
-             *     `cafeteria: true` (si no, `400` con `NOT_ALLOWED`); vacío equivale a `null`
+             * @description Tipo de comida (hasta 255 caracteres), p. ej. «Vegetariana». Dato sensible. Con
+             *     `cafeteria: false` se ignora; vacío equivale a `null`
              */
             foodType?: null | string;
             /**
@@ -2154,7 +2240,8 @@ export interface components {
         };
         /**
          * @description Estado final de un alumno: los mismos campos y reglas que `CreateStudentRequest`. Lo que falta o
-         *     es `null` (`classId`, `foodType`, `observations`) deja el campo vacío.
+         *     es `null` (`classId`, `foodType` con comedor, `observations`) deja el campo vacío; con
+         *     `cafeteria: false` se conservan la beca y el tipo de comida guardados.
          */
         UpdateStudentRequest: components["schemas"]["CreateStudentRequest"];
         /**
@@ -3373,6 +3460,11 @@ export interface components {
             archivedAt: string | null;
         };
         DiningCalendar: components["schemas"]["DiningCalendarSummary"] & {
+            /**
+             * @description Días de comedor del periodo anteriores a hoy (laborables y no marcados sin comedor) en los que
+             *     ninguna clase tiene lista, ordenados. El de hoy no cuenta.
+             */
+            daysWithoutList: components["schemas"]["IsoDate"][];
             /** @description Días laborables sin comedor, ordenados. Los fines de semana no se guardan */
             closedDays: components["schemas"]["IsoDate"][];
             /** @description Tramos de precio, del más antiguo al más reciente (siempre hay al menos uno) */
@@ -3411,11 +3503,90 @@ export interface components {
                 calendar: components["schemas"]["DiningCalendar"];
             };
         };
+        ArchiveDiningCalendarRequest: {
+            /**
+             * @description `true` para archivar aunque haya días de comedor pasados sin ninguna lista (`daysWithoutList`);
+             *     sin él, el archivado se rechaza con `409 DINING_CALENDAR_DAYS_WITHOUT_LIST`
+             */
+            confirmDaysWithoutList?: boolean;
+        };
+        /**
+         * @description Estado de una fecha frente al calendario vigente, en este orden de comprobación: `NO_ACTIVE_CALENDAR`,
+         *     `OUTSIDE_PERIOD`, `FUTURE`, `WEEKEND`, `CLOSED` (marcado sin comedor) y `OPEN`. Solo `OPEN` admite lista
+         * @enum {string}
+         */
+        DiningDayStatus: "OPEN" | "WEEKEND" | "CLOSED" | "FUTURE" | "OUTSIDE_PERIOD" | "NO_ACTIVE_CALENDAR";
+        DiningToday: {
+            date: components["schemas"]["IsoDate"];
+            status: components["schemas"]["DiningDayStatus"];
+        };
+        DiningTodayResponse: {
+            /** @constant */
+            success: true;
+            data: {
+                today: components["schemas"]["DiningToday"];
+            };
+        };
+        DiningAttendanceStudent: {
+            /** Format: uuid */
+            id: string;
+            firstName: string;
+            lastName: string;
+            /** @description Cierto solo si el alumno tiene comedor y beca */
+            scholarship: boolean;
+            /** @description Si consta como asistente (falso si aún no tiene fila en la lista) */
+            attended: boolean;
+            /** @description El alumno no tenía comedor cuando entró en la lista del día */
+            added: boolean;
+        };
+        DiningAddableStudent: {
+            /** Format: uuid */
+            id: string;
+            firstName: string;
+            lastName: string;
+        };
+        DiningAttendanceRef: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+        };
+        DiningAttendance: {
+            date: components["schemas"]["IsoDate"];
+            status: components["schemas"]["DiningDayStatus"];
+            class: components["schemas"]["DiningAttendanceRef"];
+            course: components["schemas"]["DiningAttendanceRef"];
+            /** @description Si la lista del día existe (una lista guardada sin asistentes cuenta) */
+            listSaved: boolean;
+            /**
+             * Format: date-time
+             * @description Último guardado de la lista, o `null` si no existe
+             */
+            savedAt: string | null;
+            students: components["schemas"]["DiningAttendanceStudent"][];
+            addableStudents: components["schemas"]["DiningAddableStudent"][];
+        };
+        DiningAttendanceResponse: {
+            /** @constant */
+            success: true;
+            data: {
+                attendance: components["schemas"]["DiningAttendance"];
+            };
+        };
+        SaveDiningAttendanceRequest: {
+            /** @description Solo los alumnos que cambian (se crea o se actualiza su fila) */
+            changes?: {
+                /** Format: uuid */
+                studentId: string;
+                attended: boolean;
+            }[];
+            /** @description Alumnos «añadidos» que se quitan de la lista */
+            removals?: string[];
+        };
         /**
          * @description Código de error estable que el frontend traduce por i18n
          * @enum {string}
          */
-        ErrorCode: "NOT_FOUND" | "INVALID_JSON" | "PAYLOAD_TOO_LARGE" | "UNSUPPORTED_MEDIA_TYPE" | "INTERNAL_ERROR" | "REQUEST_TIMEOUT" | "DATABASE_UNAVAILABLE" | "VALIDATION_ERROR" | "EMAIL_ALREADY_REGISTERED" | "SCHOOL_ALREADY_REGISTERED" | "CAPTCHA_CHALLENGE_REQUIRED" | "CAPTCHA_FAILED" | "TOO_MANY_REQUESTS" | "INVALID_SESSION" | "ORIGIN_NOT_ALLOWED" | "CAPTCHA_UNAVAILABLE" | "INVALID_CREDENTIALS" | "ACCOUNT_SUSPENDED" | "FORBIDDEN" | "LAST_ADMIN_REQUIRED" | "CANNOT_SUSPEND_SELF" | "USER_NOT_ACTIVE" | "ACCESS_LINK_INVALID" | "COURSE_ALREADY_EXISTS" | "COURSE_CHANGED" | "CLASS_ALREADY_HAS_TUTOR" | "PROFESSOR_ALREADY_TUTOR" | "CALENDAR_ALREADY_EXISTS" | "SUBJECT_ALREADY_EXISTS" | "SUBJECT_CODE_ALREADY_EXISTS" | "COURSE_HAS_NO_CALENDAR" | "SCHEDULE_NOT_READY" | "GENERATION_IN_PROGRESS" | "GENERATION_NOT_CANCELLABLE" | "SCHEDULE_NOT_DRAFT" | "DINING_CALENDAR_ALREADY_EXISTS" | "DINING_CALENDAR_ALREADY_ACTIVE" | "DINING_CALENDAR_ARCHIVED";
+        ErrorCode: "NOT_FOUND" | "INVALID_JSON" | "PAYLOAD_TOO_LARGE" | "UNSUPPORTED_MEDIA_TYPE" | "INTERNAL_ERROR" | "REQUEST_TIMEOUT" | "DATABASE_UNAVAILABLE" | "VALIDATION_ERROR" | "EMAIL_ALREADY_REGISTERED" | "SCHOOL_ALREADY_REGISTERED" | "CAPTCHA_CHALLENGE_REQUIRED" | "CAPTCHA_FAILED" | "TOO_MANY_REQUESTS" | "INVALID_SESSION" | "ORIGIN_NOT_ALLOWED" | "CAPTCHA_UNAVAILABLE" | "INVALID_CREDENTIALS" | "ACCOUNT_SUSPENDED" | "FORBIDDEN" | "LAST_ADMIN_REQUIRED" | "CANNOT_SUSPEND_SELF" | "USER_NOT_ACTIVE" | "ACCESS_LINK_INVALID" | "COURSE_ALREADY_EXISTS" | "COURSE_CHANGED" | "CLASS_ALREADY_HAS_TUTOR" | "PROFESSOR_ALREADY_TUTOR" | "CALENDAR_ALREADY_EXISTS" | "SUBJECT_ALREADY_EXISTS" | "SUBJECT_CODE_ALREADY_EXISTS" | "COURSE_HAS_NO_CALENDAR" | "SCHEDULE_NOT_READY" | "GENERATION_IN_PROGRESS" | "GENERATION_NOT_CANCELLABLE" | "SCHEDULE_NOT_DRAFT" | "DINING_CALENDAR_ALREADY_EXISTS" | "DINING_CALENDAR_ALREADY_ACTIVE" | "DINING_CALENDAR_ARCHIVED" | "DINING_DAY_NOT_OPEN" | "DINING_CALENDAR_DAYS_WITHOUT_LIST";
         ErrorResponse: {
             /** @constant */
             success: false;
@@ -3430,7 +3601,8 @@ export interface components {
         /**
          * @description Motivo por el que un campo no es válido. Códigos genéricos, reutilizables entre
          *     historias; el frontend traduce la pareja campo-código por i18n. `NOT_ALLOWED` es un campo que no
-         *     se admite por el valor de otro (la beca de un alumno que no come en el comedor). `INVALID_RANGE`
+         *     se admite por el valor de otro o por el estado de los datos guardados (un día sin comedor que ya tiene
+         *     lista de asistencia). `INVALID_RANGE`
          *     es un intervalo cuyo final no es posterior a su inicio, `TOO_LONG` uno que supera la duración
          *     máxima y `OVERLAP` uno que empieza antes de que acabe el anterior (los periodos de un
          *     calendario). `OUT_OF_RANGE` es un número o una fecha fuera de su intervalo (las sesiones semanales de una
@@ -3808,6 +3980,70 @@ export interface components {
                  *       "error": {
                  *         "code": "NOT_FOUND",
                  *         "message": "El calendario del comedor no existe"
+                 *       }
+                 *     }
+                 */
+                "application/json": components["schemas"]["ErrorResponse"];
+            };
+        };
+        /**
+         * @description La clase no existe en el colegio de la persona que hace la petición: el identificador es de otro
+         *     colegio, no existe o no es un UUID. No se distingue el caso.
+         */
+        DiningClassNotFound: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "success": false,
+                 *       "error": {
+                 *         "code": "NOT_FOUND",
+                 *         "message": "La clase no existe"
+                 *       }
+                 *     }
+                 */
+                "application/json": components["schemas"]["ErrorResponse"];
+            };
+        };
+        /**
+         * @description El día no admite lista de asistencia (`DINING_DAY_NOT_OPEN`): es futuro, fin de semana, día sin
+         *     comedor, queda fuera del periodo del calendario vigente o el colegio no tiene calendario vigente (o
+         *     está archivado). No se guarda nada.
+         */
+        DiningDayNotOpen: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "success": false,
+                 *       "error": {
+                 *         "code": "DINING_DAY_NOT_OPEN",
+                 *         "message": "El día no admite lista de asistencia"
+                 *       }
+                 *     }
+                 */
+                "application/json": components["schemas"]["ErrorResponse"];
+            };
+        };
+        /**
+         * @description No se archiva: el calendario ya está archivado (`DINING_CALENDAR_ARCHIVED`) o tiene días de comedor
+         *     pasados sin ninguna lista y no se ha confirmado (`DINING_CALENDAR_DAYS_WITHOUT_LIST`). No cambia nada.
+         */
+        DiningArchiveConflict: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "success": false,
+                 *       "error": {
+                 *         "code": "DINING_CALENDAR_DAYS_WITHOUT_LIST",
+                 *         "message": "El calendario del comedor tiene días de comedor sin lista"
                  *       }
                  *     }
                  */
@@ -4271,6 +4507,13 @@ export interface components {
          *     inexistente (`404`), igual que el de otro colegio.
          */
         DiningCalendarId: string;
+        /**
+         * @description Identificador de la clase. Un valor que no es un UUID se trata como una clase inexistente (`404`),
+         *     igual que la de otro colegio.
+         */
+        DiningAttendanceClassId: string;
+        /** @description Día de la lista, `AAAA-MM-DD`. Una fecha que no existe es un `400` con `INVALID_FORMAT` en `date`. */
+        DiningAttendanceDate: components["schemas"]["IsoDate"];
     };
     requestBodies: never;
     headers: {
@@ -9242,7 +9485,16 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                /**
+                 * @example {
+                 *       "confirmDaysWithoutList": true
+                 *     }
+                 */
+                "application/json": components["schemas"]["ArchiveDiningCalendarRequest"];
+            };
+        };
         responses: {
             /** @description El calendario archivado, con `archivedAt` */
             200: {
@@ -9277,10 +9529,202 @@ export interface operations {
                     "application/json": components["schemas"]["DiningCalendarResponse"];
                 };
             };
+            400: components["responses"]["ValidationError"];
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["DiningCalendarNotFound"];
-            409: components["responses"]["DiningCalendarArchived"];
+            409: components["responses"]["DiningArchiveConflict"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    getDiningToday: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description El día de hoy y su estado */
+            200: {
+                headers: {
+                    "Cache-Control": components["headers"]["NoStore"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "success": true,
+                     *       "data": {
+                     *         "today": {
+                     *           "date": "2026-11-10",
+                     *           "status": "OPEN"
+                     *         }
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["DiningTodayResponse"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    getDiningAttendance: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description Identificador de la clase. Un valor que no es un UUID se trata como una clase inexistente (`404`),
+                 *     igual que la de otro colegio.
+                 */
+                classId: components["parameters"]["DiningAttendanceClassId"];
+                /** @description Día de la lista, `AAAA-MM-DD`. Una fecha que no existe es un `400` con `INVALID_FORMAT` en `date`. */
+                date: components["parameters"]["DiningAttendanceDate"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description El panel (un día sin lista guardada tiene `listSaved: false` y todos sin marcar) */
+            200: {
+                headers: {
+                    "Cache-Control": components["headers"]["NoStore"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "success": true,
+                     *       "data": {
+                     *         "attendance": {
+                     *           "date": "2026-11-10",
+                     *           "status": "OPEN",
+                     *           "class": {
+                     *             "id": "0192f5a0-0000-7000-8000-0000000000e1",
+                     *             "name": "A"
+                     *           },
+                     *           "course": {
+                     *             "id": "0192f5a0-0000-7000-8000-0000000000d1",
+                     *             "name": "1º Primaria"
+                     *           },
+                     *           "listSaved": false,
+                     *           "savedAt": null,
+                     *           "students": [
+                     *             {
+                     *               "id": "0192f5a0-0000-7000-8000-0000000000a1",
+                     *               "firstName": "Ana",
+                     *               "lastName": "García",
+                     *               "scholarship": true,
+                     *               "attended": false,
+                     *               "added": false
+                     *             }
+                     *           ],
+                     *           "addableStudents": [
+                     *             {
+                     *               "id": "0192f5a0-0000-7000-8000-0000000000a2",
+                     *               "firstName": "Luis",
+                     *               "lastName": "Pérez"
+                     *             }
+                     *           ]
+                     *         }
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["DiningAttendanceResponse"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["DiningClassNotFound"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    saveDiningAttendance: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description Identificador de la clase. Un valor que no es un UUID se trata como una clase inexistente (`404`),
+                 *     igual que la de otro colegio.
+                 */
+                classId: components["parameters"]["DiningAttendanceClassId"];
+                /** @description Día de la lista, `AAAA-MM-DD`. Una fecha que no existe es un `400` con `INVALID_FORMAT` en `date`. */
+                date: components["parameters"]["DiningAttendanceDate"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "changes": [
+                 *         {
+                 *           "studentId": "0192f5a0-0000-7000-8000-0000000000a1",
+                 *           "attended": true
+                 *         }
+                 *       ],
+                 *       "removals": []
+                 *     }
+                 */
+                "application/json": components["schemas"]["SaveDiningAttendanceRequest"];
+            };
+        };
+        responses: {
+            /** @description El panel tal como queda guardado */
+            200: {
+                headers: {
+                    "Cache-Control": components["headers"]["NoStore"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "success": true,
+                     *       "data": {
+                     *         "attendance": {
+                     *           "date": "2026-11-10",
+                     *           "status": "OPEN",
+                     *           "class": {
+                     *             "id": "0192f5a0-0000-7000-8000-0000000000e1",
+                     *             "name": "A"
+                     *           },
+                     *           "course": {
+                     *             "id": "0192f5a0-0000-7000-8000-0000000000d1",
+                     *             "name": "1º Primaria"
+                     *           },
+                     *           "listSaved": true,
+                     *           "savedAt": "2026-11-10T09:12:00.000Z",
+                     *           "students": [
+                     *             {
+                     *               "id": "0192f5a0-0000-7000-8000-0000000000a1",
+                     *               "firstName": "Ana",
+                     *               "lastName": "García",
+                     *               "scholarship": true,
+                     *               "attended": true,
+                     *               "added": false
+                     *             }
+                     *           ],
+                     *           "addableStudents": []
+                     *         }
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["DiningAttendanceResponse"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["DiningClassNotFound"];
+            409: components["responses"]["DiningDayNotOpen"];
             500: components["responses"]["InternalError"];
             503: components["responses"]["ServiceUnavailable"];
         };

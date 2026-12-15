@@ -400,7 +400,7 @@ describe('DiningCalendarPage', () => {
       expect(archive).not.toHaveBeenCalled();
       await u.click(within(dialog).getByRole('button', { name: texts.archiveModal.confirm }));
 
-      expect(archive).toHaveBeenCalledExactlyOnceWith(expect.any(Function), ACTIVE_ID);
+      expect(archive).toHaveBeenCalledExactlyOnceWith(expect.any(Function), ACTIVE_ID, false);
       expect(JSON.parse((await screen.findByTestId('probe')).textContent ?? '')).toEqual({
         path: '/comedor',
         state: { diningArchived: '2026-2027' },
@@ -436,6 +436,121 @@ describe('DiningCalendarPage', () => {
       await u.click(within(dialog).getByRole('button', { name: texts.archiveModal.confirm }));
 
       expect(await within(dialog).findByRole('alert')).toHaveTextContent(texts.archiveModal.error);
+    });
+
+    describe('with days of dining without a list', () => {
+      const withDays = {
+        ...activeCalendar,
+        daysWithoutList: ['2026-11-03', '2026-11-04'],
+      };
+
+      it('lists the days, asks to archive anyway and sends the confirmation', async () => {
+        get.mockResolvedValue({ status: 'loaded', calendar: withDays });
+        archive.mockResolvedValue(updated({ ...withDays, archivedAt: '2026-12-14T10:00:00.000Z' }));
+        const u = user();
+        renderPage();
+        await screen.findByRole('heading', { level: 1 });
+
+        await u.click(screen.getByRole('button', { name: texts.calendar.archive.button }));
+        const dialog = await screen.findByRole('dialog');
+
+        expect(
+          within(dialog).getByRole('heading', { name: texts.archiveModal.daysTitle }),
+        ).toBeInTheDocument();
+        expect(within(dialog).getAllByRole('listitem')).toHaveLength(2);
+        expect(
+          within(dialog).queryByRole('button', { name: texts.archiveModal.confirm }),
+        ).toBeNull();
+        await u.click(
+          within(dialog).getByRole('button', { name: texts.archiveModal.confirmWithDays }),
+        );
+
+        expect(archive).toHaveBeenCalledExactlyOnceWith(expect.any(Function), ACTIVE_ID, true);
+        expect(await screen.findByTestId('probe')).toBeInTheDocument();
+      });
+
+      it('names ten days and summarises the rest', async () => {
+        const many = Array.from(
+          { length: 14 },
+          (_, index) => `2026-11-${String(index + 2).padStart(2, '0')}`,
+        );
+        get.mockResolvedValue({
+          status: 'loaded',
+          calendar: { ...activeCalendar, daysWithoutList: many },
+        });
+        const u = user();
+        renderPage();
+        await screen.findByRole('heading', { level: 1 });
+
+        await u.click(screen.getByRole('button', { name: texts.calendar.archive.button }));
+        const dialog = await screen.findByRole('dialog');
+
+        expect(within(dialog).getAllByRole('listitem')).toHaveLength(11);
+        expect(within(dialog).getByText('y 4 más')).toBeInTheDocument();
+      });
+
+      it('shows the updated days when the server finds new ones after the page was loaded', async () => {
+        archive.mockResolvedValue({ status: 'daysWithoutList' });
+        const u = user();
+        renderPage();
+        await screen.findByRole('heading', { level: 1 });
+        await u.click(screen.getByRole('button', { name: texts.calendar.archive.button }));
+        const dialog = await screen.findByRole('dialog');
+        expect(within(dialog).queryByTestId('archive-days')).toBeNull();
+        get.mockResolvedValue({ status: 'loaded', calendar: withDays });
+
+        await u.click(within(dialog).getByRole('button', { name: texts.archiveModal.confirm }));
+
+        expect(await within(dialog).findByRole('alert')).toHaveTextContent(
+          texts.archiveModal.daysChanged,
+        );
+        expect(await within(dialog).findByTestId('archive-days')).toBeInTheDocument();
+        expect(within(dialog).getAllByRole('listitem')).toHaveLength(2);
+        expect(screen.getByRole('dialog')).toBe(dialog);
+      });
+    });
+  });
+
+  describe('days with a saved list', () => {
+    it('names the days that already have a list and keeps the marks, saving nothing else', async () => {
+      replaceClosedDays.mockResolvedValue({
+        status: 'validationError',
+        details: [{ field: 'closedDays[1]', code: 'NOT_ALLOWED' }],
+      });
+      const u = user();
+      renderPage();
+      await screen.findByRole('heading', { level: 1 });
+      const grid = screen.getAllByRole('button', { pressed: false });
+      // Se marcan dos días laborables; el servidor rechaza el segundo en orden de fecha.
+      await u.click(grid[0] as HTMLElement);
+      await u.click(grid[1] as HTMLElement);
+      await u.click(screen.getByRole('button', { name: texts.calendar.days.save }));
+
+      const alert = await screen.findByRole('alert');
+      expect(alert).toHaveTextContent(
+        /No se pueden marcar sin comedor estos días porque ya tienen lista: /u,
+      );
+      expect(screen.getAllByRole('button', { pressed: true }).length).toBeGreaterThanOrEqual(2);
+      expect(screen.getByRole('button', { name: texts.calendar.days.save })).toBeEnabled();
+    });
+  });
+
+  describe('period with saved lists', () => {
+    it('explains under the field that a list is left outside the new period', async () => {
+      update.mockResolvedValue({
+        status: 'validationError',
+        details: [{ field: 'endDate', code: 'NOT_ALLOWED' }],
+      });
+      const u = user();
+      renderPage();
+      await screen.findByRole('heading', { level: 1 });
+      const end = screen.getByLabelText(texts.calendar.data.endDate);
+      await u.clear(end);
+      await u.type(end, '2027-03-01');
+      await u.click(screen.getByRole('button', { name: texts.calendar.data.submit }));
+
+      expect(await screen.findByText(texts.fieldErrors.endDate.NOT_ALLOWED)).toBeInTheDocument();
+      expect(end).toHaveFocus();
     });
   });
 

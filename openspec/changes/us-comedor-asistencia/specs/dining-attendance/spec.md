@@ -1,0 +1,242 @@
+## ADDED Requirements
+
+### Requirement: Modelo de las listas de asistencia
+La migración `add_dining_attendance` MUST crear dos tablas:
+- `dining_attendance_lists`: `id` (UUIDv7), `school_id` (FK → `schools`), `calendar_id` (FK → `dining_calendars`), `class_id` (UUID **sin** clave ajena: guarda la clase del día aunque se borre), `date` (`DATE`), `created_by` y `updated_by` (FK → `users`), `created_at` y `updated_at`. Índice único (`school_id`, `class_id`, `date`): una lista por clase y día. `CHECK` que impide un sábado o un domingo.
+- `dining_attendances`: `list_id` (FK → `dining_attendance_lists`, borrado en cascada), `student_id` (UUID **sin** clave ajena: se conserva si se borra el alumno), `attended` (`BOOLEAN`), `added` (`BOOLEAN`: el alumno no tenía comedor cuando entró en la lista), `updated_by` (FK → `users`) y `updated_at`, con clave primaria (`list_id`, `student_id`).
+
+Ninguna de las dos MUST guardar nombres ni apellidos. Una lista existe en cuanto se guarda, aunque no tenga ninguna asistencia: «lista con 0 asistentes» es distinto de «no se ha pasado lista».
+
+#### Scenario: Una lista por clase y día
+- **GIVEN** la lista de «1º A» del 10 de noviembre
+- **WHEN** se inserta otra de «1º A» para el mismo día
+- **THEN** la base de datos la rechaza por el índice único
+
+#### Scenario: Un alumno una vez por lista
+- **WHEN** se inserta dos veces el mismo alumno en la misma lista
+- **THEN** la base de datos rechaza la segunda por la clave primaria
+
+### Requirement: Estado de un día para pasar lista
+El dominio MUST calcular el estado de una fecha D frente al calendario vigente del colegio y a hoy en hora de Madrid (puerto `Clock`), en este orden: `NO_ACTIVE_CALENDAR` si el colegio no tiene calendario vigente; `OUTSIDE_PERIOD` si D queda fuera de su periodo; `FUTURE` si D es posterior a hoy; `WEEKEND` si D es sábado o domingo; `CLOSED` si D está marcado sin comedor; y `OPEN` en otro caso. Solo un día `OPEN` admite lista. Los días de un calendario archivado no son de ningún calendario vigente, así que nunca están `OPEN`.
+
+#### Scenario: Estados
+- **GIVEN** un calendario vigente del 1 de septiembre de 2026 al 30 de junio de 2027 con el 12 de octubre sin comedor y hoy es martes 10 de noviembre de 2026
+- **WHEN** se calcula el estado del 10 de noviembre, el 11 de noviembre, el sábado 7 de noviembre, el 12 de octubre y el 15 de julio de 2027
+- **THEN** son `OPEN`, `FUTURE`, `WEEKEND`, `CLOSED` y `OUTSIDE_PERIOD`
+
+#### Scenario: Calendario archivado
+- **GIVEN** que el único calendario del colegio, «2025-2026», está archivado
+- **WHEN** se calcula el estado de cualquiera de sus días
+- **THEN** es `NO_ACTIVE_CALENDAR`
+
+### Requirement: Estado de hoy
+`GET /api/dining/today` MUST responder `200` con `{ today: { date, status } }` y `Cache-Control: no-store`, donde `date` es hoy en hora de Madrid y `status` su estado (`OPEN`, `WEEKEND`, `CLOSED`, `OUTSIDE_PERIOD` o `NO_ACTIVE_CALENDAR`), para los dos roles. MUST NOT devolver el calendario, sus días marcados ni ningún precio (US-COMEDOR-2, criterio 15).
+
+#### Scenario: Miembro un día de comedor
+- **GIVEN** un `MEMBER` y hoy es día de comedor
+- **WHEN** pide `GET /api/dining/today`
+- **THEN** recibe `200` con `{ today: { date: "<hoy>", status: "OPEN" } }` y nada más del calendario
+
+#### Scenario: Sin calendario vigente
+- **GIVEN** un colegio sin calendario vigente
+- **WHEN** se pide el estado de hoy
+- **THEN** `status` es `NO_ACTIVE_CALENDAR`
+
+### Requirement: Panel de asistencia de una clase
+`GET /api/dining/attendance/classes/{classId}/days/{date}` MUST responder `200` con `{ attendance }`: `date`, `status` (el estado del día), `class` (`id`, `name`) y `course` (`id`, `name`), `listSaved` (si la lista existe) y `savedAt` (su `updated_at`, o `null`), `students` y `addableStudents`. Si el día no está `OPEN`, `students` y `addableStudents` MUST ir vacíos. Si está `OPEN`:
+- `students` MUST contener los alumnos que hoy están en la clase con `cafeteria = true` más los que ya tienen fila en la lista de ese día (aunque hoy estén en otra clase o sin comedor), sin los alumnos borrados; cada uno con `id`, `firstName`, `lastName`, `scholarship` (cierto solo si tiene comedor y beca), `attended` (falso si no tiene fila) y `added`, ordenados por apellidos y nombre con la comparación del castellano. MUST NOT incluir `foodType` ni `observations`.
+- `addableStudents` MUST contener los alumnos que hoy están en la clase con `cafeteria = false` y no están en `students`, con `id`, `firstName` y `lastName`, en el mismo orden.
+
+Un alumno con comedor y sin clase MUST NOT aparecer en ningún panel.
+
+#### Scenario: Doce de veinticinco
+- **GIVEN** que hoy es día de comedor y «1º A» tiene 25 alumnos, 12 con comedor, de los que 3 tienen beca
+- **WHEN** se abre el panel de hoy
+- **THEN** `students` son esos 12 por orden alfabético, ninguno con `attended`, 3 con `scholarship: true`, y `addableStudents` son los otros 13
+
+#### Scenario: Clase sin alumnos de comedor
+- **GIVEN** una clase sin ningún alumno con comedor
+- **WHEN** se abre su panel de un día de comedor
+- **THEN** la respuesta es `200` con `students` vacío
+
+#### Scenario: Día sin comedor
+- **WHEN** se abre el panel de un sábado
+- **THEN** la respuesta es `200` con `status: "WEEKEND"` y `students` vacío
+
+### Requirement: Guardar la lista del día
+`PUT /api/dining/attendance/classes/{classId}/days/{date}` con `{ changes?: [{ studentId, attended }], removals?: [studentId] }` MUST crear la lista de la clase y el día si no existe (también sin ningún cambio: lista con 0 asistentes), aplicar cada cambio como una fila por alumno (creándola o actualizándola) sin tocar a los alumnos que no vienen en el cuerpo, y responder `200` con el panel (`{ attendance }`) y `Cache-Control: no-store`. El cliente MUST enviar solo los alumnos que el usuario ha cambiado, de modo que dos guardados simultáneos de alumnos distintos se suman (US-COMEDOR-2, criterio 3). Reglas del cuerpo, cada error en `400 VALIDATION_ERROR` sin guardar nada:
+- `changes` y `removals`: listas de como mucho 200 elementos (`OUT_OF_RANGE`); `studentId` con formato UUID (`INVALID_FORMAT`); `attended` booleano obligatorio (`REQUIRED`, `INVALID_FORMAT`); un alumno repetido en el cuerpo da `DUPLICATE`.
+- Cada `changes[<i>].studentId` MUST ser un alumno del colegio que hoy está en la clase (con o sin comedor) o que ya tiene fila en la lista; si no, `NOT_FOUND`.
+- Una fila nueva MUST guardar `added: true` si el alumno no tiene comedor; una fila existente conserva su `added`.
+- Cada `removals[<i>]` MUST ser un alumno con fila `added: true` en la lista, que se borra; si no, `NOT_ALLOWED`.
+
+El estado del día MUST comprobarse dentro de la transacción, con el calendario vigente bloqueado en modo compartido, y si no está `OPEN` MUST responder `409 DINING_DAY_NOT_OPEN` sin guardar nada.
+
+#### Scenario: Guardar diez de doce
+- **GIVEN** el panel de hoy de «1º A» con 12 alumnos y sin lista
+- **WHEN** se guardan 10 cambios con `attended: true`
+- **THEN** la lista queda creada con 10 asistentes y `listSaved: true`
+
+#### Scenario: Lista sin asistentes
+- **WHEN** se guarda la lista de hoy sin cambios
+- **THEN** la lista queda creada con 0 asistentes y el panel dice `listSaved: true`
+
+#### Scenario: Volver a guardar
+- **GIVEN** la lista de hoy con Ana como asistente
+- **WHEN** se guarda `{ changes: [{ studentId: <Ana>, attended: false }] }`
+- **THEN** Ana deja de ser asistente y la lista tiene una sola fila de Ana
+
+#### Scenario: Dos usuarios a la vez
+- **GIVEN** dos usuarios con el panel de hoy de «1º A» abierto
+- **WHEN** el primero guarda a Ana como asistente y el segundo, a la vez, a Luis
+- **THEN** Ana y Luis constan como asistentes en una sola lista
+
+#### Scenario: Alumno de otra clase
+- **WHEN** se guarda un cambio de un alumno que está en «1º B» y no tiene fila en la lista de «1º A»
+- **THEN** la respuesta es `400` con `NOT_FOUND` en `changes[0].studentId` y no se guarda nada
+
+#### Scenario: Día que no admite lista
+- **WHEN** se guarda la lista de un sábado, de un día sin comedor, de mañana o de un colegio sin calendario vigente
+- **THEN** la respuesta es `409 DINING_DAY_NOT_OPEN` y no se crea ninguna lista
+
+### Requirement: Alumnos añadidos a la lista
+Se MUST poder añadir a la lista de un día un alumno de la misma clase sin comedor (`addableStudents`), que consta con `added: true`, cuenta como asistente si `attended` es cierto y no cambia su ficha (`cafeteria` sigue siendo `false`). No se puede añadir dos veces (la fila es única) y se puede quitar con `removals` (US-COMEDOR-2, criterio 9).
+
+#### Scenario: Añadir y marcar
+- **GIVEN** «1º A» con Pablo sin comedor
+- **WHEN** se guarda `{ changes: [{ studentId: <Pablo>, attended: true }] }`
+- **THEN** Pablo aparece en `students` con `added: true` y `attended: true`, ya no en `addableStudents`, y su ficha sigue con `cafeteria: false`
+
+#### Scenario: Quitar un añadido
+- **GIVEN** Pablo añadido a la lista de hoy
+- **WHEN** se guarda `{ removals: [<Pablo>] }`
+- **THEN** Pablo vuelve a `addableStudents` y su fila desaparece
+
+#### Scenario: Quitar a un alumno de comedor
+- **WHEN** se guarda `removals` con un alumno de comedor de la lista
+- **THEN** la respuesta es `400` con `NOT_ALLOWED` en `removals[0]`
+
+### Requirement: Quién puede pasar lista y qué días
+Las tres operaciones de la asistencia MUST exigir sesión y admitir los dos roles. Un `MEMBER` MUST poder leer y guardar solo la lista del día de hoy en hora de Madrid: para otra fecha MUST responder `403 FORBIDDEN` antes de validar el cuerpo, también si abrió el panel antes de medianoche y guarda después (US-COMEDOR-2, criterios 8 y 10). Un `ADMIN` MUST poder leer cualquier día y guardar la de hoy o la de un día pasado `OPEN` del calendario vigente, como corrección o creación tardía; con el panel de un día pasado ve, además de los alumnos con comedor de ahora, los que tienen asistencia registrada ese día. Nadie MUST poder guardar la lista de un día futuro ni de un calendario archivado (`409 DINING_DAY_NOT_OPEN`).
+
+#### Scenario: Miembro después de medianoche
+- **GIVEN** un `MEMBER` que abrió el panel del lunes a las 23:58 y son las 00:02 del martes en Madrid
+- **WHEN** guarda la lista del lunes
+- **THEN** la respuesta es `403` y no se guarda nada
+- **AND** un `ADMIN` con el mismo cuerpo recibe `200`
+
+#### Scenario: Corregir un día pasado
+- **GIVEN** que el 3 de noviembre fue día de comedor y no se pasó lista en «1º A»
+- **WHEN** un `ADMIN` guarda la lista del 3 de noviembre
+- **THEN** la lista queda creada para ese día
+
+#### Scenario: Miembro y día pasado
+- **WHEN** un `MEMBER` abre el panel del 3 de noviembre
+- **THEN** la respuesta es `403`
+
+### Requirement: Sesión y aislamiento de la asistencia
+Sin sesión válida, las operaciones MUST responder `401`. El colegio MUST salir de la identidad: una clase de otro colegio, inexistente o con un `classId` que no es UUID MUST responder `404 NOT_FOUND` sin revelar si existe y sin modificar nada. Una `date` que no es una fecha real `AAAA-MM-DD` MUST responder `400` con `INVALID_FORMAT` en `date`.
+
+#### Scenario: Clase de otro colegio
+- **GIVEN** una clase de otro colegio
+- **WHEN** un `ADMIN` abre o guarda su panel
+- **THEN** la respuesta es `404` y nada cambia
+
+#### Scenario: Fecha no válida
+- **WHEN** se pide el panel con la fecha `2026-02-30`
+- **THEN** la respuesta es `400` con `INVALID_FORMAT` en `date`
+
+### Requirement: Historial de asistencia que se conserva
+Cada lista MUST guardar la clase del día en que se pasó y cada fila el identificador del alumno, de modo que un cambio de clase, la baja del comedor o el borrado del alumno no cambian las asistencias ya registradas ni en qué clase cuentan (US-COMEDOR-2, criterios 12 a 14). Borrar un alumno MUST NOT borrar sus filas; los paneles MUST NOT mostrarlo, pero sus filas siguen contando.
+
+#### Scenario: Cambio de clase
+- **GIVEN** que Ana asistió el lunes desde «1º A» y el martes pasa a «1º B»
+- **WHEN** se consulta la lista del lunes de «1º A»
+- **THEN** Ana sigue en ella como asistente, y la del martes de «1º B» la muestra si tiene comedor
+
+#### Scenario: Baja del comedor
+- **GIVEN** que Ana asistió el lunes y el martes se le quita el comedor
+- **WHEN** se abre el panel del martes de su clase
+- **THEN** Ana no aparece en `students` sino en `addableStudents`, y su asistencia del lunes sigue igual
+
+### Requirement: Registro de quién pasa lista
+Cada guardado MUST registrar quién y cuándo: `created_by` y `created_at` al crear la lista, `updated_by` y `updated_at` de la lista en cada guardado, y `updated_by` y `updated_at` de cada fila escrita (US-COMEDOR-2, criterio 17). La API MUST NOT exponer quién guardó, salvo `savedAt`: quién puede consultarlo queda para otra historia.
+
+#### Scenario: Corrección de otro usuario
+- **GIVEN** la lista de hoy creada por un `MEMBER`
+- **WHEN** un `ADMIN` cambia una asistencia
+- **THEN** la lista conserva `created_by` del `MEMBER`, tiene `updated_by` del `ADMIN` y solo la fila cambiada tiene `updated_by` del `ADMIN`
+
+### Requirement: Eventos de la asistencia sin datos personales
+Un guardado MUST registrar `DINING_ATTENDANCE_SAVED` con `school_id`, `actor_id`, `class_id`, `date`, `list_created`, `changed` (número de cambios) y `removed` (número de quitados). Ningún evento ni log MUST contener nombres, apellidos, tipo de comida ni observaciones de los alumnos (US-COMEDOR-2, criterio 19).
+
+#### Scenario: Evento del guardado
+- **WHEN** un usuario guarda 10 cambios en una lista nueva
+- **THEN** se registra `DINING_ATTENDANCE_SAVED` con `list_created: true`, `changed: 10` y `removed: 0`, sin ningún nombre
+
+### Requirement: Contrato de la asistencia en OpenAPI
+`docs/api-spec.yml` MUST documentar `GET /api/dining/today` (`getDiningToday`), `GET /api/dining/attendance/classes/{classId}/days/{date}` (`getDiningAttendance`) y `PUT` del mismo camino (`saveDiningAttendance`), con seguridad Bearer, `Cache-Control: no-store` y los esquemas `DiningDayStatus` (enum de los seis estados), `DiningToday`, `DiningAttendance`, `DiningAttendanceStudent`, `DiningAddableStudent` y `SaveDiningAttendanceRequest`. `GET` MUST declarar `200`, `400`, `401`, `403`, `404`, `500` y `503`; `PUT`, además `409`. Los tipos del frontend MUST regenerarse desde el contrato.
+
+#### Scenario: Contrato al día
+- **WHEN** se ejecuta `npm run api:types:check -w frontend`
+- **THEN** los tipos generados coinciden con el contrato y contienen las tres operaciones
+
+### Requirement: Sección «Pasar lista»
+`/comedor` MUST mostrar a los dos roles una sección «Pasar lista» que pide una vez (también con `StrictMode`) el estado de hoy y los cursos con sus clases (`GET /api/courses`), con «Reintentar» si falla. MUST decir «Hoy, {fecha}, hay comedor» o «Hoy no hay comedor: {motivo}» (fin de semana; día sin comedor; fuera del periodo del calendario; no hay calendario del comedor vigente) y ofrecer un desplegable «Clase» con las clases agrupadas por curso y el botón «Pasar lista», que lleva a `/comedor/asistencia/:classId`. Sin clases MUST decir que no hay clases y, al `ADMIN`, enlazar a «Cursos».
+
+#### Scenario: Miembro un día de comedor
+- **GIVEN** un `MEMBER` y hoy es día de comedor
+- **WHEN** abre `/comedor`, elige «1º Primaria · A» y pulsa «Pasar lista»
+- **THEN** ve «Hoy, … hay comedor» y llega a `/comedor/asistencia/<id de A>`
+
+#### Scenario: Fin de semana
+- **GIVEN** que hoy es sábado
+- **WHEN** un usuario abre `/comedor`
+- **THEN** ve «Hoy no hay comedor: es fin de semana»
+
+### Requirement: Panel de asistencia en la interfaz
+`/comedor/asistencia/:classId` (los dos roles) MUST pedir el panel de hoy, o el de `?fecha=AAAA-MM-DD` si la trae, una vez (también con `StrictMode`), con «Reintentar» y la vista «no existe» ante un `404`. Un `ADMIN` MUST tener además un campo «Día» (como mucho hoy) que cambia `?fecha`; un `403` MUST decir «Solo puedes pasar lista del día de hoy». MUST mostrar el curso, la clase y la fecha y:
+- si el día no está `OPEN`, el motivo («No se puede pasar lista: …», también «es un día futuro») y ninguna lista;
+- si está `OPEN`, si la lista ya está guardada («Lista guardada a las {hora}») o «Todavía no se ha pasado lista»; una casilla por alumno con su nombre como etiqueta, la beca con un fondo de color y además un icono y el texto «Beca», y los añadidos con el texto «Añadido» y un botón «Quitar»; el recuento «{n} de {total} asistentes»; «Marcar a todos», que marca a todos los mostrados; «Añadir un alumno de la clase», con los `addableStudents` en un desplegable, que lo añade marcado; y «Guardar la lista»;
+- sin alumnos de comedor, «Esta clase no tiene alumnos que coman en el comedor», con la opción de añadir y de guardar la lista vacía.
+
+«Guardar la lista» MUST enviar solo los alumnos cambiados respecto a lo cargado y los quitados, estar deshabilitado mientras se envía (con una guarda síncrona contra el doble envío) y, con el `200`, sustituir el panel por la respuesta y avisar «Lista guardada». Un `409 DINING_DAY_NOT_OPEN` MUST volver a pedir el panel y explicar el motivo; un fallo de red o del servidor MUST mostrar un `role="alert"` y conservar las marcas.
+
+#### Scenario: Marcar a todos y desmarcar uno
+- **GIVEN** el panel de hoy con 12 alumnos sin marcar
+- **WHEN** el usuario pulsa «Marcar a todos», desmarca a Luis y guarda
+- **THEN** se envían 11 cambios con `attended: true` y el panel dice «11 de 12 asistentes» y «Lista guardada»
+
+#### Scenario: Beca accesible
+- **GIVEN** un alumno con beca
+- **WHEN** se muestra el panel
+- **THEN** su fila tiene el fondo de beca, un icono decorativo y el texto «Beca» que leen los lectores de pantalla
+
+#### Scenario: Fallo al guardar
+- **GIVEN** que el `PUT` falla por la red
+- **WHEN** el usuario pulsa «Guardar la lista»
+- **THEN** ve el aviso de error, las marcas siguen y el botón vuelve a estar disponible
+
+### Requirement: Aviso de cambios sin guardar
+Mientras el panel tenga cambios sin guardar, salir a otra página de la aplicación (por un enlace o con «Atrás») MUST pedir confirmación en un diálogo («Tienes cambios sin guardar en la lista. ¿Salir sin guardar?», con el foco inicial en «Seguir en la lista»), y recargar o cerrar la pestaña MUST activar el aviso del navegador. Sin cambios, o tras guardar, MUST NOT avisar.
+
+#### Scenario: Salir con cambios
+- **GIVEN** el panel con una marca sin guardar
+- **WHEN** el usuario pulsa «Cursos» en la barra lateral
+- **THEN** ve el diálogo; con «Seguir en la lista» sigue en el panel con la marca, y con «Salir sin guardar» llega a `/cursos`
+
+### Requirement: Accesibilidad, responsive e i18n de la asistencia
+La sección y el panel MUST cumplir WCAG 2.1 AA (sin violaciones de `axe`), funcionar a 360 px sin desplazamiento horizontal con casillas de al menos 44 px de alto y tener todos sus textos en `es.json` y `en.json` (`dining.attendance.*`). Ni la beca ni «Añadido» MUST depender solo del color. El recuento MUST anunciarse en un `role="status"`.
+
+#### Scenario: Panel a 360 px
+- **GIVEN** un viewport de 360 px y una clase con nombres largos
+- **WHEN** se abre el panel
+- **THEN** la página no se desplaza en horizontal y cada casilla mide al menos 44 px de alto
+
+### Requirement: Asistencia del comedor de extremo a extremo
+Los tests E2E MUST cubrir: un `MEMBER` ve el estado de hoy en `/comedor`, pasa lista de una clase (marcar a todos, desmarcar uno, guardar) y al volver la ve guardada; la lista vacía; añadir y quitar un alumno sin comedor; el aviso de cambios sin guardar al salir; un `ADMIN` corrige la lista de un día pasado; marcar sin comedor un día con lista y acortar el periodo por debajo de una lista se rechazan; archivar con días sin lista exige confirmar; la baja del comedor conserva la beca; y el panel a 360 px.
+
+#### Scenario: Recorrido del miembro
+- **GIVEN** un calendario vigente con hoy como día de comedor y una clase con 3 alumnos de comedor
+- **WHEN** un `MEMBER` pasa lista con «Marcar a todos», desmarca a uno y guarda
+- **THEN** al recargar el panel ve «2 de 3 asistentes» y «Lista guardada»

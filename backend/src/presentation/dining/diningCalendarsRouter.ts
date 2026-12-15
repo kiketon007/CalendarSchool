@@ -125,6 +125,7 @@ export function diningCalendarsRouter({
       schoolId,
       actorId,
       calendarId: parseCalendarId(req.params.id),
+      body: req.body,
     });
     sendSuccess(res, { calendar });
   });

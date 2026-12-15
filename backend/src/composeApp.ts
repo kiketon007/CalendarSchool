@@ -57,7 +57,12 @@ import { ReplaceDiningClosedDays } from './application/dining/replaceDiningClose
 import { ChangeDiningPrice } from './application/dining/changeDiningPrice.js';
 import { ArchiveDiningCalendar } from './application/dining/archiveDiningCalendar.js';
 import { PrismaDiningCalendarRepository } from './infrastructure/prisma/prismaDiningCalendarRepository.js';
+import { PrismaDiningAttendanceRepository } from './infrastructure/prisma/prismaDiningAttendanceRepository.js';
+import { GetDiningToday } from './application/dining/getDiningToday.js';
+import { GetDiningAttendance } from './application/dining/getDiningAttendance.js';
+import { SaveDiningAttendance } from './application/dining/saveDiningAttendance.js';
 import { createMadridClock } from './infrastructure/time/madridClock.js';
+import type { Clock } from './domain/time/clock.js';
 import { CreateSubject } from './application/subjects/createSubject.js';
 import { GetSubject } from './application/subjects/getSubject.js';
 import { ListSubjects } from './application/subjects/listSubjects.js';
@@ -207,9 +212,17 @@ export function composeApp(
   );
   const studentRepository = new PrismaStudentRepository(prisma);
   const calendarRepository = new PrismaCalendarRepository(prisma, () => idGenerator.generate());
-  const diningCalendarRepository = new PrismaDiningCalendarRepository(prisma);
-  // El «hoy» de las reglas del comedor es siempre el de Europe/Madrid, no la hora del servidor.
-  const clock = createMadridClock(now);
+  // El «hoy» de las reglas del comedor es siempre el de Europe/Madrid, no la hora del servidor. Solo los E2E lo
+  // fijan con `BUSINESS_DATE_OVERRIDE`, que la configuración rechaza en producción.
+  const { businessDateOverride } = config;
+  const clock: Clock =
+    businessDateOverride === undefined
+      ? createMadridClock(now)
+      : { today: () => businessDateOverride, now };
+  const diningCalendarRepository = new PrismaDiningCalendarRepository(prisma, clock);
+  const diningAttendanceRepository = new PrismaDiningAttendanceRepository(prisma, () =>
+    idGenerator.generate(),
+  );
   const subjectRepository = new PrismaSubjectRepository(prisma);
   const constraintListRepository = new PrismaConstraintListRepository(prisma);
   const professorsSummaryRepository = new PrismaProfessorsSummaryRepository(prisma);
@@ -371,6 +384,9 @@ export function composeApp(
     replaceDiningClosedDays: new ReplaceDiningClosedDays({ diningCalendarRepository, logger }),
     changeDiningPrice: new ChangeDiningPrice({ diningCalendarRepository, clock, logger }),
     archiveDiningCalendar: new ArchiveDiningCalendar({ diningCalendarRepository, clock, logger }),
+    getDiningToday: new GetDiningToday({ diningCalendarRepository, clock }),
+    getDiningAttendance: new GetDiningAttendance({ diningAttendanceRepository, clock }),
+    saveDiningAttendance: new SaveDiningAttendance({ diningAttendanceRepository, clock, logger }),
     createSubject: new CreateSubject({ subjectRepository, idGenerator, logger }),
     listSubjects: new ListSubjects({ subjectRepository }),
     listConstraints: new ListConstraints({ constraintListRepository }),

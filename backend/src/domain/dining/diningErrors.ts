@@ -39,3 +39,63 @@ export class DiningCalendarNotFound extends Error {
     this.name = 'DiningCalendarNotFound';
   }
 }
+
+/**
+ * El día no admite lista de asistencia (`409 DINING_DAY_NOT_OPEN`): es futuro, fin de semana, día sin
+ * comedor, queda fuera del periodo del calendario vigente o el colegio no tiene calendario vigente.
+ */
+export class DiningDayNotOpen extends Error {
+  constructor() {
+    super('El día no admite lista de asistencia del comedor');
+    this.name = 'DiningDayNotOpen';
+  }
+}
+
+/**
+ * Se archiva un calendario con días de comedor pasados sin ninguna lista y sin confirmarlo
+ * (`409 DINING_CALENDAR_DAYS_WITHOUT_LIST`). Lleva los días para que quien llama pueda mostrarlos.
+ */
+export class DiningCalendarDaysWithoutList extends Error {
+  constructor(public readonly days: readonly string[]) {
+    super('El calendario del comedor tiene días de comedor pasados sin lista');
+    this.name = 'DiningCalendarDaysWithoutList';
+  }
+}
+
+/** La clase no existe en el colegio de quien llama (`404 NOT_FOUND`); no se distingue de la de otro colegio. */
+export class DiningClassNotFound extends Error {
+  constructor() {
+    super('La clase no existe');
+    this.name = 'DiningClassNotFound';
+  }
+}
+
+/**
+ * Se intenta marcar sin comedor días que ya tienen lista de asistencia (`400 NOT_ALLOWED` en
+ * `closedDays[<i>]`). Lleva las fechas afectadas; el caso de uso las traduce a posiciones del cuerpo.
+ */
+export class DiningClosedDaysHaveLists extends Error {
+  constructor(public readonly dates: readonly string[]) {
+    super('Hay días con lista de asistencia que no se pueden marcar sin comedor');
+    this.name = 'DiningClosedDaysHaveLists';
+  }
+}
+
+/**
+ * El nuevo periodo deja fuera listas de asistencia ya guardadas (`400 NOT_ALLOWED` en `startDate` y/o
+ * `endDate`): el fin queda antes de la última lista o el inicio después de la primera.
+ */
+export class DiningPeriodExcludesLists extends Error {
+  constructor(public readonly fields: readonly ('startDate' | 'endDate')[]) {
+    super('El periodo no puede dejar fuera listas de asistencia ya guardadas');
+    this.name = 'DiningPeriodExcludesLists';
+  }
+}
+
+/** El guardado de la lista tiene alumnos que no encajan (`400` por campo, con las posiciones del cuerpo). */
+export class DiningAttendanceRejected extends Error {
+  constructor(public readonly issues: readonly { field: string; code: string }[]) {
+    super('El guardado de la lista de asistencia contiene alumnos no válidos');
+    this.name = 'DiningAttendanceRejected';
+  }
+}

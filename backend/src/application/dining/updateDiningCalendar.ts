@@ -5,6 +5,7 @@ import {
   DiningCalendarAlreadyExists,
   DiningCalendarArchived,
   DiningCalendarNotFound,
+  DiningPeriodExcludesLists,
 } from '../../domain/dining/diningErrors.js';
 import { periodErrors } from '../../domain/dining/diningRules.js';
 import type { ApplicationLogger } from '../applicationLogger.js';
@@ -69,6 +70,11 @@ export class UpdateDiningCalendar {
       });
     } catch (error) {
       this.reject(schoolId, actorId, error);
+      if (error instanceof DiningPeriodExcludesLists) {
+        throw new ValidationError(
+          error.fields.map((field) => ({ field, code: 'NOT_ALLOWED' as const })),
+        );
+      }
       throw error;
     }
 

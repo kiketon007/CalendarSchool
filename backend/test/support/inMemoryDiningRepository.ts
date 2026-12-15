@@ -8,8 +8,12 @@ import {
   DiningCalendarAlreadyActive,
   DiningCalendarAlreadyExists,
   DiningCalendarArchived,
+  DiningCalendarDaysWithoutList,
   DiningCalendarNotFound,
+  DiningClosedDaysHaveLists,
+  DiningPeriodExcludesLists,
 } from '../../src/domain/dining/diningErrors.js';
+import { daysWithoutList } from '../../src/domain/dining/diningRules.js';
 import type { IsoDate } from '../../src/domain/time/isoDate.js';
 import { isWeekend } from '../../src/domain/time/isoDate.js';
 
@@ -26,7 +30,26 @@ interface Stored {
  */
 export class InMemoryDiningRepository implements DiningCalendarRepository {
   readonly stored = new Map<string, Stored>();
+  /** Fechas con alguna lista de asistencia de cada calendario (las pone el test con `addList`). */
+  readonly lists = new Map<string, Set<IsoDate>>();
   writes = 0;
+
+  /** `today` es el «hoy» con el que se calculan los días sin lista (por omisión, el inicio de los tests: ninguno). */
+  constructor(private readonly today: IsoDate = '2026-09-01') {}
+
+  /** Da por pasada una lista de alguna clase ese día del calendario. */
+  addList(calendarId: string, date: IsoDate): void {
+    const dates = this.lists.get(calendarId) ?? new Set<IsoDate>();
+    dates.add(date);
+    this.lists.set(calendarId, dates);
+  }
+
+  private withDaysWithoutList(calendar: DiningCalendar): DiningCalendar {
+    return {
+      ...calendar,
+      daysWithoutList: daysWithoutList(calendar, this.lists.get(calendar.id) ?? [], this.today),
+    };
+  }
 
   private get(schoolId: string, calendarId: string): Stored {
     const found = this.stored.get(calendarId);
@@ -47,7 +70,7 @@ export class InMemoryDiningRepository implements DiningCalendarRepository {
   private save(entry: Stored, changes: Partial<DiningCalendar>): DiningCalendar {
     this.writes += 1;
     entry.calendar = { ...entry.calendar, ...changes };
-    return entry.calendar;
+    return this.withDaysWithoutList(entry.calendar);
   }
 
   create(schoolId: string, input: NewDiningCalendar): Promise<DiningCalendar> {
@@ -67,22 +90,36 @@ export class InMemoryDiningRepository implements DiningCalendarRepository {
       archivedAt: null,
       closedDays: [],
       prices: [{ effectiveFrom: input.startDate, priceCents: input.priceCents }],
+      daysWithoutList: [],
     };
     this.stored.set(input.id, { schoolId, normalizedName: input.normalizedName, calendar });
-    return Promise.resolve(calendar);
+    return Promise.resolve(this.withDaysWithoutList(calendar));
   }
 
   listBySchool(schoolId: string) {
     return Promise.resolve(
       [...this.stored.values()]
         .filter((entry) => entry.schoolId === schoolId)
-        .map(({ calendar: { closedDays: _days, prices: _prices, ...summary } }) => summary),
+        .map(
+          ({
+            calendar: { closedDays: _days, prices: _prices, daysWithoutList: _missing, ...summary },
+          }) => summary,
+        ),
     );
+  }
+
+  findActive(schoolId: string): Promise<DiningCalendar | null> {
+    const found = [...this.stored.values()].find(
+      (entry) => entry.schoolId === schoolId && entry.calendar.archivedAt === null,
+    );
+    return Promise.resolve(found === undefined ? null : this.withDaysWithoutList(found.calendar));
   }
 
   findById(schoolId: string, calendarId: string): Promise<DiningCalendar | null> {
     const found = this.stored.get(calendarId);
-    return Promise.resolve(found?.schoolId === schoolId ? found.calendar : null);
+    return Promise.resolve(
+      found?.schoolId === schoolId ? this.withDaysWithoutList(found.calendar) : null,
+    );
   }
 
   update(
@@ -112,6 +149,17 @@ export class InMemoryDiningRepository implements DiningCalendarRepository {
     }
     const startDate = changes.startDate ?? entry.calendar.startDate;
     const endDate = changes.endDate ?? entry.calendar.endDate;
+    const listDates = [...(this.lists.get(calendarId) ?? [])].sort();
+    const excluded: ('startDate' | 'endDate')[] = [];
+    if (listDates.length > 0 && startDate > (listDates[0] ?? '')) {
+      excluded.push('startDate');
+    }
+    if (listDates.length > 0 && endDate < (listDates[listDates.length - 1] ?? '')) {
+      excluded.push('endDate');
+    }
+    if (excluded.length > 0) {
+      throw new DiningPeriodExcludesLists(excluded);
+    }
     const prices: DiningPrice[] = entry.calendar.prices.map((price, index) =>
       index === 0 && startDate < price.effectiveFrom
         ? { ...price, effectiveFrom: startDate }
@@ -139,6 +187,10 @@ export class InMemoryDiningRepository implements DiningCalendarRepository {
       if (closedDays.some(isWeekend)) {
         throw new Error('Un fin de semana no se guarda');
       }
+      const withList = closedDays.filter((day) => this.lists.get(calendarId)?.has(day) === true);
+      if (withList.length > 0) {
+        throw new DiningClosedDaysHaveLists([...withList].sort());
+      }
       return this.save(entry, { closedDays: [...closedDays].sort() });
     });
   }
@@ -159,8 +211,20 @@ export class InMemoryDiningRepository implements DiningCalendarRepository {
     });
   }
 
-  archive(schoolId: string, calendarId: string, archivedAt: Date): Promise<DiningCalendar> {
-    return rejecting(() => this.save(this.writable(schoolId, calendarId), { archivedAt }));
+  archive(
+    schoolId: string,
+    calendarId: string,
+    archivedAt: Date,
+    confirmDaysWithoutList: boolean,
+  ): Promise<DiningCalendar> {
+    return rejecting(() => {
+      const entry = this.writable(schoolId, calendarId);
+      const { daysWithoutList: days } = this.withDaysWithoutList(entry.calendar);
+      if (!confirmDaysWithoutList && days.length > 0) {
+        throw new DiningCalendarDaysWithoutList(days);
+      }
+      return this.save(entry, { archivedAt });
+    });
   }
 }
 

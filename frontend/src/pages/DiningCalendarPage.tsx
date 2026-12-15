@@ -87,7 +87,7 @@ function SectionAlert({ message }: { message: SectionMessage | undefined }) {
  * habilita con diferencias y lleva guarda síncrona.
  */
 function DaysSection({ calendar, onCalendar, onConflict }: SectionProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { authorizedFetch } = useSession();
   const saved = new Set(calendar.closedDays);
   const [draft, setDraft] = useState<ReadonlySet<string> | null>(null);
@@ -138,10 +138,11 @@ function DaysSection({ calendar, onCalendar, onConflict }: SectionProps) {
     }
     savingRef.current = true;
     setSaving(true);
+    const sent = [...closed].sort();
     const outcome = await diningCalendarsService.replaceClosedDays(
       authorizedFetch,
       calendar.id,
-      [...closed].sort(),
+      sent,
     );
     savingRef.current = false;
     setSaving(false);
@@ -161,8 +162,27 @@ function DaysSection({ calendar, onCalendar, onConflict }: SectionProps) {
       case 'forbidden':
         setMessage({ kind: 'error', text: t('dining.calendar.forbidden') });
         break;
-      case 'validationError':
+      case 'validationError': {
+        // Los días que ya tienen lista dan `NOT_ALLOWED` en su posición del cuerpo: se nombran y las marcas
+        // se conservan para que la persona las revise.
+        const withList = outcome.details.flatMap(({ field, code }) => {
+          const position = /^closedDays\[(\d+)\]$/u.exec(field)?.[1];
+          const date = position === undefined ? undefined : sent[Number(position)];
+          return code === 'NOT_ALLOWED' && date !== undefined ? [date] : [];
+        });
+        setMessage({
+          kind: 'error',
+          text:
+            withList.length > 0
+              ? t('dining.calendar.days.lists', {
+                  dates: withList.map((date) => formatIsoDate(date, i18n.language)).join(', '),
+                })
+              : t('dining.calendar.saveError'),
+        });
+        break;
+      }
       case 'alreadyExists':
+      case 'daysWithoutList':
       case 'unavailable':
         setMessage({ kind: 'error', text: t('dining.calendar.saveError') });
         break;
@@ -610,6 +630,20 @@ export function DiningCalendarPage() {
     setAttempt((current) => current + 1);
   }
 
+  /** Vuelve a pedir el calendario sin pasar por «Cargando…», para que el diálogo de archivar siga abierto. */
+  async function refreshCalendar() {
+    const outcome = await diningCalendarsService.get(authorizedFetch, id);
+    if (!mounted.current) {
+      return;
+    }
+    if (outcome.status === 'loaded') {
+      setState({ status: 'loaded', calendar: outcome.calendar });
+    } else if (outcome.status === 'notFound') {
+      setArchiving(false);
+      setState({ status: 'notFound' });
+    }
+  }
+
   function handleConflict(kind: 'archived' | 'notFound') {
     if (kind === 'notFound') {
       setState({ status: 'notFound' });
@@ -742,13 +776,24 @@ export function DiningCalendarPage() {
           </div>
 
           <ArchiveDiningCalendarModal
-            calendar={archiving ? { id: calendar.id, name: calendar.name } : null}
+            calendar={
+              archiving
+                ? {
+                    id: calendar.id,
+                    name: calendar.name,
+                    daysWithoutList: calendar.daysWithoutList,
+                  }
+                : null
+            }
             onArchived={(done) => {
               void navigate('/comedor', { replace: true, state: { diningArchived: done.name } });
             }}
             onConflict={() => {
               setArchiving(false);
               handleConflict('archived');
+            }}
+            onDaysChanged={() => {
+              void refreshCalendar();
             }}
             onCancel={() => {
               setArchiving(false);

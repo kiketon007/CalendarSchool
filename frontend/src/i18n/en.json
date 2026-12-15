@@ -1883,13 +1883,15 @@
       },
       "startDate": {
         "REQUIRED": "Enter the start of the period.",
-        "INVALID_FORMAT": "The start is not a valid date."
+        "INVALID_FORMAT": "The start is not a valid date.",
+        "NOT_ALLOWED": "The start cannot be after a saved attendance list."
       },
       "endDate": {
         "REQUIRED": "Enter the end of the period.",
         "INVALID_FORMAT": "The end is not a valid date.",
         "INVALID_RANGE": "The end cannot be before the start.",
-        "TOO_LONG": "The period can last 12 months at most."
+        "TOO_LONG": "The period can last 12 months at most.",
+        "NOT_ALLOWED": "The end cannot be before a saved attendance list."
       },
       "price": {
         "REQUIRED": "Enter the price.",
@@ -1927,7 +1929,8 @@
         "saved": "Days without lunch saved",
         "unsaved": "There are unsaved changes.",
         "discard": "Discard the changes",
-        "leaveWarning": "There are unsaved days. Do you want to leave without saving them?"
+        "leaveWarning": "There are unsaved days. Do you want to leave without saving them?",
+        "lists": "These days cannot be marked as without canteen because they already have a list: {{dates}}."
       },
       "range": {
         "title": "Mark a range",
@@ -1980,7 +1983,74 @@
       "cancel": "Cancel",
       "confirm": "Archive",
       "archiving": "Archiving…",
-      "error": "The calendar could not be archived. Please try again."
+      "error": "The calendar could not be archived. Please try again.",
+      "daysTitle": "Canteen days without a list",
+      "daysIntro": "These canteen days are past and no class has a list:",
+      "daysMore": "and {{count}} more",
+      "confirmWithDays": "Archive anyway",
+      "daysChanged": "The days without a list have changed. Review them and confirm again."
+    },
+    "attendance": {
+      "section": {
+        "title": "Take attendance",
+        "loading": "Checking whether the canteen is open today…",
+        "loadError": "Could not check the canteen for today. Please try again.",
+        "open": "Today, {{date}}, the canteen is open.",
+        "closed": "The canteen is closed today: {{reason}}.",
+        "classLabel": "Class",
+        "classPlaceholder": "Choose a class",
+        "submit": "Take attendance",
+        "noClasses": "The school has no classes yet.",
+        "goToCourses": "Go to Courses"
+      },
+      "reasons": {
+        "WEEKEND": "it is a weekend",
+        "CLOSED": "it is a day without canteen",
+        "OUTSIDE_PERIOD": "it is outside the calendar period",
+        "NO_ACTIVE_CALENDAR": "there is no active canteen calendar",
+        "FUTURE": "it is a future day"
+      },
+      "panel": {
+        "eyebrow": "Canteen",
+        "title": "Take attendance for {{course}} · {{class}}",
+        "loading": "Loading the list…",
+        "loadError": "Could not load the list. Please try again.",
+        "retry": "Retry",
+        "notFound": "This class does not exist or is no longer available.",
+        "backToDining": "Back to the canteen",
+        "dayLabel": "Day",
+        "dayHelp": "Today at most.",
+        "closed": "Attendance cannot be taken: {{reason}}.",
+        "saved": "List saved at {{time}}",
+        "notSaved": "Attendance has not been taken yet.",
+        "studentsTitle": "Students",
+        "scholarship": "Scholarship",
+        "added": "Added",
+        "remove": "Remove",
+        "removeNamed": "Remove {{name}} from the list",
+        "markAll": "Mark everyone",
+        "count_one": "{{attended}} of {{count}} attendee",
+        "count_other": "{{attended}} of {{count}} attendees",
+        "empty": "This class has no students who eat at the canteen.",
+        "addTitle": "Add a student from the class",
+        "addHelp": "For a student who eats today without a canteen place: counted for today only, their record does not change.",
+        "addLabel": "Student without canteen",
+        "addPlaceholder": "Choose a student",
+        "addSubmit": "Add to the list",
+        "save": "Save the list",
+        "saving": "Saving…",
+        "savedNotice": "List saved",
+        "saveError": "Could not save the list. Please try again.",
+        "notOpenError": "The day no longer admits a list. The panel has been reloaded.",
+        "rejected": "A student is no longer in this class. The panel has been reloaded with the current data.",
+        "forbidden": "You can only take attendance for today."
+      },
+      "unsaved": {
+        "title": "Unsaved changes",
+        "body": "You have unsaved changes in the list. Leave without saving them?",
+        "stay": "Stay on the list",
+        "leave": "Leave without saving"
+      }
     }
   }
 }

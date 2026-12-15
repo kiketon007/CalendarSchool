@@ -8,6 +8,7 @@ import {
   DiningCalendarAlreadyActive,
   DiningCalendarAlreadyExists,
   DiningCalendarArchived,
+  DiningCalendarDaysWithoutList,
   DiningCalendarNotFound,
 } from '../../domain/dining/diningErrors.js';
 import { InvalidSession } from '../../domain/session/sessionErrors.js';
@@ -28,6 +29,7 @@ const CALENDAR: DiningCalendar = {
   archivedAt: null,
   closedDays: ['2026-10-12'],
   prices: [{ effectiveFrom: '2026-09-08', priceCents: 650 }],
+  daysWithoutList: [],
 };
 const CALENDAR_JSON = { ...CALENDAR };
 const ARCHIVED = { ...CALENDAR, archivedAt: new Date('2027-07-01T08:00:00Z') };
@@ -226,6 +228,38 @@ describe('dining calendars routes', () => {
 
       expect(response.status).toBe(404);
       expect(response.body).toMatchObject({ error: { code: 'NOT_FOUND' } });
+    });
+  });
+
+  describe('archive with days without a list', () => {
+    it('forwards the body to the use case', async () => {
+      await request(app)
+        .post(`/api/dining/calendars/${CALENDAR_ID}/archive`)
+        .set('Authorization', `Bearer ${ACCESS_TOKEN}`)
+        .send({ confirmDaysWithoutList: true });
+
+      expect(useCases.archiveDiningCalendar).toHaveBeenCalledWith({
+        schoolId: SCHOOL_ID,
+        actorId: 'user-1',
+        calendarId: CALENDAR_ID,
+        body: { confirmDaysWithoutList: true },
+      });
+    });
+
+    it('responds 409 DINING_CALENDAR_DAYS_WITHOUT_LIST when the days are not confirmed', async () => {
+      useCases.archiveDiningCalendar.mockRejectedValue(
+        new DiningCalendarDaysWithoutList(['2026-11-03']),
+      );
+
+      const response = await request(app)
+        .post(`/api/dining/calendars/${CALENDAR_ID}/archive`)
+        .set('Authorization', `Bearer ${ACCESS_TOKEN}`);
+
+      expect(response.status).toBe(409);
+      expect(response.body).toMatchObject({
+        success: false,
+        error: { code: 'DINING_CALENDAR_DAYS_WITHOUT_LIST' },
+      });
     });
   });
 

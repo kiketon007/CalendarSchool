@@ -6,6 +6,7 @@ import Container from 'react-bootstrap/Container';
 import Spinner from 'react-bootstrap/Spinner';
 import { useTranslation } from 'react-i18next';
 import { Link, useLocation } from 'react-router';
+import { DiningAttendanceSection } from '../components/DiningAttendanceSection';
 import { ListSection } from '../components/ListSection';
 import { PageHeader } from '../components/PageHeader';
 import {
@@ -50,12 +51,13 @@ function currentPrice(prices: readonly DiningPrice[]): number | null {
 }
 
 /**
- * Comedor (US-COMEDOR-1): cuelga de `AuthenticatedLayout` sin `RequireRole`, así que la ven los dos roles. Un
- * `ADMIN` pide la lista de calendarios una sola vez (también con `StrictMode`), con «Reintentar» si falla, y ve
- * el calendario vigente (nombre, periodo, precio de hoy y un enlace para verlo) o, sin ninguno, «Crear
- * calendario del comedor», y debajo los archivados. Un `MEMBER` solo ve que únicamente los administradores
- * configuran el calendario, sin pedir nada al servidor. El aviso de crear o archivar llega en el estado de la
- * navegación y se lee con una guarda de tipo.
+ * Comedor (US-COMEDOR-1 y 2): cuelga de `AuthenticatedLayout` sin `RequireRole`, así que la ven los dos roles, que
+ * tienen la sección «Pasar lista» (`DiningAttendanceSection`). Un `ADMIN` pide la lista de calendarios una sola
+ * vez (también con `StrictMode`), con «Reintentar» si falla, y ve el calendario vigente (nombre, periodo, precio
+ * de hoy y un enlace para verlo) o, sin ninguno, «Crear calendario del comedor», y debajo los archivados. Un
+ * `MEMBER` ve la sección y el texto de que únicamente los administradores configuran el calendario, sin pedir
+ * nada de él al servidor. El aviso de crear o archivar llega en el estado de la navegación y se lee con una
+ * guarda de tipo.
  */
 export function DiningPage() {
   const { t, i18n } = useTranslation();
@@ -159,6 +161,12 @@ export function DiningPage() {
         <div role="status" className="d-flex align-items-center gap-2">
           <Spinner animation="border" size="sm" aria-hidden="true" />
           <span>{t('dining.loading')}</span>
+        </div>
+      )}
+
+      {authenticated && (
+        <div className="mb-4">
+          <DiningAttendanceSection />
         </div>
       )}
 

@@ -391,7 +391,7 @@ describe('PrismaStudentRepository', () => {
       expect(none?.after.course?.id).toBe(first.courseId);
     });
 
-    it('leaves the scholarship and the food type null when the student stops eating at school', async () => {
+    it('keeps the scholarship and the food type stored when the student stops eating at school', async () => {
       const { first, student } = await seedStudent();
 
       const result = await repository.update(
@@ -402,14 +402,33 @@ describe('PrismaStudentRepository', () => {
         first.classes[0]?.id ?? null,
       );
 
+      // US-COMEDOR-2: dar de baja del comedor no borra la beca ni el tipo de comida.
       expect(result?.after).toMatchObject({
         cafeteria: false,
-        scholarship: null,
-        foodType: null,
+        scholarship: true,
+        foodType: 'Vegetariana',
         observations: null,
       });
       const stored = await testPrisma.student.findUniqueOrThrow({ where: { id: student.id } });
-      expect(stored).toMatchObject({ cafeteria: false, scholarship: null, foodType: null });
+      expect(stored).toMatchObject({
+        cafeteria: false,
+        scholarship: true,
+        foodType: 'Vegetariana',
+      });
+    });
+
+    it('overwrites the scholarship and the food type when the student eats at school', async () => {
+      const { first, student } = await seedStudent();
+
+      const result = await repository.update(
+        SCHOOL_ID,
+        student.id,
+        changesFor('Juan', 'García', { cafeteria: true, scholarship: false, foodType: null }),
+        first.courseId,
+        first.classes[0]?.id ?? null,
+      );
+
+      expect(result?.after).toMatchObject({ cafeteria: true, scholarship: false, foodType: null });
     });
 
     it('assigns a course to a student whose course was deleted', async () => {

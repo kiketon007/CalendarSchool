@@ -8,8 +8,13 @@ import {
   DiningCalendarAlreadyActive,
   DiningCalendarAlreadyExists,
   DiningCalendarArchived,
+  DiningCalendarDaysWithoutList,
   DiningCalendarNotFound,
+  DiningClosedDaysHaveLists,
+  DiningPeriodExcludesLists,
 } from '../../domain/dining/diningErrors.js';
+import { daysWithoutList } from '../../domain/dining/diningRules.js';
+import type { Clock } from '../../domain/time/clock.js';
 import type { IsoDate } from '../../domain/time/isoDate.js';
 import type { PrismaClient } from './createPrismaClient.js';
 import { translateDatabaseErrors } from './translateDatabaseErrors.js';
@@ -33,6 +38,7 @@ const CALENDAR_FIELDS = {
   ...SUMMARY_FIELDS,
   closedDays: { select: { date: true }, orderBy: { date: 'asc' } },
   prices: { select: { effectiveFrom: true, priceCents: true }, orderBy: { effectiveFrom: 'asc' } },
+  attendanceLists: { select: { date: true }, distinct: 'date' },
 } as const;
 
 /** Una fecha `DATE` de Prisma (medianoche UTC) como `AAAA-MM-DD`: solo con los getters UTC, nunca la hora local. */
@@ -66,16 +72,24 @@ function toSummary(row: SummaryRow): DiningCalendarSummary {
 interface CalendarRow extends SummaryRow {
   closedDays: { date: Date }[];
   prices: { effectiveFrom: Date; priceCents: number }[];
+  attendanceLists: { date: Date }[];
 }
 
-function toCalendar(row: CalendarRow): DiningCalendar {
+function toCalendar(row: CalendarRow, today: IsoDate): DiningCalendar {
+  const summary = toSummary(row);
+  const closedDays = row.closedDays.map(({ date }) => toIsoDate(date));
   return {
-    ...toSummary(row),
-    closedDays: row.closedDays.map(({ date }) => toIsoDate(date)),
+    ...summary,
+    closedDays,
     prices: row.prices.map(({ effectiveFrom, priceCents }) => ({
       effectiveFrom: toIsoDate(effectiveFrom),
       priceCents,
     })),
+    daysWithoutList: daysWithoutList(
+      { startDate: summary.startDate, endDate: summary.endDate, closedDays },
+      row.attendanceLists.map(({ date }) => toIsoDate(date)),
+      today,
+    ),
   };
 }
 
@@ -87,7 +101,10 @@ function toCalendar(row: CalendarRow): DiningCalendar {
  * convierten a `AAAA-MM-DD` solo aquí, con los getters UTC.
  */
 export class PrismaDiningCalendarRepository implements DiningCalendarRepository {
-  constructor(private readonly prisma: PrismaClient) {}
+  constructor(
+    private readonly prisma: PrismaClient,
+    private readonly clock: Clock,
+  ) {}
 
   async create(schoolId: string, calendar: NewDiningCalendar): Promise<DiningCalendar> {
     try {
@@ -112,7 +129,7 @@ export class PrismaDiningCalendarRepository implements DiningCalendarRepository 
           select: CALENDAR_FIELDS,
         }),
       );
-      return toCalendar(stored);
+      return toCalendar(stored, this.clock.today());
     } catch (error) {
       throw this.translate(error);
     }
@@ -125,6 +142,16 @@ export class PrismaDiningCalendarRepository implements DiningCalendarRepository 
     return rows.map(toSummary);
   }
 
+  async findActive(schoolId: string): Promise<DiningCalendar | null> {
+    const row = await translateDatabaseErrors(() =>
+      this.prisma.diningCalendar.findFirst({
+        where: { schoolId, archivedAt: null },
+        select: CALENDAR_FIELDS,
+      }),
+    );
+    return row === null ? null : toCalendar(row, this.clock.today());
+  }
+
   async findById(schoolId: string, calendarId: string): Promise<DiningCalendar | null> {
     const row = await translateDatabaseErrors(() =>
       this.prisma.diningCalendar.findFirst({
@@ -132,7 +159,7 @@ export class PrismaDiningCalendarRepository implements DiningCalendarRepository 
         select: CALENDAR_FIELDS,
       }),
     );
-    return row === null ? null : toCalendar(row);
+    return row === null ? null : toCalendar(row, this.clock.today());
   }
 
   async update(
@@ -175,6 +202,23 @@ export class PrismaDiningCalendarRepository implements DiningCalendarRepository 
         });
       }
 
+      // El periodo no puede dejar fuera una lista ya guardada (US-COMEDOR-2, criterio 21).
+      const lists = await transaction.diningAttendanceList.aggregate({
+        where: { calendarId },
+        _min: { date: true },
+        _max: { date: true },
+      });
+      const excluded: ('startDate' | 'endDate')[] = [];
+      if (lists._min.date !== null && startDate > lists._min.date) {
+        excluded.push('startDate');
+      }
+      if (lists._max.date !== null && endDate < lists._max.date) {
+        excluded.push('endDate');
+      }
+      if (excluded.length > 0) {
+        throw new DiningPeriodExcludesLists(excluded);
+      }
+
       // Los días sin comedor que quedan fuera del nuevo periodo se borran en la misma transacción.
       await transaction.diningClosedDay.deleteMany({
         where: { calendarId, OR: [{ date: { lt: startDate } }, { date: { gt: endDate } }] },
@@ -188,6 +232,18 @@ export class PrismaDiningCalendarRepository implements DiningCalendarRepository 
     closedDays: readonly IsoDate[],
   ): Promise<DiningCalendar> {
     return this.write(schoolId, calendarId, async (transaction) => {
+      // Un día con lista no puede marcarse sin comedor (US-COMEDOR-2, criterio 20). Con el calendario
+      // bloqueado, una lista que se guarda a la vez espera aquí y se rechaza como día cerrado después.
+      const withList = await transaction.diningAttendanceList.findMany({
+        where: { calendarId, date: { in: closedDays.map(toDate) } },
+        select: { date: true },
+        distinct: ['date'],
+        orderBy: { date: 'asc' },
+      });
+      if (withList.length > 0) {
+        throw new DiningClosedDaysHaveLists(withList.map(({ date }) => toIsoDate(date)));
+      }
+
       await transaction.diningClosedDay.deleteMany({ where: { calendarId } });
       if (closedDays.length > 0) {
         await transaction.diningClosedDay.createMany({
@@ -213,8 +269,24 @@ export class PrismaDiningCalendarRepository implements DiningCalendarRepository 
     });
   }
 
-  async archive(schoolId: string, calendarId: string, archivedAt: Date): Promise<DiningCalendar> {
+  async archive(
+    schoolId: string,
+    calendarId: string,
+    archivedAt: Date,
+    confirmDaysWithoutList: boolean,
+  ): Promise<DiningCalendar> {
     return this.write(schoolId, calendarId, async (transaction) => {
+      if (!confirmDaysWithoutList) {
+        // Se calcula bajo el bloqueo: una lista que se guarda a la vez ya cuenta o espera.
+        const row = await transaction.diningCalendar.findUniqueOrThrow({
+          where: { id: calendarId },
+          select: CALENDAR_FIELDS,
+        });
+        const { daysWithoutList: days } = toCalendar(row, this.clock.today());
+        if (days.length > 0) {
+          throw new DiningCalendarDaysWithoutList(days);
+        }
+      }
       await transaction.diningCalendar.update({ where: { id: calendarId }, data: { archivedAt } });
     });
   }
@@ -250,7 +322,7 @@ export class PrismaDiningCalendarRepository implements DiningCalendarRepository 
             where: { id: calendarId },
             select: CALENDAR_FIELDS,
           });
-          return toCalendar(stored);
+          return toCalendar(stored, this.clock.today());
         }),
       );
     } catch (error) {

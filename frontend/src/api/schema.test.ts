@@ -896,8 +896,15 @@ describe('generated API types', () => {
       200 | 400 | 401 | 403 | 404 | 409 | 500 | 503
     >();
     expectTypeOf<keyof Archive['post']['responses']>().toEqualTypeOf<
-      200 | 401 | 403 | 404 | 409 | 500 | 503
+      200 | 400 | 401 | 403 | 404 | 409 | 500 | 503
     >();
+    expectTypeOf<
+      NonNullable<Archive['post']['requestBody']>['content']['application/json']
+    >().toEqualTypeOf<Schemas['ArchiveDiningCalendarRequest']>();
+    expectTypeOf<Schemas['ArchiveDiningCalendarRequest']>().toEqualTypeOf<{
+      confirmDaysWithoutList?: boolean;
+    }>();
+    expectTypeOf<Schemas['DiningCalendar']['daysWithoutList']>().toEqualTypeOf<string[]>();
     expectTypeOf<
       Collection['get']['responses'][200]['content']['application/json']
     >().toEqualTypeOf<Schemas['DiningCalendarListResponse']>();
@@ -956,6 +963,64 @@ describe('generated API types', () => {
     }>();
     expectTypeOf<Schemas['DiningCalendarResponse']['data']>().toEqualTypeOf<{
       calendar: Schemas['DiningCalendar'];
+    }>();
+  });
+
+  it('describe the dining attendance, which an administrator and a member both write for today', () => {
+    type Today = paths['/api/dining/today'];
+    type Attendance = paths['/api/dining/attendance/classes/{classId}/days/{date}'];
+    expectTypeOf<keyof Today['get']['responses']>().toEqualTypeOf<200 | 401 | 500 | 503>();
+    expectTypeOf<keyof Attendance['get']['responses']>().toEqualTypeOf<
+      200 | 400 | 401 | 403 | 404 | 500 | 503
+    >();
+    expectTypeOf<keyof Attendance['put']['responses']>().toEqualTypeOf<
+      200 | 400 | 401 | 403 | 404 | 409 | 500 | 503
+    >();
+    expectTypeOf<Today['get']['responses'][200]['content']['application/json']>().toEqualTypeOf<
+      Schemas['DiningTodayResponse']
+    >();
+    expectTypeOf<
+      Attendance['put']['responses'][200]['content']['application/json']
+    >().toEqualTypeOf<Schemas['DiningAttendanceResponse']>();
+    expectTypeOf<Attendance['put']['requestBody']['content']['application/json']>().toEqualTypeOf<
+      Schemas['SaveDiningAttendanceRequest']
+    >();
+    expectTypeOf<'DINING_DAY_NOT_OPEN' | 'DINING_CALENDAR_DAYS_WITHOUT_LIST'>().toExtend<
+      Schemas['ErrorCode']
+    >();
+    expectTypeOf<Schemas['DiningDayStatus']>().toEqualTypeOf<
+      'OPEN' | 'WEEKEND' | 'CLOSED' | 'FUTURE' | 'OUTSIDE_PERIOD' | 'NO_ACTIVE_CALENDAR'
+    >();
+    expectTypeOf<Schemas['DiningToday']>().toEqualTypeOf<{
+      date: string;
+      status: Schemas['DiningDayStatus'];
+    }>();
+    expectTypeOf<Schemas['DiningAttendanceStudent']>().toEqualTypeOf<{
+      id: string;
+      firstName: string;
+      lastName: string;
+      scholarship: boolean;
+      attended: boolean;
+      added: boolean;
+    }>();
+    expectTypeOf<Schemas['DiningAddableStudent']>().toEqualTypeOf<{
+      id: string;
+      firstName: string;
+      lastName: string;
+    }>();
+    expectTypeOf<Schemas['DiningAttendance']>().toEqualTypeOf<{
+      date: string;
+      status: Schemas['DiningDayStatus'];
+      class: { id: string; name: string };
+      course: { id: string; name: string };
+      listSaved: boolean;
+      savedAt: string | null;
+      students: Schemas['DiningAttendanceStudent'][];
+      addableStudents: Schemas['DiningAddableStudent'][];
+    }>();
+    expectTypeOf<Schemas['SaveDiningAttendanceRequest']>().toEqualTypeOf<{
+      changes?: { studentId: string; attended: boolean }[];
+      removals?: string[];
     }>();
   });
 

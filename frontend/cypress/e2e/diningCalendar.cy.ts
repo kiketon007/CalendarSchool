@@ -135,7 +135,11 @@ describe('dining calendar', () => {
     cy.contains('button', texts.calendar.archive.button).click();
     cy.get('[role="dialog"]').within(() => {
       cy.contains('button', texts.archiveModal.cancel).should('have.focus');
-      cy.contains('button', texts.archiveModal.confirm).click();
+      // Con el curso ya empezado hay días de comedor sin lista y el botón pide archivar de todos modos.
+      cy.contains(
+        'button',
+        new RegExp(`^(${texts.archiveModal.confirm}|${texts.archiveModal.confirmWithDays})$`, 'u'),
+      ).click();
     });
 
     cy.location('pathname').should('equal', '/comedor');

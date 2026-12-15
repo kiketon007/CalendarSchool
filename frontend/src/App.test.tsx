@@ -6,6 +6,7 @@ import { App } from './App';
 import es from './i18n/es.json';
 import './i18n/i18n';
 import { calendarsService } from './services/calendarsService';
+import { diningAttendanceService } from './services/diningAttendanceService';
 import { diningCalendarsService } from './services/diningCalendarsService';
 import { coursesService, type Course } from './services/coursesService';
 import { slotsService } from './services/slotsService';
@@ -1376,6 +1377,31 @@ describe('App', () => {
             path.endsWith('nuevo') ? 'create-dining-calendar-page' : 'dining-calendar-page',
           ),
         ).toBeInTheDocument();
+      },
+    );
+
+    it.each([
+      ['administrator', sessionData],
+      ['member', memberSession],
+    ] as const)(
+      'renders the attendance panel of a class for an %s, inside the layout',
+      async (_role, data) => {
+        refresh.mockResolvedValue({ status: 'authenticated', data });
+        vi.spyOn(diningAttendanceService, 'today').mockResolvedValue({
+          status: 'loaded',
+          today: { date: '2026-11-10', status: 'OPEN' },
+        });
+        const panel = vi
+          .spyOn(diningAttendanceService, 'getPanel')
+          .mockResolvedValue({ status: 'notFound' });
+
+        renderApp('/comedor/asistencia/0192f5a0-0000-7000-8000-0000000000e1');
+
+        expect(await screen.findByTestId('dining-attendance-page')).toBeInTheDocument();
+        expect(screen.getByRole('banner')).toBeInTheDocument();
+        await waitFor(() => {
+          expect(panel).toHaveBeenCalledTimes(1);
+        });
       },
     );
 

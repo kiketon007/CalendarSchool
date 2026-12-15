@@ -90,13 +90,12 @@ describe('students schema', () => {
     ['a food type', { foodType: 'Sin gluten' }],
     ['a scholarship and a food type', { scholarship: true, foodType: 'Sin gluten' }],
   ])(
-    'rejects %s without cafeteria, by the CHECK students_cafeteria_check',
+    'keeps %s without cafeteria: leaving the dining service does not erase them',
     async (_name, extra) => {
-      // Se exige el nombre de la restricción: un `toThrow()` a secas también aceptaría un fallo de clave ajena.
+      // US-COMEDOR-2: la migración `add_dining_attendance` retiró `students_cafeteria_check`.
       await expect(
         testPrisma.student.create({ data: student({ cafeteria: false, ...extra }) }),
-      ).rejects.toThrow(/students_cafeteria_check/);
-      await expect(testPrisma.student.count()).resolves.toBe(0);
+      ).resolves.toMatchObject({ cafeteria: false, ...extra });
     },
   );
 

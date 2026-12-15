@@ -1,5 +1,6 @@
 import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
+import { isRealIsoDate } from '../domain/time/isoDate.js';
 import type { Logger } from './logger.js';
 
 const LOG_LEVELS = ['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'] as const;
@@ -59,6 +60,11 @@ const envSchema = z
     SCHEDULE_ORTOOLS_PYTHON: z.string().min(1).default('python3'),
     SCHEDULE_ORTOOLS_FUNCTION_NAME: z.string().min(1).optional(),
     ORIGIN_VERIFY_SECRET: z.string().min(MIN_ORIGIN_VERIFY_SECRET_LENGTH).optional(),
+    BUSINESS_DATE_OVERRIDE: z
+      .string()
+      .regex(/^\d{4}-\d{2}-\d{2}$/u)
+      .refine((value) => isRealIsoDate(value))
+      .optional(),
     RECAPTCHA_V3_SECRET: z.string().min(1).optional(),
     RECAPTCHA_V2_SECRET: z.string().min(1).optional(),
   })
@@ -66,6 +72,14 @@ const envSchema = z
     // Los dos secretos van juntos, y en producción son obligatorios: sin ellos se usaría el
     // verificador falso, que acepta casi cualquier token y nunca debe llegar a producción.
     const required = env.NODE_ENV === 'production';
+    // Fijar «hoy» solo sirve para los E2E: en producción cambiaría el día de todas las reglas del comedor.
+    if (required && env.BUSINESS_DATE_OVERRIDE !== undefined) {
+      context.addIssue({
+        code: 'custom',
+        path: ['BUSINESS_DATE_OVERRIDE'],
+        message: 'BUSINESS_DATE_OVERRIDE no se admite en producción',
+      });
+    }
     // Sin la cabecera secreta, en producción cualquiera podría saltarse CloudFront y elegir su IP.
     if (required && env.ORIGIN_VERIFY_SECRET === undefined) {
       context.addIssue({
@@ -128,6 +142,11 @@ export interface AppConfig {
    */
   originVerifySecret: string | undefined;
   /**
+   * Día fijo (`AAAA-MM-DD`) que sustituye al «hoy» de Madrid en las reglas del comedor. Solo para los E2E
+   * (`BUSINESS_DATE_OVERRIDE`): la configuración la rechaza en producción.
+   */
+  businessDateOverride: string | undefined;
+  /**
    * Secretos de reCAPTCHA (v3 por score y v2 de reto). Ausente fuera de producción: se usa el
    * verificador falso. Nunca se registran en los logs.
    */
@@ -179,6 +198,7 @@ export function loadConfig(env: Record<string, string | undefined>): AppConfig {
     scheduleOrToolsFunctionName: result.data.SCHEDULE_ORTOOLS_FUNCTION_NAME,
     scheduleOrToolsScript: ORTOOLS_SCRIPT,
     originVerifySecret: result.data.ORIGIN_VERIFY_SECRET,
+    businessDateOverride: result.data.BUSINESS_DATE_OVERRIDE,
     recaptcha:
       result.data.RECAPTCHA_V3_SECRET !== undefined && result.data.RECAPTCHA_V2_SECRET !== undefined
         ? { v3Secret: result.data.RECAPTCHA_V3_SECRET, v2Secret: result.data.RECAPTCHA_V2_SECRET }

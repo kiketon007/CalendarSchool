@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { normalizeClosedDays, periodErrors, priceChangeDate, priceOn } from './diningRules.js';
+import {
+  daysWithoutList,
+  normalizeClosedDays,
+  periodErrors,
+  priceChangeDate,
+  priceOn,
+} from './diningRules.js';
 
 describe('periodErrors', () => {
   it('accepts a period of one day and a period of exactly 12 months', () => {
@@ -97,5 +103,42 @@ describe('priceOn', () => {
 
   it('is null before the first tier', () => {
     expect(priceOn(prices, '2026-08-31')).toBeNull();
+  });
+});
+
+describe('daysWithoutList', () => {
+  const period = { startDate: '2026-11-02', endDate: '2026-12-31' };
+
+  it('lists the school days before today that no class has a list for, without today', () => {
+    // hoy es jueves 5 de noviembre; solo el 3 tiene lista
+    expect(daysWithoutList({ ...period, closedDays: [] }, ['2026-11-03'], '2026-11-05')).toEqual([
+      '2026-11-02',
+      '2026-11-04',
+    ]);
+  });
+
+  it('skips weekends and closed days', () => {
+    expect(daysWithoutList({ ...period, closedDays: ['2026-11-04'] }, [], '2026-11-10')).toEqual([
+      '2026-11-02',
+      '2026-11-03',
+      '2026-11-05',
+      '2026-11-06',
+      '2026-11-09',
+    ]);
+  });
+
+  it('stops at the end of the period', () => {
+    expect(
+      daysWithoutList(
+        { startDate: '2026-11-02', endDate: '2026-11-03', closedDays: [] },
+        [],
+        '2026-12-01',
+      ),
+    ).toEqual(['2026-11-02', '2026-11-03']);
+  });
+
+  it('is empty when the period has not started or today is its first day', () => {
+    expect(daysWithoutList({ ...period, closedDays: [] }, [], '2026-11-02')).toEqual([]);
+    expect(daysWithoutList({ ...period, closedDays: [] }, [], '2026-10-01')).toEqual([]);
   });
 });

@@ -150,7 +150,7 @@ describe('ListDiningCalendars and GetDiningCalendar', () => {
     const calendar = await create();
     const get = new GetDiningCalendar({ diningCalendarRepository: repository });
 
-    await expect(get.execute({ schoolId: 'school-1', calendarId: calendar.id })).resolves.toBe(
+    await expect(get.execute({ schoolId: 'school-1', calendarId: calendar.id })).resolves.toEqual(
       repository.stored.get(calendar.id)?.calendar,
     );
     await expect(

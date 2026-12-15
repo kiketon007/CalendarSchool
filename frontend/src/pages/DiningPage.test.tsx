@@ -5,6 +5,8 @@ import { MemoryRouter, Route, Routes, type InitialEntry } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
 import es from '../i18n/es.json';
 import i18n from '../i18n/i18n';
+import { coursesService } from '../services/coursesService';
+import { diningAttendanceService } from '../services/diningAttendanceService';
 import { diningCalendarsService } from '../services/diningCalendarsService';
 import { sessionService } from '../services/sessionService';
 import { SessionProvider } from '../session/SessionProvider';
@@ -13,6 +15,7 @@ import {
   ARCHIVED_ID,
   activeCalendar,
   archivedCalendar,
+  courses,
   sessionOf,
   summaryOf,
 } from '../testSupport/dining';
@@ -25,6 +28,8 @@ describe('DiningPage', () => {
   let refresh: MockInstance<typeof sessionService.refresh>;
   let list: MockInstance<typeof diningCalendarsService.list>;
   let get: MockInstance<typeof diningCalendarsService.get>;
+  let today: MockInstance<typeof diningAttendanceService.today>;
+  let courseList: MockInstance<typeof coursesService.list>;
 
   function signInAs(role: 'ADMIN' | 'MEMBER') {
     refresh.mockResolvedValue({ status: 'authenticated', data: sessionOf(role) });
@@ -36,6 +41,11 @@ describe('DiningPage', () => {
     list = vi.spyOn(diningCalendarsService, 'list');
     get = vi.spyOn(diningCalendarsService, 'get');
     get.mockResolvedValue({ status: 'loaded', calendar: activeCalendar });
+    // La sección «Pasar lista» pide el estado de hoy y los cursos, nunca el calendario.
+    today = vi.spyOn(diningAttendanceService, 'today');
+    today.mockResolvedValue({ status: 'loaded', today: { date: '2026-11-10', status: 'OPEN' } });
+    courseList = vi.spyOn(coursesService, 'list');
+    courseList.mockResolvedValue({ status: 'loaded', courses });
   });
 
   afterEach(async () => {
@@ -43,6 +53,8 @@ describe('DiningPage', () => {
     refresh.mockRestore();
     list.mockRestore();
     get.mockRestore();
+    today.mockRestore();
+    courseList.mockRestore();
     await i18n.changeLanguage('es');
   });
 
@@ -130,6 +142,9 @@ describe('DiningPage', () => {
     renderPage();
 
     expect(await screen.findByText(texts.memberOnly)).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { name: texts.attendance.section.title }),
+    ).toBeInTheDocument();
     expect(list).not.toHaveBeenCalled();
     expect(get).not.toHaveBeenCalled();
   });

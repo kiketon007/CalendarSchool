@@ -134,9 +134,16 @@ export class PrismaStudentRepository implements StudentRepository {
           where: { id: studentId },
           select: FULL_FIELDS,
         });
+        // Sin comedor, la beca y el tipo de comida guardados se conservan (US-COMEDOR-2): no se escriben.
+        const { scholarship, foodType, ...common } = changes;
         const stored = await transaction.student.update({
           where: { id: studentId },
-          data: { ...changes, courseId, classId },
+          data: {
+            ...common,
+            ...(changes.cafeteria ? { scholarship, foodType } : {}),
+            courseId,
+            classId,
+          },
           select: FULL_FIELDS,
         });
         // El resultado sale de lo guardado, no de lo recibido.

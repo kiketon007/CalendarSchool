@@ -51,6 +51,9 @@ import type { UpdateDiningCalendar } from './application/dining/updateDiningCale
 import type { ReplaceDiningClosedDays } from './application/dining/replaceDiningClosedDays.js';
 import type { ChangeDiningPrice } from './application/dining/changeDiningPrice.js';
 import type { ArchiveDiningCalendar } from './application/dining/archiveDiningCalendar.js';
+import type { GetDiningToday } from './application/dining/getDiningToday.js';
+import type { GetDiningAttendance } from './application/dining/getDiningAttendance.js';
+import type { SaveDiningAttendance } from './application/dining/saveDiningAttendance.js';
 import type { AcceptInvitation } from './application/invitations/acceptInvitation.js';
 import type { CreateInvitation } from './application/invitations/createInvitation.js';
 import type { ListPendingInvitations } from './application/invitations/listPendingInvitations.js';
@@ -72,6 +75,7 @@ import { professorsRouter } from './presentation/professors/professorsRouter.js'
 import { studentsRouter } from './presentation/students/studentsRouter.js';
 import { calendarsRouter } from './presentation/calendars/calendarsRouter.js';
 import { diningCalendarsRouter } from './presentation/dining/diningCalendarsRouter.js';
+import { diningAttendanceRouter } from './presentation/dining/diningAttendanceRouter.js';
 import { subjectsRouter } from './presentation/subjects/subjectsRouter.js';
 import { constraintsRouter } from './presentation/constraints/constraintsRouter.js';
 import type { CancelGeneration } from './application/schedule/cancelGeneration.js';
@@ -150,6 +154,9 @@ export interface AppDependencies {
   replaceDiningClosedDays: Pick<ReplaceDiningClosedDays, 'execute'>;
   changeDiningPrice: Pick<ChangeDiningPrice, 'execute'>;
   archiveDiningCalendar: Pick<ArchiveDiningCalendar, 'execute'>;
+  getDiningToday: Pick<GetDiningToday, 'execute'>;
+  getDiningAttendance: Pick<GetDiningAttendance, 'execute'>;
+  saveDiningAttendance: Pick<SaveDiningAttendance, 'execute'>;
   createSubject: Pick<CreateSubject, 'execute'>;
   listSubjects: Pick<ListSubjects, 'execute'>;
   listConstraints: Pick<ListConstraints, 'execute'>;
@@ -246,6 +253,9 @@ export function createApp({
   replaceDiningClosedDays,
   changeDiningPrice,
   archiveDiningCalendar,
+  getDiningToday,
+  getDiningAttendance,
+  saveDiningAttendance,
   createSubject,
   listSubjects,
   listConstraints,
@@ -424,6 +434,17 @@ export function createApp({
       replaceDiningClosedDays,
       changeDiningPrice,
       archiveDiningCalendar,
+      logger,
+    }),
+  );
+  // La asistencia diaria del comedor (US-COMEDOR-2): el estado de hoy y las listas de cada clase, para los dos roles.
+  api.use(
+    '/dining',
+    diningAttendanceRouter({
+      authenticateRequest,
+      getDiningToday,
+      getDiningAttendance,
+      saveDiningAttendance,
       logger,
     }),
   );

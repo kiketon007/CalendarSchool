@@ -1,63 +1,63 @@
-# Graph Report - colegio  (2026-12-14)
+# Graph Report - colegio  (2026-12-15)
 
 ## Corpus Check
-- 1921 files · ~1,865,864 words
+- 1966 files · ~1,912,457 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 22 file(s) not represented in the graph (top: (none) 7, .scss 6, .example 2)
 
 ## Summary
-- 9799 nodes · 23428 edges · 484 communities (414 shown, 70 thin omitted)
-- Extraction: 96% EXTRACTED · 4% INFERRED · 0% AMBIGUOUS · INFERRED: 920 edges (avg confidence: 0.86)
+- 10285 nodes · 24584 edges · 492 communities (421 shown, 71 thin omitted)
+- Extraction: 96% EXTRACTED · 4% INFERRED · 0% AMBIGUOUS · INFERRED: 1056 edges (avg confidence: 0.87)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `ad7755cb`
+- Built from commit: `fcd61a86`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
-- useSession
-- CreateProfessorPage.test.tsx
+- react
+- DeleteCourseModal.test.tsx
 - Express App & Dependencies
-- frontend_src_i18n_es
+- UserMenu.test.tsx
 - prismaCalendarRepository.int.test.ts
 - ref_vitest
-- logIn.test.ts
-- ProfessorAvailabilityPage.test.tsx
-- AccessLinkRepository
-- Backtracking Solver Tests
-- SessionProvider
-- Captcha Client
-- updateSubject.ts
 - refreshSession.ts
-- scheduleRouter.ts
-- diningUseCases.test.ts
+- ProfessorAvailabilityPage.test.tsx
+- App.test.tsx
+- Backtracking Solver Tests
+- SubjectForm.tsx
+- Captcha Client
+- prismaSubjectRepository.int.test.ts
+- tokenIssuer.ts
+- errorHandler.ts
+- ValidationError
 - OR-Tools Python Solver
 - App Wiring & Course Workload
-- schedule/scheduleScore.ts
+- scheduleRead.ts
 - schema.test.ts
 - prismaAccessLinkRepository.int.test.ts
 - errorHandler.ts
 - testPrisma.ts
 - OR-Tools Generation Tests
-- ApplicationLogger
-- invitationAcceptanceService.ts
+- accessLink.ts
+- AcceptInvitationPage
 - Course Form
-- scheduleSolver.ts
+- readiness.ts
 - Backtracking Solver
-- errorHandler.ts
+- errorHandler
 - composeApp.ts
 - acceptInvitationRequest.test.ts
 - subjectValidation.ts
 - professor.ts
-- Calendar Form Periods
-- Subject Warnings & Workload Page
+- CalendarForm
+- prismaAccessLinkRepository.ts
 - Course Workload Service
-- courseErrors.ts
+- diningAttendanceService.ts
 - Subject Slot Rule
 - OR-Tools Solver Adapter
 - calendar.ts
-- prismaProfessorAvailabilityRepository.ts
+- prismaCourseRepository.int.test.ts
 - Professors Summary
 - Cypress Constraints E2E
 - US02_b3 Invitations Docs
@@ -66,36 +66,36 @@
 - captchaVerifier.ts
 - Tema Bootstrap en Sass (theme.scss)
 - courseFields.ts
-- acceptInvitation.ts
+- ApplicationLogger
 - US06 design
 - Tabla access_links (token SHA-256, purpose PASSWORD_RESET)
 - Plan de tareas de publicacion-registro
-- courseAssignments.ts
-- courseFields.ts
+- prismaCourseAssignmentsRepository.int.test.ts
+- createCourseRequest.test.ts
 - schedule-confirmation spec
 - list-page-layout spec (delta b)
 - readinessOf (bloqueantes y avisos)
-- createSubjectRequest.ts
-- professors.int.test.ts
+- teachingLoad.ts
+- SubjectsPage.test.tsx
 - appStack.ts
 - Caso de uso RegisterSchool
-- support/professorFixtures.ts
+- updateProfessor.ts
 - Design: despliegue-aws
 - updateSubjectSlotsRequest.ts
 - UsersPage.actions.test.tsx
 - ProfessorAvailabilityPage.tsx
 - Tasks US-BASE_b
-- SubjectsPage.tsx
+- cancelGeneration.ts
 - Hard constraints HC1-HC8
 - @testing-library/react
 - SchoolUserRepository.applyChange (transaction with school row FOR UPDATE)
 - studentsService.ts
 - AppShell (marco de la aplicación)
-- ProfessorsSummaryPage.tsx
+- ProfessorsSummaryPage.test.tsx
 - ScheduleGenerationPanel.tsx
 - Tabla students (curso y clase nulos, SET NULL)
 - registerSchool.test.ts
-- react
+- DiningPage.tsx
 - isRecord
 - subjectsService.ts
 - backup.yml
@@ -106,27 +106,27 @@
 - ScheduleDraftPage.tsx
 - buildConstraintList.ts
 - slots.int.test.ts
-- professorSummaryFilters.ts
+- subjects.int.test.ts
 - diningCalendarValidation.ts
 - CourseAssignmentsPage.tsx
-- IsoDate
+- courseFields.ts
 - scheduleReadinessService.ts
-- navigation.ts
-- registerSchool.test.ts
-- professorsService.ts
+- resetDatabase
+- logIn.test.ts
+- CourseWorkloadPage.tsx
 - StudentsPage.tsx
-- StudentsPage.test.tsx
+- MODIFIED Requirements
 - Caso de uso LogIn
-- ref_node_fs
-- diningCalendarsService.ts
+- cloudFrontFunctions.test.ts
+- DiningCalendarPage.tsx
 - slots.cy.ts
 - SlotGrid.test.tsx
-- getSchedule.ts
+- Requirement: Página de edición de un alumno
 - infrastructure/package.json
 - DELETE /api/courses/{id}
 - US-ALGO-CONFIRM_b horarios anteriores
 - authorizedFetch.ts
-- react-i18next
+- ProfessorForm.tsx
 - POST /api/professors
 - Schedule page layout spec (/horarios)
 - createCalendarRequest.ts
@@ -135,12 +135,12 @@
 - professors.cy.ts
 - subjects.cy.ts
 - studentValidation.ts
-- errorCodeOf
-- CreateSubjectPage.test.tsx
+- readJson
+- SubjectForm.test.tsx
 - testSupport/courseFixtures.ts
 - config.ts
 - professor-availability.cy.ts
-- ConstraintsPage.tsx
+- ProfessorsPage.tsx
 - ConstraintsPage.test.tsx
 - readJson
 - scheduleService.ts
@@ -149,25 +149,25 @@
 - compareText
 - professorsSummary.cy.ts
 - workload.cy.ts
-- ProfessorsSummaryPage.test.tsx
-- RegisterPage.tsx
+- CreateDiningCalendarPage
+- registrationDraft.ts
 - AttemptLimiter (limitador generico reutilizable)
 - ScheduleDraftPage (/horarios/borrador)
 - createSubjectRequest.test.ts
 - assignments.int.test.ts
-- prismaSubjectRepository.int.test.ts
+- CourseForm
 - professorsSummary.int.test.ts
 - scheduleReadiness.int.test.ts
 - students.cy.ts
-- prismaCourseRepository.ts
-- react-router
+- prismaCourseRepository.int.test.ts
+- ReadinessIssueItem.test.tsx
 - Fase de mejora (improveSchedule)
 - Spec school-courses
 - package.json
-- DiningCalendar
+- isoDates.ts
 - calendars.int.test.ts
 - compilerOptions
-- csp.cy.ts
+- appStack.test.ts
 - calendars.cy.ts
 - courses.cy.ts
 - compilerOptions
@@ -175,42 +175,42 @@
 - ScheduleGenerationPanel
 - Spec schedule-solver
 - e2e.mjs
-- frontend/eslint.config.js
-- subjects.int.test.ts
+- constraintsService.ts
+- realApp
 - userManagement.int.test.ts
 - workload.int.test.ts
 - postgres
 - assignments.cy.ts
 - scheduleConfirmation.cy.ts
 - schedulePrevious.cy.ts
-- readiness.ts
+- workloadWarnings.ts
 - registrationValidation.ts
-- ProfessorsPage.tsx
+- diningRequests.test.ts
 - compilerOptions
 - BacktrackingSolver (forward checking, MRV, simetrias)
 - AuthenticatedLayout (guarda de sesión y AppShell)
 - Siete secciones del colegio
 - dependencies
-- courseAssignmentsService.ts
-- subject.ts
+- diningAttendance.cy.ts
+- registrationValidation.ts
 - invitations.int.test.ts
 - assignmentCount (recuento de asignaciones de profesores)
 - scheduleReadiness.cy.ts
 - constraints.int.test.ts
 - prismaSchedulingProblemRepository.int.test.ts
-- constraintsService.ts
+- AcceptInvitationPage.test.tsx
 - schema.ts
-- professorAvailabilityService.ts
+- ScheduleGenerationPanel.test.tsx
 - scheduleExport.ts
 - ConstraintsPage (/reglas)
 - teachingLoadOf (cálculo de carga lectiva)
 - Spec school-subjects
 - backend/package.json
 - 20261104114453_add_schedule_tables/migration.sql
-- prismaCourseRepository.int.test.ts
+- DiningDayNotOpen
 - prismaCourseWorkloadRepository.int.test.ts
 - GET /api/professors/summary
-- ScheduleGenerationPanel.test.tsx
+- foodType
 - Capacidad session-management
 - Enlaces de corrección de cada problema
 - OpenSpec change workflow (propose, apply, verify, sync, archive)
@@ -218,7 +218,7 @@
 - runGeneration.ts
 - createStudentRequest.ts
 - prismaSubjectSlotsRepository.int.test.ts
-- e2eData.mjs
+- createStudentRequest.ts
 - Backend en capas DDD con puertos y adaptadores
 - AttemptLimiter (rate_limit_attempts, advisory lock)
 - scheduleExport.cy.ts
@@ -229,19 +229,19 @@
 - WORKLOAD_BELOW_SLOTS (aviso, spec)
 - Cambio redirect-root-to-login
 - "refresh_tokens"
-- courseOrdering.ts
+- ADDED Requirements
 - professorAvailability.int.test.ts
 - US02 Inicio de sesión
 - scheduleDraft.cy.ts
 - Rules and Patterns for documentation and AI specs
-- prismaAttemptRepository.ts
+- SubjectSlotsPage.tsx
 - theme.test.ts
-- updateProfessor.ts
+- ADDED Requirements
 - DELETE /api/students/{id} (200 { deleted: { id } })
 - "schools"
 - "scheduling_constraints"
-- DatabasePing
-- @testing-library/user-event
+- WorkloadBalance.test.tsx
+- DiningAttendancePage.tsx
 - onboarding.cy.ts
 - scheduleGeneration.cy.ts
 - compilerOptions
@@ -254,11 +254,11 @@
 - Spec school-invitations
 - render-graphs.js
 - PRD CalendarSchool MVP
-- loginValidation.ts
+- prismaSubjectSlotsRepository.ts
 - prismaScheduleReadRepository.int.test.ts
 - loginAttempts.int.test.ts
-- dependencies
-- "access_links"
+- Requirement: Editar un alumno con PUT /api/students/{id}
+- AcceptInvitationPage.tsx
 - Generación del horario en segundo plano (schedule_generations + worker Lambda)
 - login.cy.ts
 - password-reset.cy.ts
@@ -267,13 +267,13 @@
 - GET/PUT /api/professors/{id}/availability
 - Página /reglas (ConstraintsPage)
 - scoreSchedule (SC1, SC3, SC4)
-- updateProfessorAvailabilityRequest.ts
+- shell.cy.ts
 - prismaConstraintListRepository.int.test.ts
-- registrationValidation.test.ts
+- StudentForm
 - "professor_unavailabilities"
 - CalendarSchool project guidance
 - Spec-driven workflow with OpenSpec
-- scheduleGenerationService.test.ts
+- ProfessorForm
 - 20261009211202_add_rate_limit_attempts/migration.sql
 - school-subjects delta spec (US-SUBJECT_b, edición)
 - Diseño US-SUBJECT_c borrar asignaturas
@@ -286,7 +286,7 @@
 - Spec serverless-runtime
 - backend-developer agent (.claude)
 - scripts
-- byName
+- diningCalendarValidation.ts
 - createPrismaClient.ts
 - tsconfig.build.json
 - CalendarSchool README
@@ -295,7 +295,7 @@
 - Diseño US19_b reglas de máximo al día y bloques
 - Página SubjectSlotsPage
 - docs/base-standards-castellano.md (project standards)
-- updateCourse.ts
+- Requirements
 - US-ALGO-RUN Generar horarios automáticamente (motor)
 - session.cy.ts
 - scripts
@@ -310,9 +310,9 @@
 - scripts
 - US02_b1 Ver los usuarios del colegio
 - users-management.cy.ts
-- acceptInvitation.test.ts
-- calendarValidation.test.ts
-- ValidationError
+- updateCourseAssignmentsRequest.ts
+- Requirement: Errores de validación por campo
+- changeRoleRequest.ts
 - logout.int.test.ts
 - ci.yml
 - deploy
@@ -327,14 +327,14 @@
 - rules
 - Verificación de reCAPTCHA v3 (score 0,6)
 - LambdaOrToolsTransport
-- tasks.md
+- Requirement: Errores de validación por campo
 - students.int.test.ts
-- scheduleDraftService.test.ts
+- euros.ts
 - StudentForm.test.tsx
 - US19_c Reglas de reparto: franjas prohibidas
 - US-BASE Calendario base (crear y ver)
 - invitations.cy.ts
-- calendarsRouter.ts
+- frontend/eslint.config.js
 - with
 - GenerationLauncher
 - POST /api/subjects (alta transaccional)
@@ -346,14 +346,14 @@
 - Marco de las páginas autenticadas (AppShell)
 - decompose-prd skill
 - Puertos y adaptadores (application / infrastructure)
-- CourseNotFound
-- AppShell.tsx
+- Requirement: Borrar un alumno con DELETE /api/students/{id}
+- Requirement: Navegación de la barra lateral
 - US-PROF-ASSIGN Asignar asignaturas a profesor
 - US14 Crear un alumno
-- ConfirmScheduleModal.test.tsx
+- testSupport/calendarFixtures.ts
 - Formato de respuesta común de la API
-- OnboardingPage.tsx
-- SubjectNotFound
+- appError.test.ts
+- testSupport/professorFixtures.ts
 - Arquitectura Completa CalendarSchool
 - Backend Standards
 - AttemptLimiter (rate_limit_attempts, advisory lock)
@@ -405,7 +405,7 @@
 - explain skill
 - "subject_courses"
 - Datos base del proyecto y Linear
-- readiness.test.ts
+- scheduleTables.int.test.ts
 - Script api:types:check
 - Email ya registrado (409)
 - Página /privacidad (D5)
@@ -451,65 +451,73 @@
 - updateProfessorAvailability.ts
 - constraints.cy.ts
 - diningCalendar.cy.ts
-- ScheduleScoreStats.tsx
-- scheduleDraftParams.ts
-- orToolsSolver.test.ts
+- scripts
+- ScheduleDraftPage.tsx
+- testSupport/subjectFixtures.ts
 - passwordReset.int.test.ts
-- CalendarForm.test.tsx
-- ADDED Requirements
-- diningCalendars.int.test.ts
-- invitationAcceptance.int.test.ts
-- StudentForm
-- deleteProfessor.test.ts
-- login.int.test.ts
-- PasswordResetPage.tsx
+- purgeRateLimitAttempts.int.test.ts
 - Decisions
-- Requirement: Navegación de la barra lateral
-- cryptoSecretTokenGenerator.ts
-- PrismaCourseRepository
-- Impact
-- "dining_calendars"
+- Requirement: Guardar la lista del día
+- URL como fuente de verdad de filtros y página
+- 2026-12-15-us-comedor-calendario/proposal.md
 - Requirement: Secciones del colegio
-- PreviousSchedulePage.test.tsx
+- "dining_attendance_lists"
+- PasswordResetPage.test.tsx
+- Step 13 Report - E2E Testing with Cypress (us-comedor-asistencia)
 - Requirement: Precio por persona y día
+- Requirement: Precio por persona y día
+- Paso 14: despliegue y comprobación en producción (us-comedor-calendario)
+- "dining_calendars"
+- Requirement: Crear el calendario desde la interfaz
+- Requirement: Crear un calendario del comedor
+- Requirement: Días sin comedor
 - Paso 12: E2E con Cypress (us-comedor-calendario)
 - madridClock.ts
+- Requirement: Modelo del calendario del comedor
+- Requirement: Validación del nombre, el periodo y el precio
+- Requirement: Quién puede pasar lista y qué días
 - Requirement: Crear el calendario desde la interfaz
 - Requirement: Crear un calendario del comedor
 - Requirement: Días sin comedor
 - Requirement: Modelo del calendario del comedor
+- US-COMEDOR_asistencia_diaria.md
 - Requirement: Validación del nombre, el periodo y el precio
+- 2026-12-14-step-11-curl-manual-testing.md
 - Requirement: Acceso solo para el administrador y aislamiento por colegio
 - Requirement: Archivar el calendario vigente
 - Requirement: Modificar el nombre y el periodo
 - Requirement: Página de un calendario del comedor
-- US-COMEDOR_asistencia_diaria.md
+- dining-calendar Specification
+- Requirement: Acceso solo para el administrador y aislamiento por colegio
+- Requirement: Archivar el calendario vigente
+- Requirement: Modificar el nombre y el periodo
+- Requirement: Página de un calendario del comedor
+- Requirement: Página del comedor
 - Requirement: Consultar los calendarios
-- 2026-12-14-step-11-curl-manual-testing.md
 
 ## God Nodes (most connected - your core abstractions)
-1. `isRecord()` - 149 edges
-2. `ApplicationLogger` - 130 edges
-3. `react` - 119 edges
-4. `react-router` - 118 edges
-5. `SessionProvider()` - 118 edges
-6. `composeApp()` - 116 edges
-7. `translateDatabaseErrors()` - 105 edges
-8. `DatabaseUnavailable` - 103 edges
-9. `AppDependencies` - 100 edges
-10. `useSession()` - 96 edges
+1. `isRecord()` - 156 edges
+2. `ApplicationLogger` - 133 edges
+3. `react` - 124 edges
+4. `react-router` - 124 edges
+5. `composeApp()` - 123 edges
+6. `SessionProvider()` - 122 edges
+7. `translateDatabaseErrors()` - 109 edges
+8. `AppDependencies` - 104 edges
+9. `DatabaseUnavailable` - 104 edges
+10. `useSession()` - 100 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `3. Modelo de datos` --references--> `resetDatabase()`  [INFERRED]
-  openspec/changes/us-comedor-calendario/tasks.md → backend/test/support/resetDatabase.ts
-- `3. Reloj de negocio: puerto `Clock` con Europe/Madrid` --references--> `createApp()`  [INFERRED]
-  openspec/changes/us-comedor-calendario/design.md → backend/src/app.ts
-- `Requirement: Fecha de hoy en hora de Madrid` --references--> `createApp()`  [INFERRED]
-  openspec/changes/us-comedor-calendario/specs/dining-calendar/spec.md → backend/src/app.ts
-- `6. Backend: presentación` --references--> `createApp()`  [INFERRED]
-  openspec/changes/us-comedor-calendario/tasks.md → backend/src/app.ts
-- `9. Revisar los tests existentes (MANDATORY)` --references--> `createApp()`  [INFERRED]
-  openspec/changes/us-comedor-calendario/tasks.md → backend/src/app.ts
+- `8. Frontend: servicio, utilidades y router` --references--> `daysWithoutList()`  [INFERRED]
+  openspec/changes/us-comedor-asistencia/tasks.md → backend/src/domain/dining/diningRules.ts
+- `Scenario: Error de validación documentado` --references--> `ValidationError`  [INFERRED]
+  openspec/changes/archive/2026-12-15-us-comedor-calendario/specs/api-error-handling/spec.md → backend/src/application/validationError.ts
+- `Scenario: Error de validación documentado` --references--> `ValidationError`  [INFERRED]
+  openspec/changes/us-comedor-asistencia/specs/api-error-handling/spec.md → backend/src/application/validationError.ts
+- `1. Contrato` --references--> `daysWithoutList()`  [INFERRED]
+  openspec/changes/us-comedor-asistencia/tasks.md → backend/src/domain/dining/diningRules.ts
+- `2. Backend: dominio` --references--> `DiningAttendanceRepository`  [INFERRED]
+  openspec/changes/us-comedor-asistencia/tasks.md → backend/src/domain/dining/diningAttendanceRepository.ts
 
 ## Import Cycles
 - None detected.
@@ -596,183 +604,183 @@
 - **OpenSpec change report steps (unit, curl, E2E, production)** — openspec_changes_archive_2026_10_21_us12_editar_profesor_reports_2026_10_21_step_9_curl_manual_testing, openspec_changes_archive_2026_10_21_us13_borrar_profesor_reports_2026_10_21_step_9_curl_manual_testing, openspec_changes_archive_2026_10_22_us14_crear_alumno_reports_2026_10_21_step_10_curl_manual_testing [INFERRED 0.85]
 - **US19 workload, rules (b) and forbidden slots (c) evolution** — openspec_changes_archive_2026_10_30_us19_carga_horaria_por_curso_proposal, openspec_changes_archive_2026_10_30_us19_b_reglas_maximo_y_bloques_specs_course_workload_spec, openspec_changes_archive_2026_10_30_us19_c_franjas_prohibidas_proposal [INFERRED 0.85]
 
-## Communities (484 total, 70 thin omitted)
+## Communities (492 total, 71 thin omitted)
 
-### Community 0 - "useSession"
-Cohesion: 0.04
-Nodes (60): App(), CourseSubmitResult, CalendarToDelete, DeleteCalendarModal(), confirm(), DeleteCalendarModalProps, DiscardError, DiscardScheduleDraftModalProps (+52 more)
+### Community 0 - "react"
+Cohesion: 0.02
+Nodes (139): App(), AppShell(), AppShellProps, DiningCalendarToArchive, CalendarCoursesState, CalendarFormProps, CalendarFormValues, CalendarSubmitResult (+131 more)
 
-### Community 1 - "CreateProfessorPage.test.tsx"
-Cohesion: 0.08
-Nodes (21): addButton(), classField(), created, Destination(), fill(), nameField(), renderPage(), sessionData (+13 more)
+### Community 1 - "DeleteCourseModal.test.tsx"
+Cohesion: 0.13
+Nodes (13): CourseToDelete, DeleteCourseModal(), confirm(), DeleteCourseModalProps, ImpactResult, LOADING, course, renderModal() (+5 more)
 
 ### Community 2 - "Express App & Dependencies"
 Cohesion: 0.04
-Nodes (87): app(), createApp(), appRecordingTheIp(), appWithDatabase(), appWithSecret(), logger, AuthenticatedUser, DatabaseUnavailable (+79 more)
+Nodes (90): app(), createApp(), appRecordingTheIp(), appWithDatabase(), appWithSecret(), logger, AuthenticatedUser, Forbidden (+82 more)
 
-### Community 3 - "frontend_src_i18n_es"
-Cohesion: 0.04
-Nodes (29): ConfirmRemoveClassModal(), Harness(), renderModal(), FormOptions, renderWithTutors(), saved, official, score (+21 more)
+### Community 3 - "UserMenu.test.tsx"
+Cohesion: 0.17
+Nodes (8): admin, member, Props, renderMenu(), UserMenu(), UserMenuProps, initialOf(), initialsOf()
 
 ### Community 4 - "prismaCalendarRepository.int.test.ts"
-Cohesion: 0.06
-Nodes (31): DeleteCalendarDependencies, ChangedField, diff(), samePeriods(), before, identity, PERIODS, sameBody (+23 more)
+Cohesion: 0.04
+Nodes (64): CreateCalendarDependencies, CreateCalendarInput, body, created, identity, courseIdSchema, CreateCalendarInput, parseCourseIds() (+56 more)
 
 ### Community 5 - "ref_vitest"
-Cohesion: 0.04
-Nodes (45): GoToOnboarding(), renderApp(), renderAppWithBackButton(), sessionData, cell(), MATRIX, Professor, PROFESSORS (+37 more)
+Cohesion: 0.02
+Nodes (170): today(), authenticated, CurrentPath(), memberSession, renderShellAt(), sessionData, ArchiveDiningCalendarModalProps, ClassToRemove (+162 more)
 
-### Community 6 - "logIn.test.ts"
-Cohesion: 0.08
-Nodes (21): PasswordHasher, captchaVersion(), isRecord(), LogIn, LogInDependencies, LogInResult, CONTEXT, NEW_SESSION (+13 more)
+### Community 6 - "refreshSession.ts"
+Cohesion: 0.12
+Nodes (15): LimitRegistrationAttempts, LogOut, RefreshSession, refreshTokenStatus(), InvalidSessionReason, authRouter(), AuthRouterDependencies, clearedRefreshTokenCookie() (+7 more)
 
 ### Community 7 - "ProfessorAvailabilityPage.test.tsx"
-Cohesion: 0.04
-Nodes (36): listCalendars(), calendar, renderModal(), sessionData, infant, primary, renderPage(), sessionOf() (+28 more)
+Cohesion: 0.03
+Nodes (58): listCalendars(), edit(), courses, renderForm(), setTime(), timeField(), CalendarToDelete, DeleteCalendarModal() (+50 more)
 
-### Community 8 - "AccessLinkRepository"
-Cohesion: 0.09
-Nodes (25): ListPendingInvitationsDependencies, NOW, pending, PasswordResetAlreadyPending, AcceptedInvitation, CompletedPasswordReset, CreatePasswordResetResult, InvitationPreview (+17 more)
+### Community 8 - "App.test.tsx"
+Cohesion: 0.05
+Nodes (26): GoToOnboarding(), renderApp(), renderAppWithBackButton(), sessionData, courseAssignmentsService, jsonResponse(), Matrix, matrix (+18 more)
 
 ### Community 9 - "Backtracking Solver Tests"
-Cohesion: 0.05
-Nodes (54): collator, compareNames(), ExpectedCause, FixtureCase, inputOf(), solver, table, cellKey() (+46 more)
+Cohesion: 0.06
+Nodes (56): blockedProblem, build(), calendars, NOW, queuedGeneration(), readyCourse, readyProblem, collator (+48 more)
 
-### Community 10 - "SessionProvider"
-Cohesion: 0.03
-Nodes (68): authenticated, CurrentPath(), memberSession, renderShellAt(), sessionData, free, professor, renderModal() (+60 more)
+### Community 10 - "SubjectForm.tsx"
+Cohesion: 0.11
+Nodes (24): colorId(), courseBoxId(), ErrorField, errorId(), fieldId(), hintId(), MAX_BY_FIELD, sessionsId() (+16 more)
 
 ### Community 11 - "Captcha Client"
+Cohesion: 0.02
+Nodes (112): CaptchaChallenge, CaptchaClient, CaptchaUnavailableError, LOGIN_ACTION, REGISTER_ACTION, CaptchaClientContext, CaptchaConfig, captchaConfig (+104 more)
+
+### Community 12 - "prismaSubjectRepository.int.test.ts"
 Cohesion: 0.04
-Nodes (73): CaptchaChallenge, CaptchaClient, CaptchaUnavailableError, LOGIN_ACTION, REGISTER_ACTION, CaptchaClientContext, CaptchaConfig, captchaConfig (+65 more)
+Nodes (84): byName(), CreateSubjectDependencies, CreateSubjectInput, body, created, identity, CODE_CHARACTERS, courseIdSchema (+76 more)
 
-### Community 12 - "updateSubject.ts"
+### Community 13 - "tokenIssuer.ts"
+Cohesion: 0.09
+Nodes (16): jose@^6.2.12, AuthenticateRequestDependencies, CLAIMS, NOW, RunGeneration, ACCESS_TOKEN_TTL_SECONDS, AccessTokenClaims, InvalidAccessToken (+8 more)
+
+### Community 14 - "errorHandler.ts"
 Cohesion: 0.08
-Nodes (32): CreateSubjectDependencies, CreateSubjectInput, body, created, identity, RejectionReason, after, before (+24 more)
+Nodes (25): captchaVersion(), isRecord(), LogIn, ConfirmScheduleInput, DiscardScheduleDraftInput, input, StartGenerationInput, AccountSuspended (+17 more)
 
-### Community 13 - "refreshSession.ts"
-Cohesion: 0.05
-Nodes (44): jose@^6.2.12, AuthenticateRequestDependencies, CLAIMS, NOW, LogOut, LogOutDependencies, NoSessionReason, CONTEXT (+36 more)
-
-### Community 14 - "scheduleRouter.ts"
-Cohesion: 0.07
-Nodes (34): CancelGeneration, CancelGenerationInput, build(), input, NOW, ConfirmSchedule, ConfirmScheduleInput, build() (+26 more)
-
-### Community 15 - "diningUseCases.test.ts"
-Cohesion: 0.06
-Nodes (53): ArchiveDiningCalendarDependencies, ArchiveDiningCalendarInput, ChangeDiningPriceDependencies, ChangeDiningPriceInput, CreateDiningCalendarDependencies, CreateDiningCalendarInput, body, clock (+45 more)
+### Community 15 - "ValidationError"
+Cohesion: 0.03
+Nodes (124): ArchiveDiningCalendarDependencies, ArchiveDiningCalendarInput, authorizeAttendanceDate(), ChangeDiningPriceDependencies, ChangeDiningPriceInput, CreateDiningCalendarDependencies, CreateDiningCalendarInput, activeCalendar() (+116 more)
 
 ### Community 16 - "OR-Tools Python Solver"
 Cohesion: 0.08
 Nodes (41): _is_int(), main(), _require(), validate(), handler(), _answer(), solve(), chosen() (+33 more)
 
 ### Community 17 - "App Wiring & Course Workload"
-Cohesion: 0.10
-Nodes (49): parseCreateInvitationRequest(), parseChangeRoleRequest(), ROLES, assignmentsRouter(), courseIdSchema, parseCourseId(), calendarsRouter(), constraintsRouter() (+41 more)
+Cohesion: 0.09
+Nodes (59): AuthenticateRequest, DiningClassNotFound, assignmentsRouter(), AssignmentsRouterDependencies, courseIdSchema, parseCourseId(), calendarIdSchema, calendarsRouter() (+51 more)
 
-### Community 18 - "schedule/scheduleScore.ts"
+### Community 18 - "scheduleRead.ts"
 Cohesion: 0.07
-Nodes (31): draft, official, useCaseWith(), PREVIOUS_SCHEDULES_LIMIT, ScheduleSelector, StoredSchedule, StoredScheduleCourse, StoredScheduleOverview (+23 more)
+Nodes (29): ScheduleCourseView, ScheduleEntryView, SchedulePeriodView, calendar, draftOf(), entry(), GENERATED_AT, useCaseWith() (+21 more)
 
 ### Community 19 - "schema.test.ts"
-Cohesion: 0.07
-Nodes (28): Accept, Archive, ById, ChangeRole, Collection, Confirm, Create, Current (+20 more)
+Cohesion: 0.06
+Nodes (31): paths, Accept, Archive, Attendance, ById, ChangeRole, Collection, Confirm (+23 more)
 
 ### Community 20 - "prismaAccessLinkRepository.int.test.ts"
 Cohesion: 0.23
 Nodes (10): IN_ONE_DAY, insertLink(), newReset(), newUser(), nextHash(), nextId(), NOW, openSession() (+2 more)
 
 ### Community 21 - "errorHandler.ts"
-Cohesion: 0.08
-Nodes (29): NOW, USERS, ManageSchoolUserDependencies, ManageSchoolUserInput, rejectionReason(), ApplyChange, NOW, Snapshot (+21 more)
+Cohesion: 0.07
+Nodes (33): previous(), ListSchoolUsers, NOW, USERS, ManageSchoolUser, ManageSchoolUserDependencies, ManageSchoolUserInput, rejectionReason() (+25 more)
 
 ### Community 22 - "testPrisma.ts"
 Cohesion: 0.03
-Nodes (41): EXPIRES_AT, period(), calendar(), date(), assignment(), ConstraintRow, nextId(), ConstraintRow (+33 more)
+Nodes (39): config, logger, EXPIRES_AT, period(), date(), list(), calendar(), date() (+31 more)
 
 ### Community 23 - "OR-Tools Generation Tests"
-Cohesion: 0.08
-Nodes (54): byId(), GenerationBody, readySchool(), start(), confirm(), discard(), generate(), generateDraft() (+46 more)
+Cohesion: 0.10
+Nodes (46): byId(), readySchool(), start(), confirm(), discard(), generate(), generateDraft(), get() (+38 more)
 
-### Community 24 - "ApplicationLogger"
-Cohesion: 0.04
-Nodes (49): ApplicationLogger, CreateCalendarDependencies, CreateCalendarInput, body, created, identity, identity, logger() (+41 more)
+### Community 24 - "accessLink.ts"
+Cohesion: 0.23
+Nodes (7): ACCESS_LINK_TTL_HOURS, AccessLink, accessLinkExpiresAt(), AccessLinkPurpose, AccessLinkStatus, accessLinkStatus(), now
 
-### Community 25 - "invitationAcceptanceService.ts"
-Cohesion: 0.06
-Nodes (47): AcceptInvitationPage(), applyOutcome(), clearServerError(), content(), describedBy(), errorContent(), handleSubmit(), setValue() (+39 more)
+### Community 25 - "AcceptInvitationPage"
+Cohesion: 0.26
+Nodes (13): AcceptInvitationPage(), applyOutcome(), clearServerError(), content(), describedBy(), errorContent(), handleSubmit(), setValue() (+5 more)
 
 ### Community 26 - "Course Form"
-Cohesion: 0.07
-Nodes (44): ClassRow, CourseForm(), assignmentsOf(), confirmRemoval(), errorText(), focusFirstInvalid(), handleSubmit(), removeRow() (+36 more)
+Cohesion: 0.09
+Nodes (34): ClassRow, focusFirstInvalid(), handleSubmit(), CourseFormProps, FieldError, NO_ERRORS, TutorOption, TutorSelect() (+26 more)
 
-### Community 27 - "scheduleSolver.ts"
-Cohesion: 0.08
-Nodes (24): problem, BuildOptions, Case, UnavailableInterval, SummaryCourseSubject, SummaryProfessor, GenerationCell, GenerationCourse (+16 more)
+### Community 27 - "readiness.ts"
+Cohesion: 0.05
+Nodes (44): problem, BLOCKING_CODES, insideOf(), ordered(), professorRef(), ReadinessIssue, ReadinessIssueCode, readinessOf() (+36 more)
 
 ### Community 28 - "Backtracking Solver"
-Cohesion: 0.09
-Nodes (41): causeOf(), cededToEventLoop(), explainedCause(), Frame, REASONS, seededRandom(), CANCEL_POLL_MS, FallbackReason (+33 more)
+Cohesion: 0.06
+Nodes (64): MAX_TEACHING_MINUTES, causeOf(), cededToEventLoop(), explainedCause(), Frame, REASONS, seededRandom(), CANCEL_POLL_MS (+56 more)
 
-### Community 29 - "errorHandler.ts"
-Cohesion: 0.08
-Nodes (31): Forbidden, healthRouter(), AppError, BODY_PARSER_ERRORS, bodyParserError(), domainError(), errorHandler(), notFoundHandler() (+23 more)
+### Community 29 - "errorHandler"
+Cohesion: 0.05
+Nodes (43): CheckHealth, healthRouter(), AppError, ErrorCode, bodyParserError(), domainError(), errorHandler(), notFoundHandler() (+35 more)
 
 ### Community 30 - "composeApp.ts"
-Cohesion: 0.05
-Nodes (65): AppDependencies, GetCourseAssignments, UpdateCourseAssignments, AuthenticateRequest, CreateCalendar, UpdateCalendar, ListConstraints, CreateCourse (+57 more)
+Cohesion: 0.03
+Nodes (94): AppDependencies, GetCourseAssignments, UpdateCourseAssignments, CreateCalendar, DeleteCalendar, GetCalendar, ListCalendars, UpdateCalendar (+86 more)
 
 ### Community 31 - "acceptInvitationRequest.test.ts"
 Cohesion: 0.13
-Nodes (13): FIELDS, validBody, parseLoginRequest(), validBody, parseRegisterSchoolRequest(), FIELDS, validBody, expand() (+5 more)
+Nodes (12): FIELDS, validBody, parseLoginRequest(), validBody, FIELDS, validBody, expand(), fieldCases() (+4 more)
 
 ### Community 32 - "subjectValidation.ts"
-Cohesion: 0.04
-Nodes (74): colorId(), courseBoxId(), ErrorField, errorId(), fieldId(), hintId(), MAX_BY_FIELD, sessionsId() (+66 more)
+Cohesion: 0.10
+Nodes (30): CODE_CHARACTERS, DraftSubjectCourse, FieldError, isRecord(), MAX_SUBJECT_DESCRIPTION, SIMPLE_FIELDS, SubjectColor, subjectDraftFrom() (+22 more)
 
 ### Community 33 - "professor.ts"
-Cohesion: 0.19
-Nodes (11): before, body, identity, unchanged, NewProfessor, ProfessorChanges, ProfessorUpdate, TutoredClass (+3 more)
-
-### Community 34 - "Calendar Form Periods"
 Cohesion: 0.09
-Nodes (41): rows(), CalendarForm(), addPeriod(), clearPeriodErrors(), focusFirstInvalid(), generate(), handleSubmit(), removeRow() (+33 more)
+Nodes (29): DeleteProfessorDependencies, DeleteProfessorInput, identity, withClass, withoutClass, GetProfessorInput, professor, ChangedField (+21 more)
 
-### Community 35 - "Subject Warnings & Workload Page"
-Cohesion: 0.05
-Nodes (61): SubjectWarnings(), SubjectWarningsProps, Balance, exceeds, fits, renderBalance(), withoutCalendar, WorkloadBalance() (+53 more)
+### Community 34 - "CalendarForm"
+Cohesion: 0.07
+Nodes (42): rows(), CalendarForm(), addPeriod(), clearPeriodErrors(), focusFirstInvalid(), generate(), handleSubmit(), removeRow() (+34 more)
+
+### Community 35 - "prismaAccessLinkRepository.ts"
+Cohesion: 0.08
+Nodes (27): CreatedInvitation, PasswordResetAlreadyPending, CompletedPasswordReset, CreatePasswordResetResult, NewInvitation, NewInvitedUser, NewPasswordReset, PasswordResetPreview (+19 more)
 
 ### Community 36 - "Course Workload Service"
 Cohesion: 0.06
-Nodes (38): changes(), CourseWorkloadOutcome, FieldError, interpretGet(), interpretUpdate(), isCalendar(), isCount(), isCourseWorkload() (+30 more)
+Nodes (40): changes(), CourseWorkloadOutcome, courseWorkloadService, FieldError, interpretGet(), isCalendar(), isCount(), isCourseWorkload() (+32 more)
 
-### Community 37 - "courseErrors.ts"
+### Community 37 - "diningAttendanceService.ts"
 Cohesion: 0.10
-Nodes (15): CreateCourseDependencies, CreateCourseInput, body, created, identity, DeleteCourseDependencies, DeleteCourseInput, deleted (+7 more)
+Nodes (22): attendanceOf(), CommonFailure, commonFailure(), DiningAttendanceOutcome, DiningDayStatus, DiningToday, DiningTodayOutcome, FieldError (+14 more)
 
 ### Community 38 - "Subject Slot Rule"
-Cohesion: 0.15
-Nodes (20): buildSubjectSlotRule(), SubjectSlotRule, GetSubjectSlotsInput, identity, snapshot, TYPES, UpdateSubjectSlotsDependencies, UpdateSubjectSlotsInput (+12 more)
+Cohesion: 0.19
+Nodes (14): buildSubjectSlotRule(), SubjectSlotRule, GetSubjectSlotsInput, identity, snapshot, TYPES, UpdateSubjectSlotsDependencies, UpdateSubjectSlotsInput (+6 more)
 
 ### Community 39 - "OR-Tools Solver Adapter"
-Cohesion: 0.06
-Nodes (34): BacktrackingSolver, OrToolsLogger, OrToolsSolverDependencies, isOrToolsResponse(), isRecord(), ORTOOLS_PROTOCOL_VERSION, OrToolsPlacement, OrToolsRequest (+26 more)
+Cohesion: 0.04
+Nodes (46): localesDirectory, BacktrackingSolver, OrToolsLogger, isOrToolsResponse(), isRecord(), ORTOOLS_PROTOCOL_VERSION, OrToolsRequest, OrToolsResponse (+38 more)
 
 ### Community 40 - "calendar.ts"
-Cohesion: 0.13
-Nodes (13): UpdateCourseWorkloadDependencies, UpdateCourseWorkloadInput, CalendarCourse, CalendarPeriodType, sessionGroupsOf(), CourseWorkloadChange, ApplyWorkloadChangesResult, CourseWorkloadRepository (+5 more)
+Cohesion: 0.16
+Nodes (12): GetCourseWorkloadInput, snapshot, UpdateCourseWorkloadInput, CourseWorkloadChange, CourseWorkloadSnapshot, ApplyWorkloadChangesResult, CourseWorkloadRepository, unreachable() (+4 more)
 
-### Community 41 - "prismaProfessorAvailabilityRepository.ts"
-Cohesion: 0.21
-Nodes (8): UpdateProfessorAvailabilityDependencies, ProfessorAvailability, ProfessorAvailabilityRepository, ReplaceAvailabilityResult, intervalsOf(), PrismaProfessorAvailabilityRepository, Reader, sameIntervals()
+### Community 41 - "prismaCourseRepository.int.test.ts"
+Cohesion: 0.16
+Nodes (17): NewCourse, added(), assign(), courseWithStudents(), createAbc(), createAbcTutoredA(), createCourse(), createStudent() (+9 more)
 
 ### Community 42 - "Professors Summary"
-Cohesion: 0.06
-Nodes (28): ProfessorLoad, ProfessorsSummary, primaria, summaryOf(), UnassignedCourse, ProfessorsSummaryRepository, ProfessorsSummarySnapshot, SummaryCourse (+20 more)
+Cohesion: 0.13
+Nodes (15): ProfessorLoad, ProfessorsSummary, primaria, summaryOf(), UnassignedCourse, ProfessorSubject, ProfessorsSummaryRepository, ProfessorsSummarySnapshot (+7 more)
 
 ### Community 43 - "Cypress Constraints E2E"
-Cohesion: 0.07
-Nodes (15): loginViaApi(), registerViaApi(), runId, sessionCookieOf(), TestUser, DESKTOP, MOBILE, runId (+7 more)
+Cohesion: 0.12
+Nodes (10): loginViaApi(), registerViaApi(), runId, sessionCookieOf(), TestUser, runId, TestAdmin, logOutFromMenu() (+2 more)
 
 ### Community 44 - "US02_b3 Invitations Docs"
 Cohesion: 0.05
@@ -787,20 +795,20 @@ Cohesion: 0.04
 Nodes (46): concurrency, cancel-in-progress, group, environment, name, runs-on, steps, timeout-minutes (+38 more)
 
 ### Community 47 - "captchaVerifier.ts"
-Cohesion: 0.10
-Nodes (28): CaptchaInput, parseCaptchaInput(), CaptchaAction, CaptchaChallengeRequired, CaptchaFailed, CaptchaFailureReason, CaptchaUnavailable, CaptchaVerifier (+20 more)
+Cohesion: 0.09
+Nodes (32): CaptchaInput, parseCaptchaInput(), CaptchaAction, CaptchaChallengeRequired, CaptchaFailed, CaptchaFailureReason, CaptchaUnavailable, CaptchaVerifier (+24 more)
 
 ### Community 48 - "Tema Bootstrap en Sass (theme.scss)"
 Cohesion: 0.05
 Nodes (46): Volver al inicio desde la barra lateral, Test de contraste WCAG sobre el CSS compilado, Clases cs-card, cs-eyebrow y cs-tone-*, Tokens de color y radios del tema, Componente PageHeader, Silenciar avisos de Sass (quietDeps, import), Tema Bootstrap en Sass (theme.scss), Presupuesto de CSS +10% gzip (+38 more)
 
 ### Community 49 - "courseFields.ts"
-Cohesion: 0.09
-Nodes (36): emailField, hasNumericTopLevelDomain(), MAX_PASSWORD_BYTES, normalized(), text(), typeError(), utf8ByteLength(), utf8Encoder (+28 more)
+Cohesion: 0.12
+Nodes (24): nameField(), emailField, hasNumericTopLevelDomain(), MAX_PASSWORD_BYTES, normalized(), text(), typeError(), utf8ByteLength() (+16 more)
 
-### Community 50 - "acceptInvitation.ts"
-Cohesion: 0.07
-Nodes (47): ACCESS_LINK_ATTEMPTS_WINDOW_MS, AccessLinkAttemptLimiter, AccessLinkAttemptScope, capitalize(), releaseAccessLinkAttempt(), reserveAccessLinkAttempt(), AttemptLimiter, AttemptPolicy (+39 more)
+### Community 50 - "ApplicationLogger"
+Cohesion: 0.03
+Nodes (129): ApplicationLogger, ACCESS_LINK_ATTEMPTS_WINDOW_MS, AccessLinkAttemptLimiter, AccessLinkAttemptScope, capitalize(), releaseAccessLinkAttempt(), reserveAccessLinkAttempt(), AttemptLimiter (+121 more)
 
 ### Community 51 - "US06 design"
 Cohesion: 0.05
@@ -814,13 +822,13 @@ Nodes (37): Informe paso 14: despliegue en produccion de us02-c, Orden de borrad
 Cohesion: 0.05
 Nodes (42): Validación de configuración con Zod al arrancar, Configuración de ORIGIN_VERIFY_SECRET, Copias de seguridad diarias a S3, Infraestructura como código con AWS CDK, Registro cerrado en producción, Mismo origen por HTTPS vía CloudFront, Secretos en SSM SecureString, Base de datos Supabase protegida (+34 more)
 
-### Community 54 - "courseAssignments.ts"
-Cohesion: 0.09
-Nodes (25): arrangeAssignments(), build(), snapshot, GetCourseAssignmentsInput, UpdateCourseAssignmentsDependencies, UpdateCourseAssignmentsInput, FIELDS, MAX_ASSIGNMENTS (+17 more)
+### Community 54 - "prismaCourseAssignmentsRepository.int.test.ts"
+Cohesion: 0.10
+Nodes (24): arrangeAssignments(), build(), snapshot, GetCourseAssignmentsInput, UpdateCourseAssignmentsDependencies, UpdateCourseAssignmentsInput, AssignmentCell, AssignmentPlan (+16 more)
 
-### Community 55 - "courseFields.ts"
-Cohesion: 0.06
-Nodes (36): CLASS_NAME, CLASS_NAME_CHARACTERS, isRecord(), MAX_CLASS_NAME, MAX_CLASSES, MAX_COURSE_NAME, parseCourseBody(), parseCourseName() (+28 more)
+### Community 55 - "createCourseRequest.test.ts"
+Cohesion: 0.11
+Nodes (14): BASE, classNames, lists, names, BASE, classNames, lists, names (+6 more)
 
 ### Community 56 - "schedule-confirmation spec"
 Cohesion: 0.06
@@ -834,25 +842,25 @@ Nodes (39): list-page-layout spec (delta b), professor-load-summary spec, Summar
 Cohesion: 0.05
 Nodes (41): GET /api/professors/summary, GET /api/schedule/readiness, Maximo 23 h lectivas (1380 min), Spec professor-load-summary, Spec school-professors (enlace al resumen), Diseno us-prof-summary-b, Propuesta us-prof-summary-b, Informe paso 10 produccion us-prof-summary-b (+33 more)
 
-### Community 59 - "createSubjectRequest.ts"
-Cohesion: 0.14
-Nodes (18): CODE_CHARACTERS, courseIdSchema, MAX_SUBJECT_CODE, MAX_SUBJECT_COURSES, MAX_SUBJECT_DESCRIPTION, parseCourses(), parseCreateSubjectRequest(), ParseCreateSubjectResult (+10 more)
+### Community 59 - "teachingLoad.ts"
+Cohesion: 0.11
+Nodes (15): CalendarLoad, CourseWithoutCalendar, overlaps(), rangeOf(), SCHOOL_DAYS, TeachingAssignment, TeachingCalendarLoad, teachingLoadOf() (+7 more)
 
-### Community 60 - "professors.int.test.ts"
+### Community 60 - "SubjectsPage.test.tsx"
 Cohesion: 0.12
-Nodes (14): adminOf(), App, cookieOf(), CourseBody, courseWith(), createCourse(), createProfessor(), listProfessors() (+6 more)
+Nodes (14): noticeFrom(), SubjectsPage(), handleGone(), retry(), english, french, loaded(), programming (+6 more)
 
 ### Community 61 - "appStack.ts"
-Cohesion: 0.08
-Nodes (30): app, certificateStack, environmentName, scheduleEngine, AppStack, AppStackProps, CONTENT_SECURITY_POLICY_FILE, FUNCTIONS_DIR (+22 more)
+Cohesion: 0.09
+Nodes (27): app, certificateStack, environmentName, scheduleEngine, AppStackProps, CONTENT_SECURITY_POLICY_FILE, FUNCTIONS_DIR, LAMBDA_ENTRY (+19 more)
 
 ### Community 62 - "Caso de uso RegisterSchool"
 Cohesion: 0.05
 Nodes (34): Puerto DatabasePing, GET /api/health endpoint, E2E orquestado (scripts/e2e.mjs), resetDatabase(), Aislamiento por esquema de worker test_<n>, Fichero generado excluido de Prettier, ESLint y cobertura, Cambio registro-contrato (US01_a), Informe paso 10 E2E (registro-contrato) (+26 more)
 
-### Community 63 - "support/professorFixtures.ts"
-Cohesion: 0.19
-Nodes (8): BASE, BASE, expand(), FieldFixture, FixtureValue, InvalidCase, professorFieldCases(), ProfessorFieldName
+### Community 63 - "updateProfessor.ts"
+Cohesion: 0.10
+Nodes (21): CLASS_ID, CreateProfessorInput, isRecord(), parseCreateProfessorRequest(), ParseCreateProfessorResult, POSITION, POSITIONS, BASE (+13 more)
 
 ### Community 64 - "Design: despliegue-aws"
 Cohesion: 0.07
@@ -864,19 +872,19 @@ Nodes (15): MAX_FORBIDDEN_SLOTS, parseBounded(), parseUpdateSubjectSlotsRequest(
 
 ### Community 66 - "UsersPage.actions.test.tsx"
 Cohesion: 0.04
-Nodes (61): ConfirmSuspendModal(), ConfirmSuspendModalProps, Host(), renderModal(), GeneratedLinkPanel(), copy(), selectLink(), ActionError (+53 more)
+Nodes (62): confirmNow(), ConfirmSuspendModal(), ConfirmSuspendModalProps, Host(), renderModal(), discardNow(), GeneratedLinkPanel(), copy() (+54 more)
 
 ### Community 67 - "ProfessorAvailabilityPage.tsx"
-Cohesion: 0.13
-Nodes (34): LoadState, Notice, ProfessorAvailabilityPage(), availableAll(), changeIntervals(), save(), sameIntervals(), toClock() (+26 more)
+Cohesion: 0.12
+Nodes (30): ProfessorAvailabilityPage(), availableAll(), changeIntervals(), save(), sameIntervals(), renderPage(), toClock(), addRange() (+22 more)
 
 ### Community 68 - "Tasks US-BASE_b"
 Cohesion: 0.06
 Nodes (34): US-BASE_b Editar calendario (proposal), GET /api/calendars/{id} (getCalendar), PUT /api/calendars/{id} (updateCalendar), Informe paso 10 E2E (editar calendario), Informe paso 12 producción (editar calendario, PR #107), Informe paso 8 tests y BD (editar calendario), Informe paso 9 curl (editar calendario), school-calendars spec (delta US-BASE_b) (+26 more)
 
-### Community 69 - "SubjectsPage.tsx"
-Cohesion: 0.09
-Nodes (25): DeleteSubjectModal(), confirm(), DeleteSubjectModalProps, SubjectToDelete, SearchIcon(), StudentFilters(), renderFilters(), ArrivalNotice (+17 more)
+### Community 69 - "cancelGeneration.ts"
+Cohesion: 0.20
+Nodes (7): CancelGenerationInput, GenerationView, toGenerationView(), NOW, progressOf(), STUCK_AFTER_MS, GenerationNotFound
 
 ### Community 70 - "Hard constraints HC1-HC8"
 Cohesion: 0.06
@@ -884,47 +892,47 @@ Nodes (34): professor_assignments (dos FK compuestas con course_id compartido), 
 
 ### Community 71 - "@testing-library/react"
 Cohesion: 0.07
-Nodes (38): devDependencies, axe-core@^4.14.0, cypress@^16.1.1, eslint-plugin-cypress@^7.0.2, eslint-plugin-react-hooks@^7.1.1, eslint-plugin-react-refresh@^0.5.7, jsdom@^29.1.1, openapi-typescript@^7.13.0 (+30 more)
+Nodes (36): bootstrap@^5.3.8, devDependencies, axe-core@^4.14.0, cypress@^16.1.1, eslint-plugin-react-refresh@^0.5.7, jsdom@^29.1.1, openapi-typescript@^7.13.0, sass@^1.108.0 (+28 more)
 
 ### Community 72 - "SchoolUserRepository.applyChange (transaction with school row FOR UPDATE)"
 Cohesion: 0.06
 Nodes (33): US02_b1 Step 11 curl manual testing report, US02_b1 Step 12 E2E Cypress report, FORBIDDEN / INVALID_SESSION error codes and reusable responses, Authenticated layout with session guard, RequireRole frontend guard (redirect to /onboarding), requireAuthentication (Bearer access token, session read from DB per request), requireRole('ADMIN') authorization guard (403 FORBIDDEN after 401), GET /api/users endpoint (admin-only list) (+25 more)
 
 ### Community 73 - "studentsService.ts"
-Cohesion: 0.08
-Nodes (32): courseOf(), impactOf(), interpretDelete(), interpretGet(), interpretImpact(), interpretUpdate(), isCount(), isImpact() (+24 more)
+Cohesion: 0.09
+Nodes (19): CreateStudentInput, CreateStudentOutcome, DeleteStudentOutcome, FIELD_ERROR_CODES, FieldError, fieldErrorsOf(), interpretDelete(), interpretList() (+11 more)
 
 ### Community 74 - "AppShell (marco de la aplicación)"
 Cohesion: 0.06
 Nodes (32): styles/_lists.scss, Iconos SearchIcon, PencilIcon, Trash2Icon (Lucide), US-UI-LISTS_a (cambio), Comprobación en producción us-ui-lists-a (PR #166), Informe paso 6 us-ui-lists-a (tests y BD), Informe paso 7 us-ui-lists-a (curl), Informe paso 8 us-ui-lists-a (E2E Cypress), Capacidad list-page-layout (+24 more)
 
-### Community 75 - "ProfessorsSummaryPage.tsx"
-Cohesion: 0.10
-Nodes (18): AvailabilityState, CalendarsState, ProfessorLoadDetail(), ana, eva, mixed, noIntervals, renderDetail() (+10 more)
+### Community 75 - "ProfessorsSummaryPage.test.tsx"
+Cohesion: 0.03
+Nodes (74): AvailabilityState, CalendarsState, ProfessorLoadDetail(), ProfessorLoadDetailProps, ana, eva, mixed, noIntervals (+66 more)
 
 ### Community 76 - "ScheduleGenerationPanel.tsx"
-Cohesion: 0.12
-Nodes (22): BADGE_TONE_CLASS, CompletedOffer(), failureLink(), GenerationFailure(), isInProgress(), Notice, PanelState, POLL_INTERVAL_MS (+14 more)
+Cohesion: 0.06
+Nodes (48): renderCard(), Tone, BookOpenIcon(), CalendarClockIcon(), CalendarDaysIcon(), CircleAlertIcon(), HouseIcon(), IconProps (+40 more)
 
 ### Community 77 - "Tabla students (curso y clase nulos, SET NULL)"
 Cohesion: 0.06
 Nodes (28): US12 Step 12 production report, US12 Step 9 curl manual testing report, Pagina /profesores/:id/editar, GET /api/professors/{id} (getProfessor), Evento PROFESSOR_UPDATED, Pagina de listado /profesores, PUT /api/professors/{id} (updateProfessor), US13 borrar profesor design (+20 more)
 
 ### Community 78 - "registerSchool.test.ts"
-Cohesion: 0.13
-Nodes (12): ListMunicipalities, municipalities, captchaVersion(), isRecord(), RegisterSchool, RegisterSchoolDependencies, Registration, Municipality (+4 more)
+Cohesion: 0.21
+Nodes (7): ListMunicipalities, municipalities, Municipality, MunicipalityRepository, FIELDS, PrismaMunicipalityRepository, municipalityRouter()
 
-### Community 79 - "react"
-Cohesion: 0.06
-Nodes (54): ArchiveDiningCalendarModal(), confirm(), ArchiveDiningCalendarModalProps, DiningCalendarToArchive, DiningField(), DiningFieldProps, PageHeader(), PageHeaderProps (+46 more)
+### Community 79 - "DiningPage.tsx"
+Cohesion: 0.07
+Nodes (33): dependencies, i18next@^26.4.2, react@^19.3.0, react-bootstrap@^2.10.10, react-dom@^19.3.0, react-i18next@^17.0.16, react-router@^8.4.0, ArchiveDiningCalendarModal() (+25 more)
 
 ### Community 80 - "isRecord"
-Cohesion: 0.10
-Nodes (40): CalendarOutcome, CreateCalendarOutcome, DeleteCalendarOutcome, FIELD_ERROR_CODES, FieldError, fieldErrorsOf(), interpretCreate(), interpretDelete() (+32 more)
+Cohesion: 0.05
+Nodes (70): fieldErrorsOf(), interpretCreate(), interpretGet(), interpretList(), interpretUpdate(), isCalendar(), isCalendarCourse(), isDateText() (+62 more)
 
 ### Community 81 - "subjectsService.ts"
 Cohesion: 0.09
-Nodes (25): CreateSubjectInput, CreateSubjectOutcome, DeleteSubjectOutcome, FIELD_ERROR_CODES, FieldError, fieldErrorsOf(), interpretCreate(), interpretDelete() (+17 more)
+Nodes (24): CreateSubjectInput, CreateSubjectOutcome, DeleteSubjectOutcome, FIELD_ERROR_CODES, FieldError, fieldErrorsOf(), interpretCreate(), interpretGet() (+16 more)
 
 ### Community 82 - "backup.yml"
 Cohesion: 0.06
@@ -939,76 +947,76 @@ Cohesion: 0.22
 Nodes (8): professorsSummaryService, answer(), jsonResponse(), Load, load, Summary, summary, withLoad()
 
 ### Community 85 - "scheduleDraftService.ts"
-Cohesion: 0.20
-Nodes (20): confirmationIsCoherent(), hasIdAndName(), interpretSchedule(), isCalendar(), isConfirmedBy(), isCourse(), isDateText(), isEntryShape() (+12 more)
+Cohesion: 0.12
+Nodes (25): confirmationIsCoherent(), hasIdAndName(), interpretSchedule(), isCalendar(), isConfirmedBy(), isCourse(), isDateText(), isEntryShape() (+17 more)
 
 ### Community 86 - "ProfessorsPage (/profesores)"
 Cohesion: 0.07
 Nodes (25): US09b step 13 production report, PROFESSOR_ALREADY_TUTOR 409 error code, classes_tutor_id_key unique index, Course log events (COURSE_UPDATED, COURSE_UPDATE_REJECTED), PUT /api/courses/{id} edit course and classes, Tutor dropdown per class in course edit page, US10 design: professors list pagination, paginate / pageCountOf pure functions (+17 more)
 
 ### Community 87 - "ScheduleDraftPage.tsx"
-Cohesion: 0.11
-Nodes (36): DiscardScheduleDraftModal(), ScheduleScoreSummary(), ClassSection(), DraftState, exportStart(), ListedSessions(), ProfessorSection(), ScheduleDraftPage() (+28 more)
+Cohesion: 0.13
+Nodes (27): ConfirmError, ConfirmScheduleModal(), ConfirmScheduleModalProps, ScheduleDraftCourse, ScheduleDraftEntry, byDayAndSession(), cellOf(), ClassView (+19 more)
 
 ### Community 88 - "buildConstraintList.ts"
 Cohesion: 0.14
-Nodes (16): buildConstraintList(), splitCells(), pair(), rule(), warningsOfPair(), pair, CONSTRAINT_TYPES, ConstraintListSnapshot (+8 more)
+Nodes (15): buildConstraintList(), splitCells(), pair(), rule(), warningsOfPair(), pair, CONSTRAINT_TYPES, ConstraintListSnapshot (+7 more)
 
 ### Community 89 - "slots.int.test.ts"
 Cohesion: 0.12
 Nodes (21): adminOf(), App, authorized(), Cell, cell(), cookieOf(), createCalendar(), createCourse() (+13 more)
 
-### Community 90 - "professorSummaryFilters.ts"
-Cohesion: 0.08
-Nodes (32): ProfessorLoadDetailProps, AMBER, ProfessorLoadWarnings(), ProfessorLoadWarningsProps, RED, detailIdOf(), NO_FILTERS, ProfessorsSummaryPage() (+24 more)
+### Community 90 - "subjects.int.test.ts"
+Cohesion: 0.15
+Nodes (14): adminOf(), App, bodyOf(), cookieOf(), createCourse(), createdSubject(), createSubject(), deleteSubject() (+6 more)
 
 ### Community 91 - "diningCalendarValidation.ts"
-Cohesion: 0.07
-Nodes (47): DiningMonthGrid(), renderDay(), DiningMonthGridProps, formatterFor(), renderGrid(), DaysSection(), applyRange(), sameSet() (+39 more)
+Cohesion: 0.12
+Nodes (16): diningClosedDaysLengths(), diningFieldCases(), diningPeriodCases(), DiningTextField, expand(), FieldFixture, FixtureValue, InvalidCase (+8 more)
 
 ### Community 92 - "CourseAssignmentsPage.tsx"
-Cohesion: 0.15
-Nodes (27): SubjectColor, SubjectColorSwatch(), SubjectColorSwatchProps, CourseAssignmentsPage(), cellSelect(), choose(), fillWithTutor(), reload() (+19 more)
+Cohesion: 0.17
+Nodes (24): CourseAssignmentsPage(), cellSelect(), choose(), fillWithTutor(), reload(), retry(), save(), tutorButton() (+16 more)
 
-### Community 93 - "IsoDate"
-Cohesion: 0.07
-Nodes (37): COURSE_NAME_CHARACTERS, nameField(), parseClosedDaysRequest(), ParseClosedDaysResult, CreateDiningCalendarData, parseCreateDiningCalendarRequest(), ParseCreateDiningCalendarResult, DINING_NAME (+29 more)
+### Community 93 - "courseFields.ts"
+Cohesion: 0.05
+Nodes (62): CLASS_NAME, CLASS_NAME_CHARACTERS, COURSE_NAME_CHARACTERS, isRecord(), MAX_CLASS_NAME, MAX_CLASSES, MAX_COURSE_NAME, parseCourseBody() (+54 more)
 
 ### Community 94 - "scheduleReadinessService.ts"
 Cohesion: 0.10
-Nodes (23): BLOCKING_CODES, interpretReadiness(), isCount(), isIssue(), isIssueList(), isProfessor(), isReadiness(), isRef() (+15 more)
+Nodes (24): BLOCKING_CODES, interpretReadiness(), isCount(), isIssue(), isIssueList(), isProfessor(), isReadiness(), isRef() (+16 more)
 
-### Community 95 - "navigation.ts"
-Cohesion: 0.18
-Nodes (11): BookOpenIcon(), CalendarDaysIcon(), HouseIcon(), IconProps, LibraryIcon(), PresentationIcon(), UtensilsIcon(), WORKSPACE_LINKS (+3 more)
+### Community 95 - "resetDatabase"
+Cohesion: 0.11
+Nodes (17): resetDatabase(), 3. Modelo de datos, 3. Modelo de datos, Base de datos tras los tests (10.4), Comprobaciones estáticas (10.3), Línea base de la base de datos (10.1), Notas, Paso 10: tests y verificación de la base de datos (us-comedor-calendario) (+9 more)
 
-### Community 96 - "registerSchool.test.ts"
-Cohesion: 0.09
-Nodes (24): CONTEXT, NEW_SESSION, NOW, REFRESH_TOKEN, VALENCIA, validBody, EmailAlreadyRegistered, SchoolAlreadyRegistered (+16 more)
+### Community 96 - "logIn.test.ts"
+Cohesion: 0.05
+Nodes (38): captchaVersion(), isRecord(), RegisterSchool, CONTEXT, NEW_SESSION, NOW, REFRESH_TOKEN, VALENCIA (+30 more)
 
-### Community 97 - "professorsService.ts"
+### Community 97 - "CourseWorkloadPage.tsx"
 Cohesion: 0.08
-Nodes (26): CreateProfessorInput, CreateProfessorOutcome, DeleteProfessorOutcome, FIELD_ERROR_CODES, FieldError, fieldErrorsOf(), interpretCreate(), interpretDelete() (+18 more)
+Nodes (41): SubjectWarningsProps, BLOCK_SIZE_OPTIONS, CourseWorkloadPage(), reload(), retry(), save(), emptyRow, LoadState (+33 more)
 
 ### Community 98 - "StudentsPage.tsx"
-Cohesion: 0.06
-Nodes (51): DeleteStudentModal(), confirm(), DeleteStudentModalProps, StudentToDelete, StudentFiltersProps, isName(), ListState, Notice (+43 more)
+Cohesion: 0.04
+Nodes (67): DeleteStudentModal(), confirm(), StudentToDelete, renderModal(), sessionData, student, Pagination(), PaginationProps (+59 more)
 
-### Community 99 - "StudentsPage.test.tsx"
+### Community 99 - "MODIFIED Requirements"
 Cohesion: 0.09
-Nodes (18): course, renderModal(), sessionData, threeClasses, renderModal(), sessionData, student, EditProbe() (+10 more)
+Nodes (22): MODIFIED Requirements, Requirement: Archivar el calendario vigente, Requirement: Días sin comedor, Requirement: Modificar el nombre y el periodo, Requirement: Página de un calendario del comedor, Requirement: Página del comedor, Scenario: Acortar por debajo de la última lista, Scenario: Adelantar el inicio (+14 more)
 
 ### Community 100 - "Caso de uso LogIn"
 Cohesion: 0.08
 Nodes (24): Apertura de /api/auth/*: eliminar CloudFront Function apiGuard, AttemptLimiter reservar y liberar intento, CaptchaAction indicada por quien llama (register|login), Diseno inicio-sesion (US02), Caso de uso LogIn, Propuesta inicio-sesion (US02), Informe paso 11 inicio-sesion: tests y BD, Informe paso 12 inicio-sesion: pruebas curl (+16 more)
 
-### Community 101 - "ref_node_fs"
-Cohesion: 0.08
-Nodes (15): localesDirectory, insertAttempt(), PURGE_SQL, uuid(), ERROR_CODES, ApiSpec, apiSpecUrl, frontendRoot (+7 more)
+### Community 101 - "cloudFrontFunctions.test.ts"
+Cohesion: 0.29
+Nodes (3): CloudFrontRequest, CloudFrontResponse, Handler
 
-### Community 102 - "diningCalendarsService.ts"
-Cohesion: 0.10
-Nodes (26): calendarOf(), commonFailure(), CreateDiningCalendarInput, CreateDiningCalendarOutcome, DiningCalendarOutcome, DiningCalendarsOutcome, DiningCalendarSummary, DiningPrice (+18 more)
+### Community 102 - "DiningCalendarPage.tsx"
+Cohesion: 0.23
+Nodes (11): createdNameFrom(), DaysSection(), applyRange(), PageState, sameSet(), SectionAlert(), SectionMessage, UpdateDiningCalendarOutcome (+3 more)
 
 ### Community 103 - "slots.cy.ts"
 Cohesion: 0.11
@@ -1018,13 +1026,13 @@ Nodes (10): changeCalendarViaApi(), createCalendarViaApi(), createCourseViaApi()
 Cohesion: 0.13
 Nodes (20): CalendarPeriod, CheckIcon(), CrossIcon(), DAYS, HalfIcon(), keyOf(), ordered(), SessionLabel() (+12 more)
 
-### Community 105 - "getSchedule.ts"
-Cohesion: 0.09
-Nodes (17): compareText(), GetSchedule, ScheduleCourseView, ScheduleDetailView, ScheduleEntryView, SchedulePeriodView, calendar, draftOf() (+9 more)
+### Community 105 - "Requirement: Página de edición de un alumno"
+Cohesion: 0.13
+Nodes (14): MODIFIED Requirements, Requirement: Página de edición de un alumno, Requirement: Tabla de alumnos, Scenario: Accesibilidad, Scenario: Alumno que ya no existe, Scenario: Alumno sin curso, Scenario: Búsqueda de vuelta no válida, Scenario: Fallo al guardar (+6 more)
 
 ### Community 106 - "infrastructure/package.json"
-Cohesion: 0.09
-Nodes (28): devDependencies, aws-cdk@^2.1145.0, esbuild@^0.28.2, tsx@^4.23.15, @types/aws-lambda@^8.10.164, @types/node@^24.19.1, typescript@~6.0.3, vitest@^5.0.3 (+20 more)
+Cohesion: 0.12
+Nodes (21): devDependencies, aws-cdk@^2.1145.0, esbuild@^0.28.2, tsx@^4.23.15, @types/aws-lambda@^8.10.164, @types/node@^24.19.1, typescript@~6.0.3, vitest@^5.0.3 (+13 more)
 
 ### Community 107 - "DELETE /api/courses/{id}"
 Cohesion: 0.09
@@ -1035,12 +1043,12 @@ Cohesion: 0.09
 Nodes (22): ScheduleReadRepository.listPrevious, Modo previous de ScheduleDraftPage, ScheduleSelector con { id }, US-ALGO-CONFIRM_b horarios anteriores, Informe paso 10 curl (confirm-b), Test intermitente discards a draft (scheduleConfirmation.cy.ts), Informe paso 11 E2E Cypress (confirm-b), Informe paso 13 producción (confirm-b) (+14 more)
 
 ### Community 109 - "authorizedFetch.ts"
-Cohesion: 0.15
-Nodes (17): commonFailure(), CreateInvitationOutcome, interpretCreate(), interpretList(), interpretRevoke(), isInvitation(), ListInvitationsOutcome, RevokeInvitationOutcome (+9 more)
+Cohesion: 0.07
+Nodes (28): commonFailure(), interpretCreate(), interpretList(), interpretRevoke(), InvitationRole, isInvitation(), Invitation, invitation (+20 more)
 
-### Community 110 - "react-i18next"
-Cohesion: 0.04
-Nodes (73): ClassToRemove, ConfirmRemoveClassModalProps, confirmNow(), confirm(), discardNow(), CopyState, GeneratedLinkPanelProps, MunicipalitySearchProps (+65 more)
+### Community 110 - "ProfessorForm.tsx"
+Cohesion: 0.18
+Nodes (11): cleaned(), FieldError, FieldErrorCode, hasProfessorChanges(), PROFESSOR_FIELDS, PROFESSOR_POSITIONS, ProfessorErrors, ProfessorField (+3 more)
 
 ### Community 111 - "POST /api/professors"
 Cohesion: 0.09
@@ -1051,12 +1059,12 @@ Cohesion: 0.09
 Nodes (24): us-ui-rest-a paso 10: E2E Cypress (390 tests), us-ui-rest-a paso 12: produccion (PR #175), us-ui-rest-a paso 8: tests unitarios y BD, us-ui-rest-a paso 9: pruebas curl, Accesibilidad, adaptacion y presupuesto CSS 33,75 kB, Resultado de la generacion completada, Tarjeta de la generacion con insignia de estado, Cabecera y contenedor de Generar horarios (PageHeader) (+16 more)
 
 ### Community 113 - "createCalendarRequest.ts"
-Cohesion: 0.07
-Nodes (32): courseIdSchema, CreateCalendarInput, parseCourseIds(), parseCreateCalendarRequest(), ParseCreateCalendarResult, parseName(), parsePeriod(), parsePeriods() (+24 more)
+Cohesion: 0.10
+Nodes (18): BASE, courseLists, lists, names, PERIOD, times, types, BASE (+10 more)
 
 ### Community 114 - "prismaStudentRepository.int.test.ts"
-Cohesion: 0.05
-Nodes (47): CreateStudentDependencies, CreateStudentInput, body, created, identity, DeleteStudentDependencies, DeleteStudentInput, identity (+39 more)
+Cohesion: 0.06
+Nodes (45): CreateStudentDependencies, CreateStudentInput, body, created, identity, DeleteStudentDependencies, DeleteStudentInput, identity (+37 more)
 
 ### Community 115 - "courses.int.test.ts"
 Cohesion: 0.11
@@ -1074,41 +1082,41 @@ Nodes (13): ApiSubject, createCourseViaApi(), createSubjectViaApi(), deleteSubje
 Cohesion: 0.17
 Nodes (21): MAX_OF, StudentFormProps, toStudentBody(), bodyToSend(), cleaned(), FieldError, FieldErrorCode, FOOD_TYPE_MAX_LENGTH (+13 more)
 
-### Community 119 - "errorCodeOf"
-Cohesion: 0.07
-Nodes (30): errorCodeOf(), parseRetryAfter(), interpretLogin(), UNAVAILABLE, commonFailure(), ConfirmPasswordResetOutcome, FieldError, interpretConfirm() (+22 more)
+### Community 119 - "readJson"
+Cohesion: 0.05
+Nodes (74): noticeText(), rateLimitMessage(), interpretDelete(), CourseAssignmentsOutcome, FieldError, interpretGet(), interpretUpdate(), matrixOf() (+66 more)
 
-### Community 120 - "CreateSubjectPage.test.tsx"
-Cohesion: 0.06
-Nodes (31): listSubjects(), courses, created, Destination(), renderPage(), sessionData, TUTOR, courses (+23 more)
+### Community 120 - "SubjectForm.test.tsx"
+Cohesion: 0.15
+Nodes (8): courseBox(), courses, fillValid(), nameInput(), renderForm(), typeSelect(), User, emptySubjectDraft()
 
 ### Community 121 - "testSupport/courseFixtures.ts"
-Cohesion: 0.33
+Cohesion: 0.29
 Nodes (6): courseFieldCases(), CourseFieldName, expand(), FieldFixture, FixtureValue, InvalidCase
 
 ### Community 122 - "config.ts"
 Cohesion: 0.05
-Nodes (40): @aws-sdk/client-ssm@^3.1149.0, RegisterSchoolResult, loadSsmEnvironment(), loadSsmEnvironmentOrLog(), SsmClient, capturedLogger(), Page, appOriginSchema (+32 more)
+Nodes (41): @aws-sdk/client-ssm@^3.1149.0, isRealIsoDate(), loadSsmEnvironment(), loadSsmEnvironmentOrLog(), SsmClient, capturedLogger(), Page, AppConfig (+33 more)
 
 ### Community 123 - "professor-availability.cy.ts"
 Cohesion: 0.13
 Nodes (16): availabilityLink(), callApi(), cellButton(), clock(), createCalendar(), createCourse(), createProfessor(), dayHeader() (+8 more)
 
-### Community 124 - "ConstraintsPage.tsx"
-Cohesion: 0.05
-Nodes (42): CourseToDelete, DeleteCourseModal(), DeleteCourseModalProps, ImpactResult, LOADING, hasMatchMedia(), useMediaQuery(), describe() (+34 more)
+### Community 124 - "ProfessorsPage.tsx"
+Cohesion: 0.03
+Nodes (75): DeleteProfessorModal(), confirm(), DeleteProfessorModalProps, LOADING, LoadResult, ProfessorToDelete, free, professor (+67 more)
 
 ### Community 125 - "ConstraintsPage.test.tsx"
 Cohesion: 0.11
 Nodes (19): all, blockRule, englishSubject, first, forbiddenRule, loaded(), maxRule, musicSubject (+11 more)
 
 ### Community 126 - "readJson"
-Cohesion: 0.16
-Nodes (21): ENGINES, ERROR_CODES, GenerationErrorDetails, GenerationLesson, generationOf(), interpretCancel(), interpretCurrent(), interpretLoad() (+13 more)
+Cohesion: 0.07
+Nodes (36): ENGINES, ERROR_CODES, GenerationErrorDetails, GenerationLesson, generationOf(), interpretCancel(), interpretCurrent(), interpretLoad() (+28 more)
 
 ### Community 127 - "scheduleService.ts"
-Cohesion: 0.13
-Nodes (17): ConfirmScheduleOutcome, DiscardScheduleOutcome, interpretConfirm(), interpretDiscard(), interpretFailure(), interpretOverview(), interpretPrevious(), isConfirmedBy() (+9 more)
+Cohesion: 0.11
+Nodes (20): ConfirmScheduleOutcome, DiscardScheduleOutcome, interpretConfirm(), interpretDiscard(), interpretFailure(), interpretOverview(), interpretPrevious(), isConfirmedBy() (+12 more)
 
 ### Community 128 - "POST /api/calendars (solo ADMIN)"
 Cohesion: 0.10
@@ -1119,8 +1127,8 @@ Cohesion: 0.11
 Nodes (22): Baja de un usuario y revocacion de sesiones, Spec session-management, Access token JWT de 15 minutos con sid, Peticiones autenticadas con reintento unico, POST /api/auth/refresh, Refresh token persistente y revocable (hash SHA-256), Contexto de sesion del frontend (solo memoria), Cookie refresh_token segura (+14 more)
 
 ### Community 130 - "compareText"
-Cohesion: 0.14
-Nodes (9): GetProfessor, GetProfessorInput, byLastNameThenFirstName(), ListProfessors, listProfessorsWith(), bySubjectCourseClass(), shuffled, withSortedSubjects() (+1 more)
+Cohesion: 0.15
+Nodes (8): compareText(), byLastNameThenFirstName(), ListProfessors, listProfessorsWith(), bySubjectCourseClass(), shuffled, withSortedSubjects(), byLastNameThenFirstName()
 
 ### Community 131 - "professorsSummary.cy.ts"
 Cohesion: 0.11
@@ -1130,13 +1138,13 @@ Nodes (13): callApi(), CreatedCourse, expectNoHorizontalScroll(), expectTableIns
 Cohesion: 0.12
 Nodes (9): createCalendarViaApi(), createCourseViaApi(), createSubjectViaApi(), deleteCourseViaApi(), runId, sessions(), setRulesViaApi(), TestAdmin (+1 more)
 
-### Community 133 - "ProfessorsSummaryPage.test.tsx"
-Cohesion: 0.10
-Nodes (15): availability(), all, ana, COURSE_IDS, eva, loaded(), luis, primary (+7 more)
+### Community 133 - "CreateDiningCalendarPage"
+Cohesion: 0.22
+Nodes (16): DiningField(), CreateDiningCalendarPage(), focusFirst(), submit(), DataSection(), focusFirst(), submit(), PriceSection() (+8 more)
 
-### Community 134 - "RegisterPage.tsx"
-Cohesion: 0.04
-Nodes (61): MunicipalitySearch(), handleKeyDown(), select(), searchable(), ControlledSearch(), municipalities, setup(), MunicipalitiesState (+53 more)
+### Community 134 - "registrationDraft.ts"
+Cohesion: 0.12
+Nodes (13): createRegistrationDraft(), DRAFT_FIELDS, DraftStorage, loadRegistrationDraft(), REGISTRATION_DRAFT_KEY, RegistrationDraft, registrationDraft, RegistrationDraftValues (+5 more)
 
 ### Community 135 - "AttemptLimiter (limitador generico reutilizable)"
 Cohesion: 0.10
@@ -1147,16 +1155,16 @@ Cohesion: 0.12
 Nodes (21): GET /api/schedule/official y /overview, OfficialScheduleSummary en /horarios, Vista por clase, GET /api/schedule/draft (ScheduleDetail normalizado), ScheduleDraftPage (/horarios/borrador), scheduleDraftService (getDraft/getOfficial), Vista por profesor, ScheduleGrid (tabla del horario) (+13 more)
 
 ### Community 137 - "createSubjectRequest.test.ts"
-Cohesion: 0.08
-Nodes (22): BASE, codes, colors, COURSE, courseLists, descriptions, names, sessions (+14 more)
+Cohesion: 0.09
+Nodes (18): BASE, codes, colors, COURSE, courseLists, descriptions, names, sessions (+10 more)
 
 ### Community 138 - "assignments.int.test.ts"
 Cohesion: 0.16
 Nodes (15): adminOf(), App, assigned(), authorized(), Cell, cell(), cookieOf(), Counted (+7 more)
 
-### Community 139 - "prismaSubjectRepository.int.test.ts"
-Cohesion: 0.18
-Nodes (12): addRule(), assign(), calendarRepository, courseRepository, createCourse(), newSubject(), nextId(), repository (+4 more)
+### Community 139 - "CourseForm"
+Cohesion: 0.12
+Nodes (12): CourseForm(), assignmentsOf(), confirmRemoval(), errorText(), removeRow(), requestRemoveRow(), studentsOf(), tutorErrorOf() (+4 more)
 
 ### Community 140 - "professorsSummary.int.test.ts"
 Cohesion: 0.16
@@ -1170,13 +1178,13 @@ Nodes (16): adminOf(), App, assign(), authorized(), cookieOf(), CourseIds, creat
 Cohesion: 0.14
 Nodes (12): ApiCourse, createCourseViaApi(), createStudentViaApi(), deleteCourseViaApi(), NewStudentBody, populate(), registerViaApi(), runId (+4 more)
 
-### Community 143 - "prismaCourseRepository.ts"
-Cohesion: 0.14
-Nodes (22): body, identity, result, saved, ProfessorAlreadyTutor, TutorNotFound, NewClass, UpdatedCourse (+14 more)
+### Community 143 - "prismaCourseRepository.int.test.ts"
+Cohesion: 0.04
+Nodes (67): collator, withSortedClasses(), CreateCourseDependencies, CreateCourseInput, body, created, identity, DeleteCourseDependencies (+59 more)
 
-### Community 144 - "react-router"
-Cohesion: 0.07
-Nodes (17): sessionData, availabilityOfEva, course, eva, pedro, renderItem(), Row, rows (+9 more)
+### Community 144 - "ReadinessIssueItem.test.tsx"
+Cohesion: 0.17
+Nodes (13): professorName(), ReadinessIssueItem(), ReadinessIssueItemProps, availabilityOfEva, course, eva, pedro, renderItem() (+5 more)
 
 ### Community 145 - "Fase de mejora (improveSchedule)"
 Cohesion: 0.11
@@ -1187,12 +1195,12 @@ Cohesion: 0.12
 Nodes (20): Regla cuelga de la pareja asignatura-curso (cascada), Spec school-calendars, Acceso a calendarios (ADMIN escribe), Cursos que siguen un calendario, DELETE /api/calendars/{id} y DeleteCalendarModal, Tablas calendars y calendar_periods, PUT /api/calendars/{id}, POST /api/calendars (+12 more)
 
 ### Community 147 - "package.json"
-Cohesion: 0.14
-Nodes (17): devDependencies, concurrently@^10.0.5, husky@^9.1.7, lint-staged@^17.6.0, prettier@^3.9.9, engines, node, name (+9 more)
+Cohesion: 0.09
+Nodes (29): baseConfig, baseConfig, devDependencies, concurrently@^10.0.5, eslint@^10.12.0, eslint-config-prettier@^10.1.8, @eslint/js@^10.0.1, globals@^17.13.0 (+21 more)
 
-### Community 148 - "DiningCalendar"
-Cohesion: 0.15
-Nodes (8): DiningCalendar, PrismaDiningCalendarRepository, toCalendar(), toDate(), toIsoDate(), toSummary(), InMemoryDiningRepository, Stored
+### Community 148 - "isoDates.ts"
+Cohesion: 0.24
+Nodes (15): DiningMonthGrid(), renderDay(), DiningMonthGridProps, formatterFor(), renderGrid(), daysOf(), DiningMonth, diningMonths() (+7 more)
 
 ### Community 149 - "calendars.int.test.ts"
 Cohesion: 0.12
@@ -1202,9 +1210,9 @@ Nodes (10): adminOf(), App, CalendarBody, calendarOf(), cookieOf(), createCalend
 Cohesion: 0.11
 Nodes (18): compilerOptions, esModuleInterop, forceConsistentCasingInFileNames, isolatedModules, lib, module, moduleResolution, noEmit (+10 more)
 
-### Community 151 - "csp.cy.ts"
+### Community 151 - "appStack.test.ts"
 Cohesion: 0.15
-Nodes (9): runId, TestAdmin, GeneratedInvitation, generateInvitation(), InvitationAdmin, @vitejs/plugin-react@^6.1.2, ContentSecurityPolicy, serializeContentSecurityPolicy() (+1 more)
+Nodes (9): @vitejs/plugin-react@^6.1.2, ContentSecurityPolicy, serializeContentSecurityPolicy(), AppStack, ssmParameterPath(), Json, synth(), template (+1 more)
 
 ### Community 152 - "calendars.cy.ts"
 Cohesion: 0.12
@@ -1219,7 +1227,7 @@ Cohesion: 0.11
 Nodes (18): compilerOptions, allowImportingTsExtensions, isolatedModules, jsx, lib, module, moduleResolution, noEmit (+10 more)
 
 ### Community 155 - "smoke.test.ts"
-Cohesion: 0.18
+Cohesion: 0.19
 Nodes (13): health(), healthyRoutes(), json(), notFound(), originRejected(), page(), quiet, Route (+5 more)
 
 ### Community 156 - "ScheduleGenerationPanel"
@@ -1231,16 +1239,16 @@ Cohesion: 0.15
 Nodes (18): Spec schedule-solver, BacktrackingSolver (ScheduleSolver.solve), Determinismo del motor (semilla fija, orden estable), Motor que produjo el horario (BACKTRACKING u ORTOOLS), Restricciones duras HC1-HC8, Problema sin solucion: NO_FREE_CELLS, CLASS_BUSY, PROFESSOR_BUSY, DAILY_RULE, MAX_HOURS, Rendimiento: orden por dominio y peso, reinicios con limite de retrocesos, solvedOutcomeOf: construccion compartida del resultado solved (+10 more)
 
 ### Community 158 - "e2e.mjs"
-Cohesion: 0.19
-Nodes (17): assertPortFree(), backendDir, children, frontendDir, isFreeOn(), log(), main(), npm() (+9 more)
+Cohesion: 0.10
+Nodes (28): assertPortFree(), backendDir, children, frontendDir, isFreeOn(), lastSchoolDay(), log(), main() (+20 more)
 
-### Community 159 - "frontend/eslint.config.js"
+### Community 159 - "constraintsService.ts"
 Cohesion: 0.17
-Nodes (13): baseConfig, baseConfig, baseConfig, eslint@^10.12.0, eslint-config-prettier@^10.1.8, @eslint/js@^10.0.1, globals@^17.13.0, typescript-eslint@^8.71.1 (+5 more)
+Nodes (14): CONSTRAINT_TYPES, constraintsService, ConstraintType, hasOnlyItsOwnValue(), interpretList(), isConstraint(), isCount(), isIntegerIn() (+6 more)
 
-### Community 160 - "subjects.int.test.ts"
-Cohesion: 0.16
-Nodes (13): adminOf(), App, bodyOf(), cookieOf(), createCourse(), createdSubject(), createSubject(), deleteSubject() (+5 more)
+### Community 160 - "realApp"
+Cohesion: 0.05
+Nodes (36): adminOf(), client(), cookieOf(), Harness, memberOf(), NOW, PanelBody, seedClasses() (+28 more)
 
 ### Community 161 - "userManagement.int.test.ts"
 Cohesion: 0.14
@@ -1266,17 +1274,17 @@ Nodes (12): callApi(), generateAgain(), generateInSchedules(), Overview, overvie
 Cohesion: 0.16
 Nodes (11): callApi(), dialog(), generateAndConfirmFromPanel(), panel(), PERIODS, registerViaApi(), runId, seedReadySchool() (+3 more)
 
-### Community 167 - "readiness.ts"
-Cohesion: 0.09
-Nodes (26): buildCourseWorkload(), BLOCKING_CODES, insideOf(), ordered(), professorRef(), ReadinessIssueCode, readinessOf(), ReadinessProfessor (+18 more)
+### Community 167 - "workloadWarnings.ts"
+Cohesion: 0.13
+Nodes (14): buildCourseWorkload(), cellKey(), DaySummary, fitsBlock(), forbiddenByDay(), NO_SLOTS, preferredSlotsWarnings(), SlotsSummary (+6 more)
 
 ### Community 168 - "registrationValidation.ts"
-Cohesion: 0.11
-Nodes (18): RegistrationDraft, emailRule(), FieldErrorCode, hasNumericTopLevelDomain(), normalized(), PERSON_NAME_CHARACTERS, REGISTRATION_FIELDS, RegistrationErrors (+10 more)
+Cohesion: 0.15
+Nodes (16): expand(), fieldCases(), FieldFixture, FixtureValue, InvalidCase, RegistrationFieldName, LOGIN_FIELDS, LoginErrors (+8 more)
 
-### Community 169 - "ProfessorsPage.tsx"
-Cohesion: 0.08
-Nodes (26): DeleteProfessorModal(), confirm(), DeleteProfessorModalProps, LOADING, LoadResult, ProfessorToDelete, Pagination(), PaginationProps (+18 more)
+### Community 169 - "diningRequests.test.ts"
+Cohesion: 0.12
+Nodes (16): BASE, closedDay, dates, lengths, names, periods, prices, diningClosedDaysLengths() (+8 more)
 
 ### Community 170 - "compilerOptions"
 Cohesion: 0.11
@@ -1296,15 +1304,15 @@ Nodes (18): Pagina /calendarios y CalendarForm, Pagina /cursos y busqueda, Pagin
 
 ### Community 174 - "dependencies"
 Cohesion: 0.12
-Nodes (16): dependencies, cookie@^2.0.1, express@^5.2.1, @node-rs/bcrypt@^2.0.0, pino@^10.4.0, @prisma/adapter-pg@^7.10.0, @prisma/client@^7.10.0, serverless-http@^4.0.0 (+8 more)
+Nodes (17): dependencies, @aws-sdk/client-lambda@^3.1161.0, cookie@^2.0.1, express@^5.2.1, @node-rs/bcrypt@^2.0.0, pino@^10.4.0, @prisma/adapter-pg@^7.10.0, @prisma/client@^7.10.0 (+9 more)
 
-### Community 175 - "courseAssignmentsService.ts"
-Cohesion: 0.14
-Nodes (15): CourseAssignmentsOutcome, FieldError, interpretGet(), interpretUpdate(), isAssignment(), isClass(), isCourseAssignments(), isSubject() (+7 more)
+### Community 175 - "diningAttendance.cy.ts"
+Cohesion: 0.15
+Nodes (8): addDays(), fullDate, previousWeekday(), runId, seedSchool(), TestAdmin, withAccessToken(), World
 
-### Community 176 - "subject.ts"
-Cohesion: 0.12
-Nodes (22): CreateSubjectInput, BLOCK_SIZE_RANGE, MAX_PER_DAY_RANGE, MAX_WORKLOAD_CHANGES, parseBoundedInteger(), parseUpdateCourseWorkloadRequest(), ParseUpdateCourseWorkloadResult, subjectIdSchema (+14 more)
+### Community 176 - "registrationValidation.ts"
+Cohesion: 0.16
+Nodes (15): emailRule(), hasNumericTopLevelDomain(), normalized(), PERSON_NAME_CHARACTERS, REGISTRATION_FIELDS, RegistrationErrors, RegistrationField, Rule (+7 more)
 
 ### Community 177 - "invitations.int.test.ts"
 Cohesion: 0.15
@@ -1326,21 +1334,21 @@ Nodes (12): adminOf(), App, authorized(), Cell, ConstraintBody, cookieOf(), crea
 Cohesion: 0.21
 Nodes (12): assign(), createCalendar(), createClass(), createCourse(), createProfessor(), createSubject(), makeUnavailable(), nextId() (+4 more)
 
-### Community 182 - "constraintsService.ts"
-Cohesion: 0.17
-Nodes (14): CONSTRAINT_TYPES, constraintsService, ConstraintType, hasOnlyItsOwnValue(), interpretList(), isConstraint(), isCount(), isIntegerIn() (+6 more)
+### Community 182 - "AcceptInvitationPage.test.tsx"
+Cohesion: 0.13
+Nodes (11): accepted, fillForm(), found, label(), LoginProbe(), renderPage(), AcceptOutcome, invitationAcceptanceService (+3 more)
 
 ### Community 183 - "schema.ts"
-Cohesion: 0.05
-Nodes (29): components, $defs, operations, paths, webhooks, Calendar, calendar, input (+21 more)
+Cohesion: 0.04
+Nodes (55): components, $defs, operations, webhooks, SubjectToDelete, SubjectColor, SubjectColorSwatch(), SubjectColorSwatchProps (+47 more)
 
-### Community 184 - "professorAvailabilityService.ts"
-Cohesion: 0.11
-Nodes (18): FIELD_ERROR_CODES, FieldError, fieldErrorsOf(), isFieldError(), availabilityOf(), AvailabilityOutcome, FieldError, interpretGet() (+10 more)
+### Community 184 - "ScheduleGenerationPanel.test.tsx"
+Cohesion: 0.15
+Nodes (12): advance(), cancelled, completed, currentIs(), queued, renderImproving(), renderPanel(), session (+4 more)
 
 ### Community 185 - "scheduleExport.ts"
-Cohesion: 0.16
-Nodes (25): buildExportModel(), dateStampOf(), DAYS, detailOf(), entryLine(), escapeHtml(), escapeMarkdown(), ExportModel (+17 more)
+Cohesion: 0.13
+Nodes (28): sessionsOfClass(), buildExportModel(), classSection(), dateStampOf(), DAYS, detailOf(), entryLine(), escapeHtml() (+20 more)
 
 ### Community 186 - "ConstraintsPage (/reglas)"
 Cohesion: 0.12
@@ -1355,16 +1363,16 @@ Cohesion: 0.12
 Nodes (17): generationInputOf: entrada del motor (lecciones, celdas, unidades, dominio), Fase de mejora: improveSchedule (ascenso de colina, mover/intercambiar), Spec scheduling-constraints, Tabla scheduling_constraint_slots (franjas prohibidas y preferidas), Tabla scheduling_constraints y enum ConstraintType, Significado de MAX_PER_DAY y BLOCK, Avisos BLOCK_LARGER_THAN_LOAD, SUBJECT_DOES_NOT_FIT, SLOTS_OUTSIDE_CALENDAR, Reglas de los periodos (sesiones y recreos) (+9 more)
 
 ### Community 189 - "backend/package.json"
-Cohesion: 0.08
-Nodes (32): devDependencies, pg@^8.23.1, supertest@^7.3.1, tsx@^4.23.15, @types/aws-lambda@^8.10.164, @types/express@^5.0.6, @types/node@^24.19.1, @types/pg@^8.23.1 (+24 more)
+Cohesion: 0.09
+Nodes (30): devDependencies, pg@^8.23.1, supertest@^7.3.1, tsx@^4.23.15, @types/aws-lambda@^8.10.164, @types/express@^5.0.6, @types/node@^24.19.1, @types/pg@^8.23.1 (+22 more)
 
 ### Community 190 - "20261104114453_add_schedule_tables/migration.sql"
 Cohesion: 0.24
 Nodes (13): "schedule_entries", schedule_entries_cell_key, schedule_entries_class_id_idx, schedule_entries_professor_id_idx, schedule_entries_subject_id_idx, "schedule_generations", schedule_generations_in_progress_key, schedule_generations_schedule_id_idx (+5 more)
 
-### Community 191 - "prismaCourseRepository.int.test.ts"
-Cohesion: 0.17
-Nodes (17): NewCourse, added(), assign(), courseWithStudents(), createAbc(), createAbcTutoredA(), createCourse(), createStudent() (+9 more)
+### Community 191 - "DiningDayNotOpen"
+Cohesion: 0.20
+Nodes (9): AttendanceIssue, AttendancePlan, AttendanceUpsert, planAttendanceSave(), PlanAttendanceSaveInput, classStudents, AttendanceChange, DiningDayNotOpen (+1 more)
 
 ### Community 192 - "prismaCourseWorkloadRepository.int.test.ts"
 Cohesion: 0.25
@@ -1374,9 +1382,9 @@ Nodes (12): assign(), assignIn(), createCalendar(), createCourse(), createSubjec
 Cohesion: 0.14
 Nodes (15): Listado de reglas /reglas (GET /api/constraints), GetProfessorsSummary / ProfessorsSummaryRepository, Pasos obligatorios de tasks.md (rama, tests, curl, E2E, docs, producción), Estados NO_LOAD, FITS, MAY_EXCEED, EXCEEDS y avisos, GET /api/professors/summary, ProfessorsSummaryPage (/profesores/resumen), teachingLoadOf (rango mínimo-máximo de minutos lectivos), Informe paso 13 assign-b (producción, PR #136) (+7 more)
 
-### Community 194 - "ScheduleGenerationPanel.test.tsx"
+### Community 194 - "foodType"
 Cohesion: 0.14
-Nodes (13): advance(), cancelled, completed, currentIs(), queued, renderImproving(), renderPanel(), session (+5 more)
+Nodes (15): foodType(), DiningAddableStudent, DiningAttendanceStudent, Requirement: Contrato de la asistencia en OpenAPI, Scenario: Contrato al día, Requirement: Comedor, beca y tipo de comida, Scenario: Alta sin comedor con beca en el cuerpo, Scenario: Baja del comedor (+7 more)
 
 ### Community 195 - "Capacidad session-management"
 Cohesion: 0.15
@@ -1391,24 +1399,24 @@ Cohesion: 0.15
 Nodes (14): adversarial-review skill, specboot-instructions (pointer to README), Adversarial review mindset and verdicts, Delta specs merged into main specs, OpenSpec change workflow (propose, apply, verify, sync, archive), Verification dimensions: completeness, correctness, coherence, opsx-archive command, opsx-explore command (+6 more)
 
 ### Community 198 - "20261023134046_add_calendars/migration.sql"
-Cohesion: 0.53
-Nodes (5): "calendar_periods", calendar_periods_calendar_id_position_key, "calendars", calendars_school_id_normalized_name_key, courses_calendar_id_idx
+Cohesion: 0.36
+Nodes (7): "courses", courses_school_id_normalized_name_key, "calendar_periods", calendar_periods_calendar_id_position_key, "calendars", calendars_school_id_normalized_name_key, courses_calendar_id_idx
 
 ### Community 199 - "runGeneration.ts"
-Cohesion: 0.07
-Nodes (28): score, blockedProblem, build(), calendars, NOW, queuedGeneration(), readyCourse, readyProblem (+20 more)
+Cohesion: 0.06
+Nodes (38): build(), input, NOW, score, blockedProblem, build(), BuildOptions, calendars (+30 more)
 
 ### Community 200 - "createStudentRequest.ts"
-Cohesion: 0.09
-Nodes (28): CreateStudentInput, FOOD_TYPE_MAX_LENGTH, isRecord(), lengthOf(), OBSERVATIONS_MAX_LENGTH, optionalText(), parseCreateStudentRequest(), ParseCreateStudentResult (+20 more)
+Cohesion: 0.16
+Nodes (13): BASE, WITH_CAFETERIA, BASE, WITH_CAFETERIA, comedorCases(), ComedorFixture, expand(), expandBody() (+5 more)
 
 ### Community 201 - "prismaSubjectSlotsRepository.int.test.ts"
 Cohesion: 0.27
 Nodes (13): cell(), createCalendar(), createCourse(), createSubject(), nextId(), pair(), PeriodKind, repository (+5 more)
 
-### Community 202 - "e2eData.mjs"
-Cohesion: 0.21
-Nodes (10): assertTestDatabaseUrl(), backendRequire, cleanE2eData(), createUser(), { hash: bcryptHash }, pg, PRESERVED_TABLES, setUserStatus() (+2 more)
+### Community 202 - "createStudentRequest.ts"
+Cohesion: 0.22
+Nodes (13): CreateStudentInput, FOOD_TYPE_MAX_LENGTH, isRecord(), lengthOf(), OBSERVATIONS_MAX_LENGTH, optionalText(), parseCreateStudentRequest(), ParseCreateStudentResult (+5 more)
 
 ### Community 203 - "Backend en capas DDD con puertos y adaptadores"
 Cohesion: 0.13
@@ -1423,8 +1431,8 @@ Cohesion: 0.17
 Nodes (9): callApi(), generateAndOpenDraft(), page(), PERIODS, registerViaApi(), runId, seedReadySchool(), TestAdmin (+1 more)
 
 ### Community 206 - ""classes""
-Cohesion: 0.23
-Nodes (12): "classes", classes_course_id_normalized_name_key, "courses", courses_school_id_normalized_name_key, classes_tutor_id_key, "professors", professors_school_id_idx, classes_id_course_id_key (+4 more)
+Cohesion: 0.27
+Nodes (10): "classes", classes_course_id_normalized_name_key, classes_tutor_id_key, "professors", professors_school_id_idx, classes_id_course_id_key, "professor_assignments", professor_assignments_course_id_idx (+2 more)
 
 ### Community 207 - "Diseno bootstrap-proyecto (D1-D11)"
 Cohesion: 0.13
@@ -1450,9 +1458,9 @@ Nodes (12): LoginPage (resuelve los tres estados de sesion), Cambio redirect-roo
 Cohesion: 0.70
 Nodes (4): "refresh_tokens", refresh_tokens_expires_at_idx, refresh_tokens_token_hash_key, refresh_tokens_user_id_idx
 
-### Community 213 - "courseOrdering.ts"
-Cohesion: 0.20
-Nodes (11): collator, withSortedClasses(), GetCourse, GetCourseInput, course, getCourseWith(), ListCourses, listCoursesWith() (+3 more)
+### Community 213 - "ADDED Requirements"
+Cohesion: 0.05
+Nodes (37): ADDED Requirements, Requirement: Accesibilidad, responsive e i18n de la asistencia, Requirement: Alumnos añadidos a la lista, Requirement: Asistencia del comedor de extremo a extremo, Requirement: Aviso de cambios sin guardar, Requirement: Estado de hoy, Requirement: Estado de un día para pasar lista, Requirement: Eventos de la asistencia sin datos personales (+29 more)
 
 ### Community 214 - "professorAvailability.int.test.ts"
 Cohesion: 0.19
@@ -1470,37 +1478,37 @@ Nodes (10): callApi(), generateAndOpenDraft(), page(), panel(), PERIODS, registe
 Cohesion: 0.25
 Nodes (7): Skill update-docs, AI specs, Common Pitfalls and Anti-Patterns to be avoided by the AI, General rules, Introduction, Rules and Patterns for documentation and AI specs, Technical Documentation
 
-### Community 218 - "prismaAttemptRepository.ts"
-Cohesion: 0.20
-Nodes (6): AttemptLimiterDependencies, NOW, AttemptRepository, AttemptResult, registerAccepted(), PrismaAttemptRepository
+### Community 218 - "SubjectSlotsPage.tsx"
+Cohesion: 0.14
+Nodes (13): SubjectWarnings(), keyOf(), LoadState, Notice, SubjectSlotsPage(), reload(), retry(), save() (+5 more)
 
 ### Community 219 - "theme.test.ts"
 Cohesion: 0.21
 Nodes (9): bootstrapParent, declarationsOf(), expectContrast(), require, themePath, valueOf(), warnings, contrastRatio() (+1 more)
 
-### Community 220 - "updateProfessor.ts"
+### Community 220 - "ADDED Requirements"
 Cohesion: 0.15
-Nodes (14): CreateProfessorDependencies, CreateProfessorInput, body, created, identity, ChangedField, changedFields(), UpdateProfessorDependencies (+6 more)
+Nodes (12): ADDED Requirements, Requirement: Accesibilidad, responsive e i18n del comedor, Requirement: Calendario del comedor de extremo a extremo, Requirement: Eventos del calendario del comedor, Requirement: Fecha de hoy en hora de Madrid, Requirement: Página del comedor, Scenario: Administrador sin calendario, Scenario: Cuadrícula a 360 px (+4 more)
 
 ### Community 221 - "DELETE /api/students/{id} (200 { deleted: { id } })"
 Cohesion: 0.14
 Nodes (11): DELETE /api/students/{id} (200 { deleted: { id } }), DeleteStudent (caso de uso), DeleteStudentModal (sin consulta previa), PrismaStudentRepository.delete (SELECT FOR UPDATE solo del alumno), US18 Borrar alumno (propuesta), Informe paso 10 US18 (curl), Informe paso 11 US18 (E2E Cypress), Informe paso 13 US18 (produccion, PR #100) (+3 more)
 
 ### Community 222 - ""schools""
-Cohesion: 0.46
-Nodes (7): "municipalities", municipalities_name_idx, "schools", schools_normalized_name_municipality_code_key, "users", users_email_key, users_school_id_idx
+Cohesion: 0.28
+Nodes (11): "municipalities", municipalities_name_idx, "schools", schools_normalized_name_municipality_code_key, "users", users_email_key, users_school_id_idx, "access_links" (+3 more)
 
 ### Community 223 - ""scheduling_constraints""
 Cohesion: 0.43
 Nodes (5): "scheduling_constraints", scheduling_constraints_course_id_idx, scheduling_constraints_school_id_idx, scheduling_constraints_subject_id_course_id_type_key, "scheduling_constraint_slots"
 
-### Community 224 - "DatabasePing"
-Cohesion: 0.28
-Nodes (3): CheckHealth, DatabasePing, PrismaDatabasePing
-
-### Community 225 - "@testing-library/user-event"
+### Community 224 - "WorkloadBalance.test.tsx"
 Cohesion: 0.23
-Nodes (13): Probe(), renderPage(), Probe(), renderPage(), signInAs(), ACTIVE_ID, activeCalendar, ARCHIVED_ID (+5 more)
+Nodes (8): Balance, exceeds, fits, renderBalance(), withoutCalendar, WorkloadBalance(), WorkloadBalanceProps, CourseWorkload
+
+### Community 225 - "DiningAttendancePage.tsx"
+Cohesion: 0.09
+Nodes (21): NavigationBlocker(), page(), renderWithDataRouter(), UnsavedChangesGuard(), useBeforeUnloadWarning(), DiningAttendancePage(), reload(), save() (+13 more)
 
 ### Community 226 - "onboarding.cy.ts"
 Cohesion: 0.17
@@ -1515,8 +1523,8 @@ Cohesion: 0.15
 Nodes (12): compilerOptions, isolatedModules, lib, module, moduleResolution, noEmit, resolveJsonModule, skipLibCheck (+4 more)
 
 ### Community 229 - "ScheduleExportModal.test.tsx"
-Cohesion: 0.14
-Nodes (16): ExportChoice, ScheduleExportModal(), download(), ScheduleExportModalProps, Options, ui(), ScheduleDraftEntry, exportDraft (+8 more)
+Cohesion: 0.15
+Nodes (16): ExportChoice, ScheduleExportModal(), download(), ScheduleExportModalProps, Options, ui(), exportDraft, exportIndex (+8 more)
 
 ### Community 230 - "ScheduleGrid.test.tsx"
 Cohesion: 0.16
@@ -1550,9 +1558,9 @@ Nodes (8): combineGraphs(), { execSync }, extractDotBlocks(), extractGraphBody()
 Cohesion: 0.06
 Nodes (41): Enlaces de acceso (invitaciones y restablecimientos, tabla access_links), AttemptLimiter y captcha, BacktrackingSolver (dom/wdeg, reinicios, forward checking), Generación en segundo plano (schedule_generations, worker Lambda), GenerationLauncher (Lambda e InMemory), CHECK e índices parciales escritos a mano en migraciones, Restricciones duras HC1-HC8, Orden global de bloqueos de concurrencia (+33 more)
 
-### Community 238 - "loginValidation.ts"
-Cohesion: 0.29
-Nodes (9): LOGIN_FIELDS, LoginErrors, LoginField, LoginFormValues, passwordRule(), validValues, utf8Encoder, validateLogin() (+1 more)
+### Community 238 - "prismaSubjectSlotsRepository.ts"
+Cohesion: 0.23
+Nodes (9): CalendarPeriodType, sessionGroupsOf(), ReplaceSlotsResult, byDayAndSession(), unreachable(), keyOf(), PrismaSubjectSlotsRepository, Reader (+1 more)
 
 ### Community 239 - "prismaScheduleReadRepository.int.test.ts"
 Cohesion: 0.22
@@ -1562,13 +1570,13 @@ Nodes (8): CONFIRMED_AT, EntryData, GENERATED_AT, nextId(), REPLACED_AT, reposit
 Cohesion: 0.20
 Nodes (7): App, correct, failTimes(), login(), registerBody, T0, wrong
 
-### Community 241 - "dependencies"
-Cohesion: 0.20
-Nodes (10): dependencies, bootstrap@^5.3.8, i18next@^26.4.2, react@^19.3.0, react-bootstrap@^2.10.10, react-dom@^19.3.0, react-i18next@^17.0.16, react-router@^8.4.0 (+2 more)
+### Community 241 - "Requirement: Editar un alumno con PUT /api/students/{id}"
+Cohesion: 0.17
+Nodes (12): observations(), Capabilities, Modified Capabilities, New Capabilities, What Changes, Why, Requirement: Editar un alumno con PUT /api/students/{id}, Scenario: Atomicidad (+4 more)
 
-### Community 242 - ""access_links""
-Cohesion: 0.70
-Nodes (4): "access_links", access_links_pending_reset_user_key, access_links_school_id_purpose_idx, access_links_token_hash_key
+### Community 242 - "AcceptInvitationPage.tsx"
+Cohesion: 0.17
+Nodes (12): EMPTY_VALUES, Field, FIELDS, isServerField(), Notice, serverErrorsFrom(), ServerField, ServerFieldError (+4 more)
 
 ### Community 243 - "Generación del horario en segundo plano (schedule_generations + worker Lambda)"
 Cohesion: 0.20
@@ -1579,8 +1587,8 @@ Cohesion: 0.23
 Nodes (9): fillLogin(), loginField(), registeredUserWithoutSession(), registerThroughTheForm(), registerViaApi(), registrationField(), runId, TestUser (+1 more)
 
 ### Community 245 - "password-reset.cy.ts"
-Cohesion: 0.23
-Nodes (8): pendingBadge(), rowOf(), runId, TestAdmin, GeneratedReset, generateReset(), generateResetToken(), ResetAdmin
+Cohesion: 0.11
+Nodes (13): runId, TestAdmin, pendingBadge(), rowOf(), runId, TestAdmin, GeneratedInvitation, generateInvitation() (+5 more)
 
 ### Community 246 - "registration.cy.ts"
 Cohesion: 0.21
@@ -1602,17 +1610,17 @@ Nodes (12): Filtros del listado de reglas (constraintFilters), Enlaces Editar/Ve
 Cohesion: 0.18
 Nodes (11): PUT forbidden-slots (updateForbiddenSlots), Eventos SUBJECT_SLOTS_UPDATED / UPDATE_REJECTED, PUT preferred-slots (updatePreferredSlots), Columnas de la mejora (improve, phase, score), Resultado de la generación completada, Tarjetas de cifras, Esquema ScheduleScore, scoreSchedule (SC1, SC3, SC4) (+3 more)
 
-### Community 251 - "updateProfessorAvailabilityRequest.ts"
-Cohesion: 0.29
-Nodes (8): MAX_INTERVALS, MAX_INTERVALS_PER_DAY, parseDay(), parseTime(), parseUpdateProfessorAvailabilityRequest(), ParseUpdateProfessorAvailabilityResult, failures(), UpdateProfessorAvailabilityInput
+### Community 251 - "shell.cy.ts"
+Cohesion: 0.17
+Nodes (5): DESKTOP, MOBILE, runId, TestAdmin, workspaceLabels
 
 ### Community 252 - "prismaConstraintListRepository.int.test.ts"
 Cohesion: 0.25
 Nodes (8): createCalendar(), createCourse(), createSubject(), nextId(), PeriodKind, repository, RuleType, setRule()
 
-### Community 253 - "registrationValidation.test.ts"
-Cohesion: 0.29
-Nodes (6): expand(), fieldCases(), FieldFixture, FixtureValue, InvalidCase, RegistrationFieldName
+### Community 253 - "StudentForm"
+Cohesion: 0.30
+Nodes (10): errorId(), fieldId(), StudentForm(), errorText(), focusFirstInvalid(), handleSubmit(), messageOf(), setValue() (+2 more)
 
 ### Community 254 - ""professor_unavailabilities""
 Cohesion: 0.83
@@ -1626,9 +1634,9 @@ Nodes (9): product-strategy-analyst agent (.claude), CalendarSchool project guid
 Cohesion: 0.25
 Nodes (11): /opsx:apply command, /opsx:archive command, /opsx:explore command, /opsx:propose command, /opsx:sync command, /opsx:verify command, Spec-driven workflow with OpenSpec, openspec-archive-change skill (+3 more)
 
-### Community 257 - "scheduleGenerationService.test.ts"
-Cohesion: 0.10
-Nodes (15): cancelled, completed, Generation, improved, improvementStopped, improving, infeasible, internal (+7 more)
+### Community 257 - "ProfessorForm"
+Cohesion: 0.35
+Nodes (9): errorId(), fieldId(), ProfessorForm(), errorText(), focusFirstInvalid(), handleSubmit(), messageOf(), setValue() (+1 more)
 
 ### Community 259 - "school-subjects delta spec (US-SUBJECT_b, edición)"
 Cohesion: 0.18
@@ -1674,13 +1682,13 @@ Nodes (8): backend-developer agent (.claude), frontend-developer agent (.claude)
 Cohesion: 0.20
 Nodes (10): scripts, build, db:migrate, dev, lint, postinstall, start, test (+2 more)
 
-### Community 270 - "byName"
-Cohesion: 0.12
-Nodes (12): byName(), ListSubjects, listSubjectsWith(), SIMPLE_FIELDS, SubjectChangedField, subjectChanges(), SubjectDiff, base (+4 more)
+### Community 270 - "diningCalendarValidation.ts"
+Cohesion: 0.22
+Nodes (10): addYears(), DiningCalendarFormValues, FieldError, MAX_DINING_NAME, MAX_PRICE_CENTS, validateClosedDay, validateDateText(), validateDiningDate() (+2 more)
 
 ### Community 273 - "createPrismaClient.ts"
 Cohesion: 0.04
-Nodes (51): config, logger, createPrismaClient(), DEFAULT_CONNECTION_TIMEOUT_MS, { PrismaPg }, ACCEPTED, idGenerator, repository (+43 more)
+Nodes (39): DATABASE_PING_TIMEOUT_MS, HealthReport, hangingPing, DatabasePing, logger, createPrismaClient(), DEFAULT_CONNECTION_TIMEOUT_MS, { PrismaPg } (+31 more)
 
 ### Community 274 - "tsconfig.build.json"
 Cohesion: 0.20
@@ -1710,9 +1718,9 @@ Nodes (9): Avisos de problemas en rojo, Enlaces a franjas prohibidas y preferida
 Cohesion: 0.29
 Nodes (4): AGENTS.md (pointer to base standards), codex.md (pointer to base standards), docs/base-standards-castellano.md (project standards), GEMINI.md (pointer to base standards)
 
-### Community 282 - "updateCourse.ts"
-Cohesion: 0.15
-Nodes (15): REJECTION_MESSAGES, RejectionReason, rejectionReason(), UpdateCourseDependencies, UpdateCourseInput, CourseChanged, isEmptyPlan(), planCourseUpdate() (+7 more)
+### Community 282 - "Requirements"
+Cohesion: 0.18
+Nodes (11): Requirement: Accesibilidad, responsive e i18n del comedor, Requirement: Calendario del comedor de extremo a extremo, Requirement: Consultar los calendarios, Requirement: Eventos del calendario del comedor, Requirement: Fecha de hoy en hora de Madrid, Requirements, Scenario: Cuadrícula a 360 px, Scenario: Evento al cambiar el precio (+3 more)
 
 ### Community 286 - "US-ALGO-RUN Generar horarios automáticamente (motor)"
 Cohesion: 0.31
@@ -1731,8 +1739,8 @@ Cohesion: 0.25
 Nodes (9): Informe paso 9 cierre-sesion: tests y verificacion BD, Correccion translateDatabaseErrors (503 en vez de 500), Cache-Control no-store por defecto bajo /api, Fallos de conexion BD traducidos a 503 DATABASE_UNAVAILABLE, POST /api/auth/logout, Eventos USER_LOGOUT y USER_LOGOUT_WITHOUT_SESSION, Fallo al cerrar sesion sin borrar la cookie, Indisponibilidad de Google: 503 CAPTCHA_UNAVAILABLE (falla cerrado) (+1 more)
 
 ### Community 292 - "runGeneration.test.ts"
-Cohesion: 0.13
-Nodes (14): RunGeneration, blockedProblem, build(), calendars, claimed(), entries, readyCourse, readyProblem (+6 more)
+Cohesion: 0.08
+Nodes (19): build(), confirmed, input, NOW, ConfirmOutcome, DiscardOutcome, ScheduleRepository, BEFORE (+11 more)
 
 ### Community 293 - "EditStudentPage (/alumnos/:id/editar)"
 Cohesion: 0.22
@@ -1766,17 +1774,17 @@ Nodes (10): scripts, build, db:migrate, dev, format, lint, prepare, test (+2 mor
 Cohesion: 0.25
 Nodes (8): US02_b1 Ver los usuarios del colegio, US02_b2 Gestionar usuarios (rol, baja, reactivación), US04 Pantalla de bienvenida, US-UI-HOME Portada con el nuevo diseño, US-UI-LISTS Listados con el nuevo diseño, US-UI-REST Resto de pantallas con el nuevo diseño, US-UI-SHELL Navegación lateral y cabecera, US-UI-THEME Tema visual
 
-### Community 303 - "acceptInvitation.test.ts"
-Cohesion: 0.12
-Nodes (14): ATTEMPT_RETENTION_HOURS, POLICY_WINDOWS_MS, ACCEPTED, CONTEXT, NOW, PASSWORD_HASH, TOKEN_HASH, validBody (+6 more)
+### Community 303 - "updateCourseAssignmentsRequest.ts"
+Cohesion: 0.25
+Nodes (8): FIELDS, MAX_ASSIGNMENTS, parseId(), parseUpdateCourseAssignmentsRequest(), ParseUpdateCourseAssignmentsResult, failures(), UpdateCourseAssignmentsInput, uuid
 
-### Community 304 - "calendarValidation.test.ts"
-Cohesion: 0.14
-Nodes (10): calendarFieldCases(), CalendarFieldName, expand(), FieldFixture, FixtureValue, InvalidCase, lists, names (+2 more)
+### Community 304 - "Requirement: Errores de validación por campo"
+Cohesion: 0.22
+Nodes (8): ADDED Requirements, MODIFIED Requirements, Requirement: Errores de validación por campo, Scenario: Campo no admitido por el estado de los datos, Scenario: Error de validación documentado, Scenario: Fecha fuera de su intervalo, Scenario: Intervalos de tiempo, Scenario: Número fuera de su intervalo
 
-### Community 305 - "ValidationError"
-Cohesion: 0.09
-Nodes (13): detailsOf(), detailsOf(), ValidationError, ARCHIVED, CALENDAR, CALENDAR_JSON, Operation, Requirement: Errores de validación por campo (+5 more)
+### Community 305 - "changeRoleRequest.ts"
+Cohesion: 0.39
+Nodes (5): parseCreateInvitationRequest(), detailsOf(), parseChangeRoleRequest(), ROLES, detailsOf()
 
 ### Community 306 - "logout.int.test.ts"
 Cohesion: 0.28
@@ -1834,21 +1842,21 @@ Nodes (8): Configuración de reCAPTCHA, Verificador falso fuera de producción, 
 Cohesion: 0.25
 Nodes (8): Integración continua (GitHub Actions: quality, e2e, deploy), Lint y formato (ESLint + Prettier), Hook de pre-commit (husky + lint-staged), Punto de entrada de la Lambda (handler.py y Dockerfile), LambdaOrToolsTransport, Motor elegido en AWS (contexto CDK scheduleEngine), ScheduleOrToolsFunction (CDK, imagen de contenedor), ScheduleWorkerFunction (CDK)
 
-### Community 320 - "tasks.md"
-Cohesion: 0.12
-Nodes (16): ErrorCode, ADDED Requirements, MODIFIED Requirements, Requirement: Conflictos del calendario del comedor, Scenario: Códigos alineados, Scenario: Ya hay uno vigente, 0. Preparación: crear la rama (MANDATORY - FIRST STEP), 10. Ejecutar los tests y verificar la base de datos (MANDATORY) (+8 more)
+### Community 320 - "Requirement: Errores de validación por campo"
+Cohesion: 0.22
+Nodes (8): ADDED Requirements, MODIFIED Requirements, Requirement: Errores de validación por campo, Scenario: Campo no admitido por el valor de otro, Scenario: Error de validación documentado, Scenario: Fecha fuera de su intervalo, Scenario: Intervalos de tiempo, Scenario: Número fuera de su intervalo
 
 ### Community 321 - "students.int.test.ts"
 Cohesion: 0.15
 Nodes (16): adminOf(), App, classOf(), cookieOf(), CourseBody, courseWith(), createCourse(), createStudent() (+8 more)
 
-### Community 322 - "scheduleDraftService.test.ts"
-Cohesion: 0.22
-Nodes (6): scheduleDraftService, answer(), Draft, draft, jsonResponse(), official
+### Community 322 - "euros.ts"
+Cohesion: 0.43
+Nodes (6): editableEuros(), formatEuros(), MAX_PRICE_CENTS, parseEuros(), 6. Frontend, 7. Frontend: servicio, utilidades y validación
 
 ### Community 323 - "StudentForm.test.tsx"
-Cohesion: 0.14
-Nodes (10): course(), courses, EMPTY, fillValid(), firstName(), lastName(), no(), renderEditing() (+2 more)
+Cohesion: 0.13
+Nodes (14): course(), courses, EMPTY, fillValid(), firstName(), lastName(), no(), renderEditing() (+6 more)
 
 ### Community 324 - "US19_c Reglas de reparto: franjas prohibidas"
 Cohesion: 0.29
@@ -1858,17 +1866,17 @@ Nodes (7): Cuadrícula SlotGrid de franjas, US19_c Reglas de reparto: franjas pr
 Cohesion: 0.29
 Nodes (7): US-BASE Calendario base (crear y ver), US-BASE_b Editar un calendario base, US-BASE_c Borrar un calendario base, US-SUBJECT Gestionar asignaturas (crear y ver), US-SUBJECT_b Editar e inactivar asignatura, US-SUBJECT_c Borrar una asignatura, US-SUBJECT_d Asignaturas inactivas no cuentan en la carga
 
-### Community 327 - "calendarsRouter.ts"
-Cohesion: 0.14
-Nodes (13): DeleteCalendar, DeleteCalendarInput, DeletedCalendar, GetCalendar, GetCalendarInput, calendar, ListCalendars, listCalendarsWith() (+5 more)
+### Community 327 - "frontend/eslint.config.js"
+Cohesion: 0.33
+Nodes (5): baseConfig, eslint-plugin-cypress@^7.0.2, eslint-plugin-react-hooks@^7.1.1, eslint-plugin-cypress, eslint-plugin-react-hooks
 
 ### Community 328 - "with"
 Cohesion: 0.29
 Nodes (7): with, cache, cache-dependency-path, key, node-version-file, path, python-version
 
 ### Community 329 - "GenerationLauncher"
-Cohesion: 0.18
-Nodes (7): @aws-sdk/client-lambda@^3.1161.0, GenerationLauncher, LambdaGenerationLauncher, LambdaInvoker, build(), InMemoryGenerationLauncher, @aws-sdk/client-lambda
+Cohesion: 0.20
+Nodes (5): GenerationLauncher, LambdaGenerationLauncher, LambdaInvoker, build(), InMemoryGenerationLauncher
 
 ### Community 330 - "POST /api/subjects (alta transaccional)"
 Cohesion: 0.29
@@ -1906,13 +1914,13 @@ Nodes (6): product-strategy-analyst agent, decompose-prd skill, enrich-us skill,
 Cohesion: 0.33
 Nodes (5): Raíz de composición composeApp, errorHandler: único traductor de errores de dominio a HTTP, Eventos de log sin datos personales, Puertos y adaptadores (application / infrastructure), Aislamiento por colegio (schoolId obligatorio)
 
-### Community 339 - "CourseNotFound"
-Cohesion: 0.18
-Nodes (8): GetCourseWorkload, GetCourseWorkloadInput, snapshot, UpdateCourseWorkload, UpdateCourseWorkloadInput, CourseNotFound, CourseWorkload, WorkloadRouterDependencies
+### Community 339 - "Requirement: Borrar un alumno con DELETE /api/students/{id}"
+Cohesion: 0.25
+Nodes (8): Requirement: Borrar un alumno con DELETE /api/students/{id}, Scenario: Atomicidad, Scenario: Borrado, Scenario: Borrado con asistencias, Scenario: Borrado del curso a la vez, Scenario: Dos borrados a la vez, Scenario: Edición a la vez, Scenario: Identificador no válido o ya borrado
 
-### Community 340 - "AppShell.tsx"
-Cohesion: 0.18
-Nodes (10): AppShell(), AppShellProps, GraduationCapIcon(), MenuIcon(), ADMIN_LINKS, NavItem, UserMenu(), UserMenuProps (+2 more)
+### Community 340 - "Requirement: Navegación de la barra lateral"
+Cohesion: 0.22
+Nodes (8): MODIFIED Requirements, Requirement: Navegación de la barra lateral, Scenario: Administrador, Scenario: Comedor activo en una subruta, Scenario: Enlace activo en una subruta, Scenario: Inicio, Scenario: Miembro, Scenario: Volver al inicio desde la marca
 
 ### Community 341 - "US-PROF-ASSIGN Asignar asignaturas a profesor"
 Cohesion: 0.33
@@ -1922,21 +1930,21 @@ Nodes (6): Restricción crítica SINGLE_LOCATION, US19 Carga horaria por curso, 
 Cohesion: 0.33
 Nodes (6): US14 Crear un alumno, US14_b Alumnos en los cursos, US15 Listado de alumnos con filtros, US16 Filtrar alumnos por nombre, US17 Editar alumno, US18 Borrar alumno
 
-### Community 343 - "ConfirmScheduleModal.test.tsx"
-Cohesion: 0.18
-Nodes (12): ConfirmError, ConfirmScheduleModal(), ConfirmScheduleModalProps, confirmed, renderModal(), sessionData, OfficialScheduleSummaryProps, ScheduleDraftCourse (+4 more)
+### Community 343 - "testSupport/calendarFixtures.ts"
+Cohesion: 0.29
+Nodes (6): calendarFieldCases(), CalendarFieldName, expand(), FieldFixture, FixtureValue, InvalidCase
 
 ### Community 344 - "Formato de respuesta común de la API"
 Cohesion: 0.33
 Nodes (6): Formato de respuesta común de la API, Códigos de error ErrorCode / ERROR_CODES, Respuestas de la API sin caché (Cache-Control: no-store), Timeout de petición (503 REQUEST_TIMEOUT), Errores de validación por campo (VALIDATION_ERROR), Indisponibilidad de Google (fallo cerrado, CAPTCHA_UNAVAILABLE)
 
-### Community 345 - "OnboardingPage.tsx"
-Cohesion: 0.22
-Nodes (10): FeatureCard(), FeatureCardProps, renderCard(), ArrowRightIcon(), CalendarClockIcon(), UserCogIcon(), OnboardingPage(), LongDate (+2 more)
+### Community 345 - "appError.test.ts"
+Cohesion: 0.29
+Nodes (5): yaml@^2.9.1, ERROR_CODES, ApiSpec, apiSpecUrl, yaml
 
-### Community 346 - "SubjectNotFound"
-Cohesion: 0.17
-Nodes (8): DeleteSubjectDependencies, DeleteSubjectInput, identity, GetSubject, GetSubjectInput, build(), subject, SubjectNotFound
+### Community 346 - "testSupport/professorFixtures.ts"
+Cohesion: 0.29
+Nodes (6): expand(), FieldFixture, FixtureValue, InvalidCase, professorFieldCases(), ProfessorFieldName
 
 ### Community 347 - "Arquitectura Completa CalendarSchool"
 Cohesion: 0.40
@@ -1951,8 +1959,8 @@ Cohesion: 0.80
 Nodes (5): Tabla access_links (invitaciones y restablecimientos), AttemptLimiter (rate_limit_attempts, advisory lock), US02_b3 Invitar a usuarios (lado administrador), US02_b4 Aceptar una invitación, US02_c Restablecer contraseña con enlace del administrador
 
 ### Community 351 - "prismaProfessorRepository.int.test.ts"
-Cohesion: 0.20
-Nodes (9): ClassAlreadyHasTutor, createClass(), newProfessor(), nextId(), repository, tutorWithClass(), unreachable(), PrismaProfessorRepository (+1 more)
+Cohesion: 0.39
+Nodes (6): createClass(), newProfessor(), nextId(), repository, tutorWithClass(), unreachable()
 
 ### Community 352 - "Errores de validación por campo {field, code}"
 Cohesion: 0.40
@@ -2106,9 +2114,9 @@ Nodes (3): GET /api/municipalities (público, cacheable), Tabla municipalities (
 Cohesion: 0.60
 Nodes (5): "subject_courses", subject_courses_course_id_idx, "subjects", subjects_school_id_normalized_code_key, subjects_school_id_normalized_name_key
 
-### Community 398 - "readiness.test.ts"
-Cohesion: 0.18
-Nodes (13): ReadinessIssue, cells(), classId(), collator, FixtureCase, FixtureIssue, FixtureSubject, issueOf() (+5 more)
+### Community 398 - "scheduleTables.int.test.ts"
+Cohesion: 0.48
+Nodes (6): entry(), generation(), IndexRow, nextId(), official(), schedule()
 
 ### Community 444 - "allowScripts"
 Cohesion: 0.33
@@ -2119,8 +2127,8 @@ Cohesion: 0.40
 Nodes (4): dotenv@^18.0.5, prisma@^7.10.0, dotenv, prisma
 
 ### Community 446 - "updateProfessorAvailability.ts"
-Cohesion: 0.18
-Nodes (11): ProfessorAvailabilityView, toAvailabilityView(), UnavailableIntervalView, professor, GetProfessorAvailabilityInput, build(), response, stored (+3 more)
+Cohesion: 0.07
+Nodes (28): ProfessorAvailabilityView, toAvailabilityView(), UnavailableIntervalView, MAX_INTERVALS, MAX_INTERVALS_PER_DAY, parseDay(), parseTime(), parseUpdateProfessorAvailabilityRequest() (+20 more)
 
 ### Community 447 - "constraints.cy.ts"
 Cohesion: 0.17
@@ -2130,154 +2138,182 @@ Nodes (10): addLongSubject(), callApi(), navigationLink(), openConstraints(), ru
 Cohesion: 0.13
 Nodes (10): CHRISTMAS_DAY, CHRISTMAS_FROM, dayButton(), dayName(), fullDate, proposal, runId, SEPTEMBER_DAY (+2 more)
 
-### Community 449 - "ScheduleScoreStats.tsx"
-Cohesion: 0.20
-Nodes (11): Tone, CircleAlertIcon(), SlidersHorizontalIcon(), UsersRoundIcon(), ScheduleScoreStats(), ScheduleScoreStatsProps, Stat, ScheduleScoreSummaryProps (+3 more)
+### Community 449 - "scripts"
+Cohesion: 0.29
+Nodes (7): scripts, build, cdk, lint, synth, test, typecheck
 
-### Community 450 - "scheduleDraftParams.ts"
-Cohesion: 0.19
-Nodes (14): select(), SectionProps, ScheduleDetail, dayOf(), defaultsOf(), DRAFT_VIEWS, DraftSelection, DraftViewName (+6 more)
+### Community 450 - "ScheduleDraftPage.tsx"
+Cohesion: 0.12
+Nodes (27): DiscardScheduleDraftModal(), ScheduleScoreSummary(), ClassSection(), DraftState, exportStart(), ListedSessions(), ProfessorSection(), ScheduleDraftPage() (+19 more)
 
-### Community 451 - "orToolsSolver.test.ts"
-Cohesion: 0.19
-Nodes (12): answering(), collator, compareNames(), impossible, inputOf(), logContext, loggerOf(), solverOf() (+4 more)
+### Community 451 - "testSupport/subjectFixtures.ts"
+Cohesion: 0.29
+Nodes (6): expand(), FieldFixture, FixtureValue, InvalidCase, subjectFieldCases(), SubjectFieldName
 
 ### Community 452 - "passwordReset.int.test.ts"
-Cohesion: 0.20
-Nodes (8): addUser(), App, cookieOf(), generate(), generateToken(), logIn(), registerAdmin(), setup()
+Cohesion: 0.13
+Nodes (11): GeneratedSecretToken, CryptoSecretTokenGenerator, generator, addUser(), App, cookieOf(), generate(), generateToken() (+3 more)
 
-### Community 453 - "CalendarForm.test.tsx"
-Cohesion: 0.15
-Nodes (8): CalendarCoursesState, CalendarFormProps, CalendarSubmitResult, courses, renderForm(), setTime(), timeField(), CreateCalendarInput
+### Community 453 - "purgeRateLimitAttempts.int.test.ts"
+Cohesion: 0.47
+Nodes (4): ATTEMPT_RETENTION_HOURS, insertAttempt(), PURGE_SQL, uuid()
 
-### Community 454 - "ADDED Requirements"
-Cohesion: 0.15
-Nodes (12): ADDED Requirements, Requirement: Accesibilidad, responsive e i18n del comedor, Requirement: Calendario del comedor de extremo a extremo, Requirement: Eventos del calendario del comedor, Requirement: Fecha de hoy en hora de Madrid, Requirement: Página del comedor, Scenario: Administrador sin calendario, Scenario: Cuadrícula a 360 px (+4 more)
+### Community 454 - "Decisions"
+Cohesion: 0.25
+Nodes (7): 4. Contrato, 7. Documentación de producto, Context, Decisions, Goals / Non-Goals, Migration Plan, Open Questions
 
-### Community 455 - "diningCalendars.int.test.ts"
-Cohesion: 0.21
-Nodes (8): adminOf(), api(), CalendarBody, cookieOf(), CREATE, Harness, NOW, setup()
-
-### Community 456 - "invitationAcceptance.int.test.ts"
-Cohesion: 0.27
-Nodes (11): accept(), App, code(), cookieOf(), expectInvalid(), generateInvitation(), INVITEE, lookup() (+3 more)
-
-### Community 457 - "StudentForm"
-Cohesion: 0.30
-Nodes (10): errorId(), fieldId(), StudentForm(), errorText(), focusFirstInvalid(), handleSubmit(), messageOf(), setValue() (+2 more)
-
-### Community 458 - "deleteProfessor.test.ts"
-Cohesion: 0.20
-Nodes (6): DeleteProfessorDependencies, DeleteProfessorInput, identity, withClass, withoutClass, DeletedProfessor
-
-### Community 459 - "login.int.test.ts"
-Cohesion: 0.20
-Nodes (5): App, loginBody, register(), registerBody, suspendedApp()
-
-### Community 460 - "PasswordResetPage.tsx"
-Cohesion: 0.31
-Nodes (7): Notice, PasswordResetPage(), applyOutcome(), content(), handleSubmit(), tooManyAttemptsText(), View
-
-### Community 461 - "Decisions"
-Cohesion: 0.22
-Nodes (8): 3. Reloj de negocio: puerto `Clock` con Europe/Madrid, 4. Contrato, 7. Documentación de producto, Decisions, Goals / Non-Goals, Migration Plan, Open Questions, Risks / Trade-offs
-
-### Community 462 - "Requirement: Navegación de la barra lateral"
-Cohesion: 0.22
-Nodes (8): MODIFIED Requirements, Requirement: Navegación de la barra lateral, Scenario: Administrador, Scenario: Comedor activo en una subruta, Scenario: Enlace activo en una subruta, Scenario: Inicio, Scenario: Miembro, Scenario: Volver al inicio desde la marca
-
-### Community 463 - "cryptoSecretTokenGenerator.ts"
-Cohesion: 0.36
-Nodes (3): GeneratedSecretToken, CryptoSecretTokenGenerator, generator
-
-### Community 464 - "PrismaCourseRepository"
-Cohesion: 0.33
-Nodes (3): unreachable(), PrismaCourseRepository, toCourse()
-
-### Community 465 - "Impact"
+### Community 455 - "Requirement: Guardar la lista del día"
 Cohesion: 0.29
-Nodes (6): Capabilities, Impact, Modified Capabilities, New Capabilities, What Changes, Why
+Nodes (7): Requirement: Guardar la lista del día, Scenario: Alumno de otra clase, Scenario: Dos usuarios a la vez, Scenario: Día que no admite lista, Scenario: Guardar diez de doce, Scenario: Lista sin asistentes, Scenario: Volver a guardar
+
+### Community 456 - "URL como fuente de verdad de filtros y página"
+Cohesion: 0.33
+Nodes (4): Filtros del listado en la URL, EditStudentPage, hasStudentChanges y toStudentBody, StudentForm (requireChanges, courseMissingNotice)
+
+### Community 457 - "2026-12-15-us-comedor-calendario/proposal.md"
+Cohesion: 0.33
+Nodes (5): Capabilities, Modified Capabilities, New Capabilities, What Changes, Why
+
+### Community 458 - "Requirement: Secciones del colegio"
+Cohesion: 0.33
+Nodes (5): MODIFIED Requirements, Requirement: Secciones del colegio, Scenario: Ir a una sección, Scenario: Las mismas secciones que la barra lateral, Scenario: Ocho secciones enlazadas
+
+### Community 459 - ""dining_attendance_lists""
+Cohesion: 0.70
+Nodes (4): "dining_attendance_lists", dining_attendance_lists_calendar_id_date_idx, dining_attendance_lists_school_id_class_id_date_key, "dining_attendances"
+
+### Community 460 - "PasswordResetPage.test.tsx"
+Cohesion: 0.14
+Nodes (16): Notice, PasswordResetPage(), applyOutcome(), content(), handleSubmit(), tooManyAttemptsText(), confirmed, confirmInput() (+8 more)
+
+### Community 461 - "Step 13 Report - E2E Testing with Cypress (us-comedor-asistencia)"
+Cohesion: 0.40
+Nodes (4): Base de datos, Ejecución, Spec nueva, Step 13 Report - E2E Testing with Cypress (us-comedor-asistencia)
+
+### Community 463 - "Requirement: Precio por persona y día"
+Cohesion: 0.40
+Nodes (5): Requirement: Precio por persona y día, Scenario: Calendario que aún no ha empezado, Scenario: Cambio desde mañana, Scenario: Dos cambios el mismo día, Scenario: Periodo terminado
+
+### Community 464 - "Requirement: Precio por persona y día"
+Cohesion: 0.40
+Nodes (5): Requirement: Precio por persona y día, Scenario: Calendario que aún no ha empezado, Scenario: Cambio desde mañana, Scenario: Dos cambios el mismo día, Scenario: Periodo terminado
+
+### Community 465 - "Paso 14: despliegue y comprobación en producción (us-comedor-calendario)"
+Cohesion: 0.40
+Nodes (4): Comprobaciones con curl contra `https://app.calendarschools.es` (14.2), Integración y despliegue (14.1), Paso 14: despliegue y comprobación en producción (us-comedor-calendario), Prueba en navegador real (14.2)
 
 ### Community 466 - ""dining_calendars""
 Cohesion: 0.60
 Nodes (5): "dining_calendars", dining_calendars_active_school_key, dining_calendars_school_id_normalized_name_key, "dining_closed_days", "dining_prices"
 
-### Community 467 - "Requirement: Secciones del colegio"
-Cohesion: 0.33
-Nodes (5): MODIFIED Requirements, Requirement: Secciones del colegio, Scenario: Ir a una sección, Scenario: Las mismas secciones que la barra lateral, Scenario: Ocho secciones enlazadas
+### Community 467 - "Requirement: Crear el calendario desde la interfaz"
+Cohesion: 0.50
+Nodes (4): Requirement: Crear el calendario desde la interfaz, Scenario: Precio con coma, Scenario: Propuesta en diciembre, Scenario: Propuesta en marzo
 
-### Community 468 - "PreviousSchedulePage.test.tsx"
-Cohesion: 0.60
-Nodes (3): PreviousSchedulePage(), mounts, renderAt()
+### Community 468 - "Requirement: Crear un calendario del comedor"
+Cohesion: 0.50
+Nodes (4): Requirement: Crear un calendario del comedor, Scenario: Crear con el curso ya empezado, Scenario: Nombre de un archivado, Scenario: Ya hay uno vigente
 
-### Community 469 - "Requirement: Precio por persona y día"
-Cohesion: 0.40
-Nodes (5): Requirement: Precio por persona y día, Scenario: Calendario que aún no ha empezado, Scenario: Cambio desde mañana, Scenario: Dos cambios el mismo día, Scenario: Periodo terminado
+### Community 469 - "Requirement: Días sin comedor"
+Cohesion: 0.50
+Nodes (4): Requirement: Días sin comedor, Scenario: Desmarcar un día, Scenario: Fecha fuera del periodo, Scenario: Navidad y días sueltos
 
 ### Community 470 - "Paso 12: E2E con Cypress (us-comedor-calendario)"
 Cohesion: 0.40
 Nodes (4): Base de datos de test, `diningCalendar.cy.ts` (5 tests, todos en verde), Paso 12: E2E con Cypress (us-comedor-calendario), Suite completa
 
-### Community 472 - "Requirement: Crear el calendario desde la interfaz"
-Cohesion: 0.50
-Nodes (4): Requirement: Crear el calendario desde la interfaz, Scenario: Precio con coma, Scenario: Propuesta en diciembre, Scenario: Propuesta en marzo
-
-### Community 473 - "Requirement: Crear un calendario del comedor"
-Cohesion: 0.50
-Nodes (4): Requirement: Crear un calendario del comedor, Scenario: Crear con el curso ya empezado, Scenario: Nombre de un archivado, Scenario: Ya hay uno vigente
-
-### Community 474 - "Requirement: Días sin comedor"
-Cohesion: 0.50
-Nodes (4): Requirement: Días sin comedor, Scenario: Desmarcar un día, Scenario: Fecha fuera del periodo, Scenario: Navidad y días sueltos
-
-### Community 475 - "Requirement: Modelo del calendario del comedor"
+### Community 472 - "Requirement: Modelo del calendario del comedor"
 Cohesion: 0.50
 Nodes (4): Requirement: Modelo del calendario del comedor, Scenario: Precio de un día, Scenario: Un fin de semana no se guarda, Scenario: Un vigente por colegio en la base de datos
 
-### Community 476 - "Requirement: Validación del nombre, el periodo y el precio"
+### Community 473 - "Requirement: Validación del nombre, el periodo y el precio"
 Cohesion: 0.50
 Nodes (4): Requirement: Validación del nombre, el periodo y el precio, Scenario: Más de 12 meses, Scenario: Periodo al revés, Scenario: Precio fuera de rango
 
-### Community 477 - "Requirement: Acceso solo para el administrador y aislamiento por colegio"
+### Community 476 - "Requirement: Quién puede pasar lista y qué días"
+Cohesion: 0.50
+Nodes (4): Requirement: Quién puede pasar lista y qué días, Scenario: Corregir un día pasado, Scenario: Miembro después de medianoche, Scenario: Miembro y día pasado
+
+### Community 477 - "Requirement: Crear el calendario desde la interfaz"
+Cohesion: 0.50
+Nodes (4): Requirement: Crear el calendario desde la interfaz, Scenario: Precio con coma, Scenario: Propuesta en diciembre, Scenario: Propuesta en marzo
+
+### Community 478 - "Requirement: Crear un calendario del comedor"
+Cohesion: 0.50
+Nodes (4): Requirement: Crear un calendario del comedor, Scenario: Crear con el curso ya empezado, Scenario: Nombre de un archivado, Scenario: Ya hay uno vigente
+
+### Community 479 - "Requirement: Días sin comedor"
+Cohesion: 0.50
+Nodes (4): Requirement: Días sin comedor, Scenario: Desmarcar un día, Scenario: Fecha fuera del periodo, Scenario: Navidad y días sueltos
+
+### Community 480 - "Requirement: Modelo del calendario del comedor"
+Cohesion: 0.50
+Nodes (4): Requirement: Modelo del calendario del comedor, Scenario: Precio de un día, Scenario: Un fin de semana no se guarda, Scenario: Un vigente por colegio en la base de datos
+
+### Community 482 - "Requirement: Validación del nombre, el periodo y el precio"
+Cohesion: 0.50
+Nodes (4): Requirement: Validación del nombre, el periodo y el precio, Scenario: Más de 12 meses, Scenario: Periodo al revés, Scenario: Precio fuera de rango
+
+### Community 484 - "Requirement: Acceso solo para el administrador y aislamiento por colegio"
 Cohesion: 0.67
 Nodes (3): Requirement: Acceso solo para el administrador y aislamiento por colegio, Scenario: Miembro, Scenario: Otro colegio
 
-### Community 478 - "Requirement: Archivar el calendario vigente"
+### Community 485 - "Requirement: Archivar el calendario vigente"
 Cohesion: 0.67
 Nodes (3): Requirement: Archivar el calendario vigente, Scenario: Archivar y crear el siguiente, Scenario: Modificar un archivado
 
-### Community 479 - "Requirement: Modificar el nombre y el periodo"
+### Community 486 - "Requirement: Modificar el nombre y el periodo"
 Cohesion: 0.67
 Nodes (3): Requirement: Modificar el nombre y el periodo, Scenario: Adelantar el inicio, Scenario: Ampliar el fin
 
-### Community 480 - "Requirement: Página de un calendario del comedor"
+### Community 487 - "Requirement: Página de un calendario del comedor"
 Cohesion: 0.67
 Nodes (3): Requirement: Página de un calendario del comedor, Scenario: Calendario archivado, Scenario: Marcar Navidad con un rango
+
+### Community 494 - "Requirement: Acceso solo para el administrador y aislamiento por colegio"
+Cohesion: 0.67
+Nodes (3): Requirement: Acceso solo para el administrador y aislamiento por colegio, Scenario: Miembro, Scenario: Otro colegio
+
+### Community 495 - "Requirement: Archivar el calendario vigente"
+Cohesion: 0.67
+Nodes (3): Requirement: Archivar el calendario vigente, Scenario: Archivar y crear el siguiente, Scenario: Modificar un archivado
+
+### Community 496 - "Requirement: Modificar el nombre y el periodo"
+Cohesion: 0.67
+Nodes (3): Requirement: Modificar el nombre y el periodo, Scenario: Adelantar el inicio, Scenario: Ampliar el fin
+
+### Community 497 - "Requirement: Página de un calendario del comedor"
+Cohesion: 0.67
+Nodes (3): Requirement: Página de un calendario del comedor, Scenario: Calendario archivado, Scenario: Marcar Navidad con un rango
+
+### Community 498 - "Requirement: Página del comedor"
+Cohesion: 0.67
+Nodes (3): Requirement: Página del comedor, Scenario: Administrador sin calendario, Scenario: Miembro
 
 ## Ambiguous Edges - Review These
 - `OpenSpec change workflow (propose, apply, verify, sync, archive)` → `specboot-instructions (pointer to README)`  [AMBIGUOUS]
   ai-specs/specboot-instructions.md · relation: conceptually_related_to
 
 ## Knowledge Gaps
-- **819 isolated node(s):** `RFC-5321`, `./tsconfig.json`, `Grados de libertad (alta, media, baja)`, `Divulgación progresiva (referencias a un nivel)`, `Skill update-docs` (+814 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 3966 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **70 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **819 isolated node(s):** `./tsconfig.json`, `RFC-5321`, `Grados de libertad (alta, media, baja)`, `Divulgación progresiva (referencias a un nivel)`, `Skill update-docs` (+814 more)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 4202 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **71 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `CourseForm()` connect `Course Form` to `useSession`, `frontend_src_i18n_es`?**
-  _High betweenness centrality (0.015) - this node is a cross-community bridge._
-- **What connects `RFC-5321`, `./tsconfig.json`, `Grados de libertad (alta, media, baja)` to the rest of the system?**
+- **Why does `ADDED Requirements` connect `ADDED Requirements` to `foodType`, `StudentForm.test.tsx`, `Requirement: Quién puede pasar lista y qué días`, `Requirement: Guardar la lista del día`?**
+  _High betweenness centrality (0.018) - this node is a cross-community bridge._
+- **What connects `./tsconfig.json`, `RFC-5321`, `Grados de libertad (alta, media, baja)` to the rest of the system?**
   _819 weakly-connected nodes found - possible documentation gaps or missing edges._
-- **Should `useSession` be split into smaller, more focused modules?**
-  _Cohesion score 0.04276158623984711 - nodes in this community are weakly interconnected._
-- **Why does `createApp()` connect `Express App & Dependencies` to `DatabasePing`, `ADDED Requirements`, `refreshSession.ts`, `Decisions`, `App Wiring & Course Workload`, `ValidationError`, `config.ts`, `errorHandler.ts`, `composeApp.ts`?**
-  _High betweenness centrality (0.015) - this node is a cross-community bridge._
-- **Should `CreateProfessorPage.test.tsx` be split into smaller, more focused modules?**
-  _Cohesion score 0.08275862068965517 - nodes in this community are weakly interconnected._
-- **Why does `react` connect `react` to `useSession`, `CreateProfessorPage.test.tsx`, `frontend_src_i18n_es`, `ref_vitest`, `RegisterPage.tsx`, `ProfessorAvailabilityPage.test.tsx`, `ProfessorsSummaryPage.test.tsx`, `SessionProvider`, `Captcha Client`, `react-router`, `invitationAcceptanceService.ts`, `Course Form`, `subjectValidation.ts`, `Calendar Form Periods`, `Subject Warnings & Workload Page`, `ProfessorsPage.tsx`, `ScheduleScoreStats.tsx`, `UsersPage.actions.test.tsx`, `ScheduleGenerationPanel.test.tsx`, `ProfessorAvailabilityPage.tsx`, `SubjectsPage.tsx`, `@testing-library/react`, `ProfessorsSummaryPage.tsx`, `ScheduleGenerationPanel.tsx`, `PasswordResetPage.tsx`, `AppShell.tsx`, `PreviousSchedulePage.test.tsx`, `ConfirmScheduleModal.test.tsx`, `ScheduleDraftPage.tsx`, `OnboardingPage.tsx`, `professorSummaryFilters.ts`, `diningCalendarValidation.ts`, `CourseAssignmentsPage.tsx`, `navigation.ts`, `@testing-library/user-event`, `StudentsPage.tsx`, `StudentsPage.test.tsx`, `ScheduleExportModal.test.tsx`, `ScheduleGrid.test.tsx`, `SlotGrid.test.tsx`, `react-i18next`, `dependencies`, `studentValidation.ts`, `CreateSubjectPage.test.tsx`, `ConstraintsPage.tsx`, `ConstraintsPage.test.tsx`?**
-  _High betweenness centrality (0.013) - this node is a cross-community bridge._
+- **Should `react` be split into smaller, more focused modules?**
+  _Cohesion score 0.024579682690030785 - nodes in this community are weakly interconnected._
+- **Why does `react-router` connect `react` to `ref_vitest`, `ProfessorAvailabilityPage.test.tsx`, `App.test.tsx`, `SubjectForm.tsx`, `CourseForm`, `Captcha Client`, `ReadinessIssueItem.test.tsx`, `Course Form`, `AcceptInvitationPage.test.tsx`, `schema.ts`, `ScheduleGenerationPanel.test.tsx`, `SubjectsPage.test.tsx`, `UsersPage.actions.test.tsx`, `StudentForm.test.tsx`, `ScheduleDraftPage.tsx`, `@testing-library/react`, `ProfessorsSummaryPage.test.tsx`, `ScheduleGenerationPanel.tsx`, `PasswordResetPage.test.tsx`, `DiningPage.tsx`, `ScheduleDraftPage.tsx`, `SubjectSlotsPage.tsx`, `CourseAssignmentsPage.tsx`, `WorkloadBalance.test.tsx`, `DiningAttendancePage.tsx`, `CourseWorkloadPage.tsx`, `StudentsPage.tsx`, `DiningCalendarPage.tsx`, `AcceptInvitationPage.tsx`, `studentValidation.ts`, `SubjectForm.test.tsx`, `ProfessorsPage.tsx`, `ConstraintsPage.test.tsx`?**
+  _High betweenness centrality (0.014) - this node is a cross-community bridge._
+- **Should `DeleteCourseModal.test.tsx` be split into smaller, more focused modules?**
+  _Cohesion score 0.13450292397660818 - nodes in this community are weakly interconnected._
+- **Why does `react` connect `react` to `DeleteCourseModal.test.tsx`, `ref_vitest`, `ProfessorAvailabilityPage.test.tsx`, `SubjectForm.tsx`, `Captcha Client`, `isoDates.ts`, `Course Form`, `AcceptInvitationPage.test.tsx`, `schema.ts`, `ScheduleGenerationPanel.test.tsx`, `SubjectsPage.test.tsx`, `UsersPage.actions.test.tsx`, `ScheduleDraftPage.tsx`, `@testing-library/react`, `ProfessorsSummaryPage.test.tsx`, `ScheduleGenerationPanel.tsx`, `PasswordResetPage.test.tsx`, `DiningPage.tsx`, `ScheduleDraftPage.tsx`, `SubjectSlotsPage.tsx`, `CourseAssignmentsPage.tsx`, `DiningAttendancePage.tsx`, `StudentsPage.tsx`, `CourseWorkloadPage.tsx`, `ScheduleExportModal.test.tsx`, `ScheduleGrid.test.tsx`, `DiningCalendarPage.tsx`, `SlotGrid.test.tsx`, `AcceptInvitationPage.tsx`, `studentValidation.ts`, `ProfessorsPage.tsx`, `ConstraintsPage.test.tsx`?**
+  _High betweenness centrality (0.011) - this node is a cross-community bridge._
 
 ### Low-confidence Hints
 _AMBIGUOUS edges — the extractor was unsure. Verify before acting on these._
