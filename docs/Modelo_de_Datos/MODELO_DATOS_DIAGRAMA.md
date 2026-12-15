@@ -28,6 +28,9 @@ erDiagram
     schools ||--o{ dining_calendars : "school_id"
     dining_calendars ||--o{ dining_closed_days : "calendar_id (CASCADE)"
     dining_calendars ||--o{ dining_prices : "calendar_id (CASCADE)"
+    dining_calendars ||--o{ dining_attendance_lists : "calendar_id"
+    schools ||--o{ dining_attendance_lists : "school_id"
+    dining_attendance_lists ||--o{ dining_attendances : "list_id (CASCADE)"
     professors |o--o| classes : "tutor_id (SET NULL, UNIQUE)"
     professors ||--o{ professor_unavailabilities : "professor_id (CASCADE)"
     professors ||--o{ professor_assignments : "professor_id (CASCADE)"
@@ -126,6 +129,19 @@ erDiagram
         uuid calendar_id PK, FK
         date effective_from PK
         int price_cents "0 a 9999"
+    }
+    dining_attendance_lists {
+        uuid id PK
+        uuid school_id FK
+        uuid calendar_id FK
+        uuid class_id "sin FK: conserva la clase del dia"
+        date date "UNIQUE con school_id y class_id"
+    }
+    dining_attendances {
+        uuid list_id PK, FK
+        uuid student_id PK "sin FK: se conserva si se borra el alumno"
+        boolean attended
+        boolean added "alumno sin comedor anadido"
     }
     professor_unavailabilities {
         uuid id PK

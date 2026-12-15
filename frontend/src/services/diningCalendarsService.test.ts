@@ -13,6 +13,7 @@ const calendar: DiningCalendar = {
   endDate: '2027-06-22',
   archivedAt: null,
   closedDays: ['2026-10-12'],
+  daysWithoutList: [],
   prices: [{ effectiveFrom: '2026-09-08', priceCents: 650 }],
 };
 
@@ -71,7 +72,7 @@ const WRITES = [
 
 describe('diningCalendarsService.list', () => {
   it('asks for GET /api/dining/calendars and returns the summaries', async () => {
-    const { closedDays: _c, prices: _p, ...summary } = calendar;
+    const { closedDays: _c, prices: _p, daysWithoutList: _d, ...summary } = calendar;
     const client = clientReturning(
       jsonResponse(200, { success: true, data: { calendars: [summary] } }),
     );
@@ -235,6 +236,7 @@ describe.each(WRITES)('diningCalendarsService.$name', ({ call, method, path, bod
     ],
     [404, errorBody('NOT_FOUND'), { status: 'notFound' }],
     [409, errorBody('DINING_CALENDAR_ARCHIVED'), { status: 'archived' }],
+    [409, errorBody('DINING_CALENDAR_DAYS_WITHOUT_LIST'), { status: 'daysWithoutList' }],
     [409, errorBody('DINING_CALENDAR_ALREADY_EXISTS'), { status: 'alreadyExists' }],
     [403, errorBody('FORBIDDEN'), { status: 'forbidden' }],
     [401, errorBody('INVALID_SESSION'), { status: 'unauthenticated' }],
@@ -245,6 +247,43 @@ describe.each(WRITES)('diningCalendarsService.$name', ({ call, method, path, bod
 
   it('never throws', async () => {
     await expect(call(clientReturning(new Error('network')))).resolves.toEqual({
+      status: 'unavailable',
+    });
+  });
+});
+
+describe('diningCalendarsService.archive', () => {
+  it('sends no body without a confirmation and the confirmation when asked', async () => {
+    const plain = clientReturning(ok());
+    await diningCalendarsService.archive(plain, ID);
+    expect(sentBody(plain.mock.calls[0]?.[1])).toBeUndefined();
+
+    const confirmed = clientReturning(ok());
+    await diningCalendarsService.archive(confirmed, ID, true);
+    expect(sentBody(confirmed.mock.calls[0]?.[1])).toEqual({ confirmDaysWithoutList: true });
+    expect(confirmed.mock.calls[0]?.[1]?.method).toBe('POST');
+  });
+});
+
+describe('diningCalendarsService calendar shape', () => {
+  it('does not accept a calendar without the days without a list', async () => {
+    const { daysWithoutList: _d, ...old } = calendar;
+    const client = clientReturning(jsonResponse(200, { success: true, data: { calendar: old } }));
+
+    await expect(diningCalendarsService.get(client, ID)).resolves.toEqual({
+      status: 'unavailable',
+    });
+  });
+
+  it('does not accept a day without a list that is not a date', async () => {
+    const client = clientReturning(
+      jsonResponse(200, {
+        success: true,
+        data: { calendar: { ...calendar, daysWithoutList: ['mañana'] } },
+      }),
+    );
+
+    await expect(diningCalendarsService.get(client, ID)).resolves.toEqual({
       status: 'unavailable',
     });
   });

@@ -36,13 +36,17 @@ export interface DiningCalendarRepository {
   /** Calendarios del colegio sin días ni precios, sin ordenar (el orden lo decide la aplicación). */
   listBySchool(schoolId: string): Promise<DiningCalendarSummary[]>;
 
+  /** El calendario vigente del colegio con sus días y precios, o `null` si no tiene ninguno. */
+  findActive(schoolId: string): Promise<DiningCalendar | null>;
+
   /** El calendario con sus días y precios, o `null` si no es del colegio o no existe. */
   findById(schoolId: string, calendarId: string): Promise<DiningCalendar | null>;
 
   /**
    * Aplica los cambios de nombre y periodo. En la misma transacción borra los días sin comedor que quedan
    * fuera del nuevo periodo y, si el inicio se adelanta, mueve el primer tramo de precio al nuevo inicio.
-   * Lanza `DiningCalendarAlreadyExists` si el nuevo nombre ya existe.
+   * Lanza `DiningCalendarAlreadyExists` si el nuevo nombre ya existe y `DiningPeriodExcludesLists` si el
+   * periodo nuevo deja fuera una lista de asistencia guardada (se comprueba bajo el bloqueo).
    */
   update(
     schoolId: string,
@@ -50,7 +54,11 @@ export interface DiningCalendarRepository {
     changes: DiningCalendarChanges,
   ): Promise<DiningCalendar>;
 
-  /** Deja los días sin comedor exactamente como `closedDays` (ya normalizados y dentro del periodo). */
+  /**
+   * Deja los días sin comedor exactamente como `closedDays` (ya normalizados y dentro del periodo). Lanza
+   * `DiningClosedDaysHaveLists` si alguno de ellos ya tiene lista de asistencia (se comprueba bajo el
+   * bloqueo) y no escribe nada.
+   */
   replaceClosedDays(
     schoolId: string,
     calendarId: string,
@@ -67,6 +75,14 @@ export interface DiningCalendarRepository {
     priceCents: number,
   ): Promise<DiningCalendar>;
 
-  /** Pone `archivedAt` al calendario. */
-  archive(schoolId: string, calendarId: string, archivedAt: Date): Promise<DiningCalendar>;
+  /**
+   * Pone `archivedAt` al calendario. Si tiene días de comedor pasados sin lista y `confirmDaysWithoutList`
+   * es falso, lanza `DiningCalendarDaysWithoutList` con esos días (calculados bajo el bloqueo).
+   */
+  archive(
+    schoolId: string,
+    calendarId: string,
+    archivedAt: Date,
+    confirmDaysWithoutList: boolean,
+  ): Promise<DiningCalendar>;
 }

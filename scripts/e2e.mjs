@@ -194,6 +194,24 @@ async function waitForHealth() {
 
 // --- Flujo principal -----------------------------------------------------------------------
 
+/**
+ * El último día laborable hasta hoy en Madrid (hoy mismo de lunes a viernes) como `AAAA-MM-DD`: el «hoy» que el
+ * backend de E2E usa para las reglas del comedor.
+ */
+function lastSchoolDay() {
+  const madrid = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Europe/Madrid',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(new Date());
+  const day = new Date(`${madrid}T00:00:00Z`);
+  while (day.getUTCDay() === 0 || day.getUTCDay() === 6) {
+    day.setUTCDate(day.getUTCDate() - 1);
+  }
+  return day.toISOString().slice(0, 10);
+}
+
 async function main() {
   const testDatabaseUrl = readTestDatabaseUrl();
   // Antes de compilar, migrar o borrar nada: solo se trabaja sobre una base `*_test`.
@@ -225,6 +243,10 @@ async function main() {
     LOGIN_ATTEMPTS_MAX: '1000',
     INVITATION_ATTEMPTS_MAX: '1000',
     PASSWORD_RESET_ATTEMPTS_MAX: '1000',
+    // La asistencia del comedor solo se pasa en días laborables: con «hoy» en fin de semana no habría nada que
+    // probar, así que el backend de E2E fija el «hoy» de las reglas del comedor en el último día laborable.
+    // Los E2E leen ese día de `GET /api/dining/today`, nunca del navegador.
+    BUSINESS_DATE_OVERRIDE: lastSchoolDay(),
   };
 
   const prismaCli = resolveBin(backendDir, 'prisma');

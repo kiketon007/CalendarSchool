@@ -44,6 +44,8 @@ export interface RealAppOptions {
   scheduleEngine?: ScheduleEngine;
   /** Sustituye al motor que elegiría `scheduleEngine` (por ejemplo, uno con un transporte lento). */
   scheduleSolver?: ScheduleSolver;
+  /** Día fijo `AAAA-MM-DD` para las reglas del comedor (no cambia la hora de los tokens); por defecto, el de Madrid. */
+  businessDate?: string;
 }
 
 /**
@@ -62,6 +64,7 @@ export function realApp({
   captchaVerifier = new FakeCaptchaVerifier(),
   scheduleEngine = 'BACKTRACKING',
   scheduleSolver,
+  businessDate,
 }: RealAppOptions = {}) {
   const lines: string[] = [];
   const stream = new Writable({
@@ -92,6 +95,7 @@ export function realApp({
       scheduleOrToolsFunctionName: undefined,
       scheduleOrToolsScript: ORTOOLS_SCRIPT,
       originVerifySecret: undefined,
+      businessDateOverride: businessDate,
       recaptcha: undefined,
     },
     { logger, prisma, now, captchaVerifier, ...(scheduleSolver ? { scheduleSolver } : {}) },

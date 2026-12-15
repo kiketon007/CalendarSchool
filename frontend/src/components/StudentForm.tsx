@@ -88,6 +88,8 @@ export function StudentForm({
   const [values, setValues] = useState<StudentFormValues>(initialValues);
   // Con qué valores se compara para saber si hay cambios: los del montaje, aunque la página repinte.
   const [loadedValues] = useState<StudentFormValues>(initialValues);
+  // La beca y el tipo de comida que se recuperan al elegir «Sí»: los guardados del alumno al abrir la edición.
+  const savedExtras = { scholarship: loadedValues.scholarship, foodType: loadedValues.foodType };
   const [errors, setErrors] = useState<StudentErrors>({});
   const [generalError, setGeneralError] = useState(false);
   const [isPending, setIsPending] = useState(false);
@@ -126,13 +128,18 @@ export function StudentForm({
   }
 
   function chooseCafeteria(value: 'yes' | 'no') {
-    // Con «No» la beca y el tipo de comida se descartan; con «Sí» empiezan vacíos.
-    setValues((current) => ({
-      ...current,
-      cafeteria: value,
-      scholarship: false,
-      foodType: current.cafeteria === 'yes' && value === 'yes' ? current.foodType : '',
-    }));
+    // Con «No» la beca y el tipo de comida desaparecen del formulario y no se envían, pero el servidor conserva
+    // los guardados del alumno (US-COMEDOR-2): al volver a «Sí» reaparecen los que tenía al abrir la edición, y
+    // lo escrito entretanto se descarta. Un alumno nuevo empieza sin beca y sin tipo de comida.
+    setValues((current) =>
+      current.cafeteria === value
+        ? current
+        : {
+            ...current,
+            cafeteria: value,
+            ...(value === 'yes' ? savedExtras : { scholarship: false, foodType: '' }),
+          },
+    );
     setErrors((current) => ({
       ...current,
       cafeteria: undefined,

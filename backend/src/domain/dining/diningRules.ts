@@ -1,5 +1,5 @@
 import { addDays, addYears, isWeekend, type IsoDate } from '../time/isoDate.js';
-import type { DiningPrice } from './diningCalendar.js';
+import type { DiningCalendar, DiningPrice } from './diningCalendar.js';
 
 /** Error del periodo, en el campo `endDate` (`INVALID_RANGE` o `TOO_LONG`). */
 export interface PeriodIssue {
@@ -83,4 +83,25 @@ export function priceOn(prices: readonly DiningPrice[], date: IsoDate): number |
     }
   }
   return found;
+}
+
+/**
+ * Días de comedor del periodo anteriores a `today` (laborables y no marcados sin comedor) en los que ninguna
+ * clase tiene lista, ordenados. El de hoy no cuenta: aún se está pasando lista.
+ */
+export function daysWithoutList(
+  calendar: Pick<DiningCalendar, 'startDate' | 'endDate' | 'closedDays'>,
+  listDates: Iterable<IsoDate>,
+  today: IsoDate,
+): IsoDate[] {
+  const withList = new Set(listDates);
+  const closed = new Set(calendar.closedDays);
+  const last = addDays(today, -1) < calendar.endDate ? addDays(today, -1) : calendar.endDate;
+  const days: IsoDate[] = [];
+  for (let day = calendar.startDate; day <= last; day = addDays(day, 1)) {
+    if (!isWeekend(day) && !closed.has(day) && !withList.has(day)) {
+      days.push(day);
+    }
+  }
+  return days;
 }

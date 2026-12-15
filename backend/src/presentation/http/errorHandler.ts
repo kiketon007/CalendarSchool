@@ -36,7 +36,10 @@ import {
   DiningCalendarAlreadyActive,
   DiningCalendarAlreadyExists,
   DiningCalendarArchived,
+  DiningCalendarDaysWithoutList,
   DiningCalendarNotFound,
+  DiningClassNotFound,
+  DiningDayNotOpen,
 } from '../../domain/dining/diningErrors.js';
 import { StudentNotFound } from '../../domain/student/studentErrors.js';
 import {
@@ -201,8 +204,14 @@ function domainError(error: unknown): AppError | undefined {
   if (error instanceof DiningCalendarArchived) {
     return new AppError('DINING_CALENDAR_ARCHIVED', 409, error.message);
   }
-  if (error instanceof DiningCalendarNotFound) {
+  if (error instanceof DiningCalendarNotFound || error instanceof DiningClassNotFound) {
     return new AppError('NOT_FOUND', 404, error.message);
+  }
+  if (error instanceof DiningDayNotOpen) {
+    return new AppError('DINING_DAY_NOT_OPEN', 409, error.message);
+  }
+  if (error instanceof DiningCalendarDaysWithoutList) {
+    return new AppError('DINING_CALENDAR_DAYS_WITHOUT_LIST', 409, error.message);
   }
   if (error instanceof SubjectAlreadyExists) {
     return new AppError('SUBJECT_ALREADY_EXISTS', 409, error.message);

@@ -1,7 +1,7 @@
 # welcome-screen Specification
 
 ## Purpose
-Define la pantalla de bienvenida `/onboarding`, la página de inicio de las páginas autenticadas: el banner con la fecha, el saludo y el colegio, las siete secciones de trabajo como tarjetas enlace (las mismas que la barra lateral), el atajo a Usuarios para el administrador, el enlace de vuelta desde la barra lateral, la accesibilidad, el diseño adaptable (1, 2 o 4 columnas) con el movimiento reducido, los textos en i18n y su E2E.
+Define la pantalla de bienvenida `/onboarding`, la página de inicio de las páginas autenticadas: el banner con la fecha, el saludo y el colegio, las ocho secciones de trabajo como tarjetas enlace (las mismas que la barra lateral), el atajo a Usuarios para el administrador, el enlace de vuelta desde la barra lateral, la accesibilidad, el diseño adaptable (1, 2 o 4 columnas) con el movimiento reducido, los textos en i18n y su E2E.
 ## Requirements
 ### Requirement: Página de inicio con saludo y colegio
 `/onboarding` MUST ser la página de inicio de las páginas autenticadas: cuelga del layout que aplica la guarda de sesión y es el destino tras el registro, tras el login y cuando la guarda de rol saca a un usuario de una página que no le corresponde. MUST conservar el `data-testid="onboarding-page"`. MUST abrir con un banner (una región nombrada por su `h1`) que muestra:
@@ -76,7 +76,7 @@ No MUST haber regiones `role="alert"` ni `role="status"` en el contenido de la p
 
 #### Scenario: Orden de encabezados
 - **WHEN** un `ADMIN` abre `/onboarding`
-- **THEN** los encabezados son `h1`, `h2`, siete `h3`, `h2` y `h3`, y para un `MEMBER` son `h1`, `h2` y siete `h3`
+- **THEN** los encabezados son `h1`, `h2`, ocho `h3`, `h2` y `h3`, y para un `MEMBER` son `h1`, `h2` y ocho `h3`
 
 #### Scenario: Móvil
 - **GIVEN** una ventana de 360 px de ancho
@@ -99,36 +99,36 @@ No MUST haber regiones `role="alert"` ni `role="status"` en el contenido de la p
 
 ### Requirement: Bienvenida de extremo a extremo
 El E2E MUST cubrir, contra el build servido con `vite preview`, lo siguiente:
-- un administrador recién registrado ve su nombre, su colegio y las siete secciones como enlaces, entra en una sección desde su tarjeta, vuelve a `/onboarding`, entra en `/usuarios` desde su tarjeta y vuelve con el nombre de la aplicación;
-- un `MEMBER` del mismo colegio, creado con la tarea de Cypress `createUser`, inicia sesión, ve las siete secciones y no ve la sección «Administración»;
+- un administrador recién registrado ve su nombre, su colegio y las ocho secciones como enlaces, entra en una sección desde su tarjeta, vuelve a `/onboarding`, entra en `/usuarios` desde su tarjeta y vuelve con el nombre de la aplicación;
+- un `MEMBER` del mismo colegio, creado con la tarea de Cypress `createUser`, inicia sesión, ve las ocho secciones y no ve la sección «Administración»;
 - la cuadrícula tiene una columna a 360 px y cuatro tarjetas en la primera fila a 1280 px, sin desplazamiento horizontal en ninguna de las dos anchuras.
 
 #### Scenario: Administrador en el E2E
 - **WHEN** se ejecuta el E2E del administrador
-- **THEN** ve las siete secciones como enlaces, llega a la de Horarios y vuelve, llega a `/usuarios` desde la tarjeta y vuelve a `/onboarding` desde la barra lateral
+- **THEN** ve las ocho secciones como enlaces, llega a la de Horarios y vuelve, llega a `/usuarios` desde la tarjeta y vuelve a `/onboarding` desde la barra lateral
 
 #### Scenario: Miembro en el E2E
 - **WHEN** se ejecuta el E2E del miembro
-- **THEN** ve las siete secciones y no ve la sección «Administración»
+- **THEN** ve las ocho secciones y no ve la sección «Administración»
 
 #### Scenario: Anchuras en el E2E
 - **WHEN** se ejecuta el E2E a 360 y a 1280 px
 - **THEN** a 360 px hay una columna, a 1280 px las cuatro primeras tarjetas comparten fila y en ninguna hay desplazamiento horizontal
 
 ### Requirement: Secciones del colegio
-Bajo el sobretítulo «Tu colegio» y el `h2` «¿Qué quieres gestionar hoy?», la página MUST mostrar una tarjeta por cada sección de trabajo, en este orden: **Horarios** (`/horarios`), **Cursos** (`/cursos`), **Profesores** (`/profesores`), **Alumnos** (`/alumnos`), **Calendarios** (`/calendarios`), **Asignaturas** (`/asignaturas`) y **Reglas** (`/reglas`).
+Bajo el sobretítulo «Tu colegio» y el `h2` «¿Qué quieres gestionar hoy?», la página MUST mostrar una tarjeta por cada sección de trabajo, en este orden: **Horarios** (`/horarios`), **Cursos** (`/cursos`), **Profesores** (`/profesores`), **Alumnos** (`/alumnos`), **Calendarios** (`/calendarios`), **Asignaturas** (`/asignaturas`), **Reglas** (`/reglas`) y **Comedor** (`/comedor`).
 
 Cada tarjeta:
 - MUST ser un enlace a su ruta, con el icono que la sección tiene en la barra lateral (decorativo), un tono, una flecha decorativa, un `h3` con su nombre y una descripción breve;
 - tiene como nombre accesible el contenido del enlace;
 - MUST llevar el mismo nombre que la sección en la barra lateral.
 
-El conjunto de destinos de las tarjetas MUST coincidir con el de los enlaces de «Espacio de trabajo» de la barra lateral, salvo «Inicio». No MUST existir ninguna tarjeta sin destino ni ninguna insignia «Próximamente». La página no muestra «Comedor».
+El conjunto de destinos de las tarjetas MUST coincidir con el de los enlaces de «Espacio de trabajo» de la barra lateral, salvo «Inicio». No MUST existir ninguna tarjeta sin destino ni ninguna insignia «Próximamente».
 
-#### Scenario: Siete secciones enlazadas
+#### Scenario: Ocho secciones enlazadas
 - **GIVEN** un usuario autenticado
 - **WHEN** abre `/onboarding`
-- **THEN** ve, en orden, «Horarios», «Cursos», «Profesores», «Alumnos», «Calendarios», «Asignaturas» y «Reglas», cada una como un enlace a su ruta y con su descripción
+- **THEN** ve, en orden, «Horarios», «Cursos», «Profesores», «Alumnos», «Calendarios», «Asignaturas», «Reglas» y «Comedor», cada una como un enlace a su ruta y con su descripción
 - **AND** no ve «Gestión de comedor» ni el texto «Próximamente»
 
 #### Scenario: Las mismas secciones que la barra lateral
@@ -138,6 +138,6 @@ El conjunto de destinos de las tarjetas MUST coincidir con el de los enlaces de 
 
 #### Scenario: Ir a una sección
 - **GIVEN** un usuario en `/onboarding`
-- **WHEN** pulsa la tarjeta «Horarios»
-- **THEN** llega a `/horarios`
+- **WHEN** pulsa la tarjeta «Comedor»
+- **THEN** llega a `/comedor`
 

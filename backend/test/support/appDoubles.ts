@@ -60,6 +60,9 @@ export const defaultDependencies: Pick<
   | 'replaceDiningClosedDays'
   | 'changeDiningPrice'
   | 'archiveDiningCalendar'
+  | 'getDiningToday'
+  | 'getDiningAttendance'
+  | 'saveDiningAttendance'
   | 'createSubject'
   | 'listSubjects'
   | 'listConstraints'
@@ -233,6 +236,15 @@ export const defaultDependencies: Pick<
   },
   archiveDiningCalendar: {
     execute: () => Promise.reject(new Error('archiveDiningCalendar no debería llamarse')),
+  },
+  getDiningToday: {
+    execute: () => Promise.reject(new Error('getDiningToday no debería llamarse')),
+  },
+  getDiningAttendance: {
+    execute: () => Promise.reject(new Error('getDiningAttendance no debería llamarse')),
+  },
+  saveDiningAttendance: {
+    execute: () => Promise.reject(new Error('saveDiningAttendance no debería llamarse')),
   },
   createSubject: {
     execute: () => Promise.reject(new Error('createSubject no debería llamarse')),

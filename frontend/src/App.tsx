@@ -11,6 +11,7 @@ import { CreateSubjectPage } from './pages/CreateSubjectPage';
 import { EditCalendarPage } from './pages/EditCalendarPage';
 import { CreateCoursePage } from './pages/CreateCoursePage';
 import { CreateDiningCalendarPage } from './pages/CreateDiningCalendarPage';
+import { DiningAttendancePage } from './pages/DiningAttendancePage';
 import { DiningCalendarPage } from './pages/DiningCalendarPage';
 import { DiningPage } from './pages/DiningPage';
 import { EditCoursePage } from './pages/EditCoursePage';
@@ -90,6 +91,7 @@ export function App() {
         <Route path="/horarios/anteriores" element={<PreviousSchedulesPage />} />
         <Route path="/horarios/anteriores/:id" element={<PreviousSchedulePage />} />
         <Route path="/comedor" element={<DiningPage />} />
+        <Route path="/comedor/asistencia/:classId" element={<DiningAttendancePage />} />
         <Route element={<RequireRole role="ADMIN" />}>
           <Route path="/calendarios/nuevo" element={<CreateCalendarPage />} />
           <Route path="/calendarios/:id/editar" element={<EditCalendarPage />} />

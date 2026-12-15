@@ -46,6 +46,8 @@ export type UpdateDiningCalendarOutcome =
   | { status: 'alreadyExists' }
   /** El calendario está archivado y es de solo lectura (`409 DINING_CALENDAR_ARCHIVED`). */
   | { status: 'archived' }
+  /** Archivar con días de comedor pasados sin lista y sin confirmarlo (`409 DINING_CALENDAR_DAYS_WITHOUT_LIST`). */
+  | { status: 'daysWithoutList' }
   | { status: 'notFound' }
   | { status: 'forbidden' }
   | { status: 'unauthenticated' }
@@ -96,10 +98,12 @@ function isCalendar(value: unknown): value is DiningCalendar {
   if (!isSummary(value)) {
     return false;
   }
-  const { closedDays, prices } = value as unknown as Record<string, unknown>;
+  const { closedDays, prices, daysWithoutList } = value as unknown as Record<string, unknown>;
   return (
     Array.isArray(closedDays) &&
     closedDays.every(isIsoDate) &&
+    Array.isArray(daysWithoutList) &&
+    daysWithoutList.every(isIsoDate) &&
     Array.isArray(prices) &&
     prices.length > 0 &&
     prices.every(isPrice)
@@ -184,6 +188,9 @@ async function interpretUpdate(response: Response): Promise<UpdateDiningCalendar
   }
   if (response.status === 409 && code === 'DINING_CALENDAR_ALREADY_EXISTS') {
     return { status: 'alreadyExists' };
+  }
+  if (response.status === 409 && code === 'DINING_CALENDAR_DAYS_WITHOUT_LIST') {
+    return { status: 'daysWithoutList' };
   }
   return commonFailure(response, code) ?? { status: 'unavailable' };
 }
@@ -275,8 +282,22 @@ export const diningCalendarsService = {
     return write(authorizedFetch, 'PUT', id, '/price', { priceCents });
   },
 
-  /** Archiva el calendario con `POST /api/dining/calendars/{id}/archive`, sin cuerpo. Nunca rechaza. */
-  archive(authorizedFetch: AuthorizedFetch, id: string): Promise<UpdateDiningCalendarOutcome> {
-    return write(authorizedFetch, 'POST', id, '/archive');
+  /**
+   * Archiva el calendario con `POST /api/dining/calendars/{id}/archive`. Con `confirmDaysWithoutList` envía la
+   * confirmación de archivar aunque haya días de comedor pasados sin lista; sin ella, no hay cuerpo. Nunca
+   * rechaza.
+   */
+  archive(
+    authorizedFetch: AuthorizedFetch,
+    id: string,
+    confirmDaysWithoutList = false,
+  ): Promise<UpdateDiningCalendarOutcome> {
+    return write(
+      authorizedFetch,
+      'POST',
+      id,
+      '/archive',
+      confirmDaysWithoutList ? { confirmDaysWithoutList: true } : undefined,
+    );
   },
 };

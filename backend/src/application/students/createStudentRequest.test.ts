@@ -95,6 +95,20 @@ describe('parseCreateStudentRequest', () => {
       });
     });
 
+    it('ignores the scholarship and the food type of a student without cafeteria', () => {
+      const result = parseCreateStudentRequest({
+        ...BASE,
+        cafeteria: false,
+        scholarship: true,
+        foodType: 'Sin gluten',
+      });
+
+      expect(result).toMatchObject({
+        success: true,
+        data: { cafeteria: false, scholarship: null, foodType: null },
+      });
+    });
+
     it('keeps the class, the scholarship, the food type and the observations when they come', () => {
       const result = parseCreateStudentRequest({
         ...BASE,

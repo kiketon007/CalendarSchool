@@ -273,7 +273,7 @@
     ]
   },
   "comedor": {
-    "_comment": "Cuerpos parciales (se mezclan con un alumno válido) y los errores que deben dar, en orden.",
+    "_comment": "Cuerpos parciales (se mezclan con un alumno válido) y los errores que deben dar, en orden. Sin comedor, la beca y el tipo de comida del cuerpo se ignoran sin error.",
     "valid": [
       {
         "cafeteria": {
@@ -309,76 +309,40 @@
           "raw": false
         },
         "foodType": "   "
+      },
+      {
+        "cafeteria": {
+          "raw": false
+        },
+        "scholarship": {
+          "raw": true
+        }
+      },
+      {
+        "cafeteria": {
+          "raw": false
+        },
+        "scholarship": {
+          "raw": false
+        }
+      },
+      {
+        "cafeteria": {
+          "raw": false
+        },
+        "foodType": "Sin gluten"
+      },
+      {
+        "cafeteria": {
+          "raw": false
+        },
+        "scholarship": {
+          "raw": true
+        },
+        "foodType": "Sin gluten"
       }
     ],
     "invalid": [
-      {
-        "body": {
-          "cafeteria": {
-            "raw": false
-          },
-          "scholarship": {
-            "raw": true
-          }
-        },
-        "errors": [
-          {
-            "field": "scholarship",
-            "code": "NOT_ALLOWED"
-          }
-        ]
-      },
-      {
-        "body": {
-          "cafeteria": {
-            "raw": false
-          },
-          "scholarship": {
-            "raw": false
-          }
-        },
-        "errors": [
-          {
-            "field": "scholarship",
-            "code": "NOT_ALLOWED"
-          }
-        ]
-      },
-      {
-        "body": {
-          "cafeteria": {
-            "raw": false
-          },
-          "foodType": "Sin gluten"
-        },
-        "errors": [
-          {
-            "field": "foodType",
-            "code": "NOT_ALLOWED"
-          }
-        ]
-      },
-      {
-        "body": {
-          "cafeteria": {
-            "raw": false
-          },
-          "scholarship": {
-            "raw": true
-          },
-          "foodType": "Sin gluten"
-        },
-        "errors": [
-          {
-            "field": "scholarship",
-            "code": "NOT_ALLOWED"
-          },
-          {
-            "field": "foodType",
-            "code": "NOT_ALLOWED"
-          }
-        ]
-      },
       {
         "body": {
           "cafeteria": {

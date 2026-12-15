@@ -79,7 +79,7 @@ Una petición que supere los 10 segundos MUST responder `503` con el código `RE
 - **THEN** ambos contienen exactamente los mismos códigos
 
 ### Requirement: Errores de validación por campo
-Los errores de validación de la entrada MUST responder `400` con el código `VALIDATION_ERROR` y un elemento en `details` por cada campo inválido, con la forma `{ "field": "<nombre del campo>", "code": "<código de campo>" }`. Los códigos de campo MUST ser genéricos y reutilizables entre historias: `REQUIRED`, `INVALID_LENGTH`, `INVALID_FORMAT`, `INVALID_CHARACTERS`, `WEAK_PASSWORD`, `DUPLICATE` (un elemento repetido de una lista), `NOT_FOUND` (un campo que apunta a algo que no existe en el colegio), `NOT_ALLOWED` (un campo que no se admite por el valor de otro campo), `INVALID_RANGE` (el final de un intervalo no es posterior a su inicio), `TOO_LONG` (un intervalo que supera la duración máxima), `OVERLAP` (un intervalo que empieza antes de que acabe el anterior) y `OUT_OF_RANGE` (un número fuera de su intervalo permitido). El frontend MUST traducir la pareja campo-código mediante i18n y mostrar el mensaje bajo el campo correspondiente. El contrato MUST definirlo como respuesta reutilizable `ValidationError` en `components.responses`.
+Los errores de validación de la entrada MUST responder `400` con el código `VALIDATION_ERROR` y un elemento en `details` por cada campo inválido, con la forma `{ "field": "<nombre del campo>", "code": "<código de campo>" }`. Los códigos de campo MUST ser genéricos y reutilizables entre historias: `REQUIRED`, `INVALID_LENGTH`, `INVALID_FORMAT`, `INVALID_CHARACTERS`, `WEAK_PASSWORD`, `DUPLICATE` (un elemento repetido de una lista), `NOT_FOUND` (un campo que apunta a algo que no existe en el colegio), `NOT_ALLOWED` (un campo que no se admite por el valor de otro campo), `INVALID_RANGE` (el final de un intervalo no es posterior a su inicio), `TOO_LONG` (un intervalo que supera la duración máxima), `OVERLAP` (un intervalo que empieza antes de que acabe el anterior) y `OUT_OF_RANGE` (un número o una fecha fuera de su intervalo permitido). El frontend MUST traducir la pareja campo-código mediante i18n y mostrar el mensaje bajo el campo correspondiente. El contrato MUST definirlo como respuesta reutilizable `ValidationError` en `components.responses`.
 
 #### Scenario: Error de validación documentado
 - **GIVEN** `docs/api-spec.yml`
@@ -101,6 +101,11 @@ Los errores de validación de la entrada MUST responder `400` con el código `VA
 - **GIVEN** una asignatura con un curso de 0 sesiones semanales y otro de 6
 - **WHEN** se envía
 - **THEN** la respuesta es `400 VALIDATION_ERROR` con `OUT_OF_RANGE` en `courses[<i>].sessionsPerWeek` de cada uno
+
+#### Scenario: Fecha fuera de su intervalo
+- **GIVEN** un calendario del comedor que acaba el 2027-06-30
+- **WHEN** se guardan sus días sin comedor con el 2027-07-15
+- **THEN** la respuesta es `400 VALIDATION_ERROR` con `OUT_OF_RANGE` en `closedDays[<i>]`
 
 ### Requirement: Demasiadas peticiones
 Cuando un cliente supera un límite de peticiones, la API MUST responder `429` con el código `TOO_MANY_REQUESTS` y la cabecera `Retry-After` con los segundos que faltan para poder reintentar. El contrato MUST definirlo como respuesta reutilizable `TooManyRequests` en `components.responses`.
@@ -277,4 +282,21 @@ Cuando se intenta crear una asignatura con un nombre que ya usa otra asignatura 
 - **GIVEN** un colegio con la asignatura «Inglés» de código «ING»
 - **WHEN** se crea «Inglés 2» con el código «ing»
 - **THEN** la respuesta es `409` con `error.code` igual a `SUBJECT_CODE_ALREADY_EXISTS`
+
+### Requirement: Conflictos del calendario del comedor
+La API MUST responder `409` con el formato de error común y:
+- `DINING_CALENDAR_ALREADY_EXISTS` cuando se crea o se renombra un calendario del comedor con un nombre que ya usa otro calendario del comedor del mismo colegio, vigente o archivado (comparado sin mayúsculas ni espacios sobrantes);
+- `DINING_CALENDAR_ALREADY_ACTIVE` cuando se crea un calendario del comedor y el colegio ya tiene uno vigente;
+- `DINING_CALENDAR_ARCHIVED` cuando se intenta modificar o archivar un calendario del comedor archivado.
+
+Los tres códigos MUST estar a la vez en el enum `ErrorCode` del contrato y en `ERROR_CODES` del backend, y el contrato MUST documentarlos en las respuestas `409` de sus operaciones. La traducción de las violaciones de los índices únicos a los dos primeros MUST hacerla el repositorio por el nombre del índice, y solo `errorHandler` MUST convertir los errores en la respuesta HTTP.
+
+#### Scenario: Códigos alineados
+- **WHEN** se ejecutan los tests de `appError`
+- **THEN** `ERROR_CODES` y el enum `ErrorCode` del contrato contienen `DINING_CALENDAR_ALREADY_EXISTS`, `DINING_CALENDAR_ALREADY_ACTIVE` y `DINING_CALENDAR_ARCHIVED`
+
+#### Scenario: Ya hay uno vigente
+- **GIVEN** un colegio con un calendario del comedor vigente
+- **WHEN** se crea otro
+- **THEN** la respuesta es `409` con `success: false` y `error.code` igual a `DINING_CALENDAR_ALREADY_ACTIVE`
 

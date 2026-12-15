@@ -536,6 +536,32 @@ describe('StudentForm editing', () => {
     return { onSubmit, container: view.container };
   }
 
+  describe('a student who left the dining service keeps the scholarship and the food type', () => {
+    const WITHOUT_DINING: StudentFormValues = { ...LOADED, cafeteria: 'no' };
+
+    it('hides them while the answer is «No» and brings them back when it changes to «Sí»', async () => {
+      renderEditing({ initialValues: WITHOUT_DINING });
+
+      expect(no()).toBeChecked();
+      expect(screen.queryByLabelText(form.scholarship)).not.toBeInTheDocument();
+      await userEvent.click(yes());
+
+      expect(screen.getByLabelText(form.scholarship)).toBeChecked();
+      expect(foodType()).toHaveValue('Vegetariana');
+    });
+
+    it('does not send them while the answer stays «No»', async () => {
+      const { onSubmit } = renderEditing({ initialValues: WITHOUT_DINING });
+
+      await userEvent.type(firstName(), 'ito');
+      await userEvent.click(save());
+
+      expect(onSubmit).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ cafeteria: 'no', firstName: 'Juanito' }),
+      );
+    });
+  });
+
   describe('requireChanges', () => {
     it('starts with the values it receives and Save disabled', () => {
       renderEditing();

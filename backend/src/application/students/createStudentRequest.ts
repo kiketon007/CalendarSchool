@@ -66,8 +66,8 @@ function optionalText(
 /**
  * Valida y limpia el cuerpo de `POST /api/students` con las reglas de la historia US14. El nombre y el
  * apellido siguen las mismas reglas que el registro (`USER_FIELD_SCHEMAS`); el curso y el comedor son
- * obligatorios y la clase, opcional. La beca solo existe con comedor (obligatoria con él, `NOT_ALLOWED`
- * sin él) y el tipo de comida solo se admite con comedor. Devuelve un `{ field, code }` por cada campo
+ * obligatorios y la clase, opcional. La beca es obligatoria con comedor; sin él, la beca y el tipo de comida
+ * del cuerpo se ignoran. Devuelve un `{ field, code }` por cada campo
  * inválido, sin detenerse en el primero y en el orden del formulario: `firstName`, `lastName`, `courseId`,
  * `classId`, `cafeteria`, `scholarship`, `foodType` y `observations`; mientras `cafeteria` no es válido no
  * juzga la beca ni el tipo de comida. Ignora las propiedades desconocidas (el colegio y el estado no se
@@ -136,16 +136,9 @@ export function parseCreateStudentRequest(body: unknown): ParseCreateStudentResu
     } else {
       foodType = parsed.text;
     }
-  } else if (cafeteria === false) {
-    // Sin comedor no hay beca ni tipo de comida: un valor es un error del cliente, no se ignora.
-    if (source.scholarship !== undefined && source.scholarship !== null) {
-      details.push({ field: 'scholarship', code: 'NOT_ALLOWED' });
-    }
-    const blank = typeof source.foodType === 'string' && cleanName(source.foodType) === '';
-    if (source.foodType !== undefined && source.foodType !== null && !blank) {
-      details.push({ field: 'foodType', code: 'NOT_ALLOWED' });
-    }
   }
+  // Sin comedor, la beca y el tipo de comida del cuerpo se ignoran sin error (US-COMEDOR-2): en el alta
+  // quedan nulos y la edición conserva los que el alumno ya tenía guardados.
 
   const observations = optionalText(source.observations, OBSERVATIONS_MAX_LENGTH, (text) =>
     text.trim(),

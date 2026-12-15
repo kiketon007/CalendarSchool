@@ -218,9 +218,7 @@ describe('students against the test database', () => {
       firstName: '',
       lastName: '<b>',
       courseId: 'abc',
-      cafeteria: false,
-      scholarship: true,
-      foodType: 'Sin gluten',
+      cafeteria: true,
     });
 
     expect(response.status).toBe(400);
@@ -230,8 +228,7 @@ describe('students against the test database', () => {
         { field: 'firstName', code: 'REQUIRED' },
         { field: 'lastName', code: 'INVALID_CHARACTERS' },
         { field: 'courseId', code: 'INVALID_FORMAT' },
-        { field: 'scholarship', code: 'NOT_ALLOWED' },
-        { field: 'foodType', code: 'NOT_ALLOWED' },
+        { field: 'scholarship', code: 'REQUIRED' },
       ],
     });
     expect(await testPrisma.student.count()).toBe(0);
@@ -529,8 +526,9 @@ describe('reading and editing students against the test database', () => {
       course: { id: second.id, name: '2º Primaria' },
       class: { id: classOf(second, 'B'), name: 'B' },
       cafeteria: false,
-      scholarship: null,
-      foodType: null,
+      // US-COMEDOR-2: sin comedor se conservan la beca y el tipo de comida guardados.
+      scholarship: true,
+      foodType: 'Alérgico a frutos secos',
       observations: null,
     };
     expect(studentOf(edited)).toEqual(expected);
@@ -546,7 +544,7 @@ describe('reading and editing students against the test database', () => {
         course: { id: second.id, name: '2º Primaria' },
         class: { id: classOf(second, 'B'), name: 'B' },
         cafeteria: false,
-        scholarship: null,
+        scholarship: true,
       },
     ]);
   });
@@ -607,9 +605,7 @@ describe('reading and editing students against the test database', () => {
       firstName: '',
       lastName: '<b>G</b>',
       courseId: 'abc',
-      cafeteria: false,
-      scholarship: true,
-      foodType: 'Sin gluten',
+      cafeteria: true,
     });
 
     expect(edited.status).toBe(400);
@@ -619,8 +615,7 @@ describe('reading and editing students against the test database', () => {
         { field: 'firstName', code: 'REQUIRED' },
         { field: 'lastName', code: 'INVALID_CHARACTERS' },
         { field: 'courseId', code: 'INVALID_FORMAT' },
-        { field: 'scholarship', code: 'NOT_ALLOWED' },
-        { field: 'foodType', code: 'NOT_ALLOWED' },
+        { field: 'scholarship', code: 'REQUIRED' },
       ],
     });
     expect(studentOf(await getStudent(app, accessToken, student.id))).toMatchObject({

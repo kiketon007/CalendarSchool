@@ -157,8 +157,7 @@ describe('CreateStudent', () => {
         firstName: '',
         lastName: 'García',
         courseId: COURSE_ID,
-        cafeteria: false,
-        foodType: 'x',
+        cafeteria: true,
       },
     });
 
@@ -166,7 +165,7 @@ describe('CreateStudent', () => {
     await expect(attempt).rejects.toMatchObject({
       details: [
         { field: 'firstName', code: 'REQUIRED' },
-        { field: 'foodType', code: 'NOT_ALLOWED' },
+        { field: 'scholarship', code: 'REQUIRED' },
       ],
     });
     expect(create).not.toHaveBeenCalled();

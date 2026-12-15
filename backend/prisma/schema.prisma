@@ -155,6 +155,7 @@ model School {
   schedules                 Schedule[]
   scheduleGenerations       ScheduleGeneration[]
   diningCalendars           DiningCalendar[]
+  diningAttendanceLists     DiningAttendanceList[]
 
   @@unique([normalizedName, municipalityCode])
   @@map("schools")
@@ -163,33 +164,37 @@ model School {
 /// Usuarios con cuenta. Cada usuario pertenece a un único colegio.
 model User {
   /// UUIDv7 generado por la aplicación.
-  id                      String               @id @db.Uuid
-  schoolId                String               @map("school_id") @db.Uuid
+  id                       String                 @id @db.Uuid
+  schoolId                 String                 @map("school_id") @db.Uuid
   /// Email normalizado (sin espacios y en minúsculas), único en todo el sistema.
-  email                   String               @unique @db.VarChar(320)
+  email                    String                 @unique @db.VarChar(320)
   /// Hash Bcrypt (cost 12).
-  passwordHash            String               @map("password_hash") @db.VarChar(60)
-  firstName               String               @map("first_name") @db.VarChar(100)
-  lastName                String               @map("last_name") @db.VarChar(100)
-  role                    UserRole
-  status                  UserStatus           @default(ACTIVE)
+  passwordHash             String                 @map("password_hash") @db.VarChar(60)
+  firstName                String                 @map("first_name") @db.VarChar(100)
+  lastName                 String                 @map("last_name") @db.VarChar(100)
+  role                     UserRole
+  status                   UserStatus             @default(ACTIVE)
   /// Instante en que se aceptó la política de privacidad. Va con `privacyPolicyVersion`: las dos o ninguna (CHECK en la migración).
-  privacyPolicyAcceptedAt DateTime?            @map("privacy_policy_accepted_at") @db.Timestamptz()
+  privacyPolicyAcceptedAt  DateTime?              @map("privacy_policy_accepted_at") @db.Timestamptz()
   /// Versión (AAAA-MM-DD) de la política aceptada.
-  privacyPolicyVersion    String?              @map("privacy_policy_version") @db.VarChar(20)
-  createdAt               DateTime             @default(now()) @map("created_at") @db.Timestamptz()
-  updatedAt               DateTime             @updatedAt @map("updated_at") @db.Timestamptz()
-  school                  School               @relation(fields: [schoolId], references: [id])
-  refreshTokens           RefreshToken[]
+  privacyPolicyVersion     String?                @map("privacy_policy_version") @db.VarChar(20)
+  createdAt                DateTime               @default(now()) @map("created_at") @db.Timestamptz()
+  updatedAt                DateTime               @updatedAt @map("updated_at") @db.Timestamptz()
+  school                   School                 @relation(fields: [schoolId], references: [id])
+  refreshTokens            RefreshToken[]
   /// Enlaces de acceso que afectan a este usuario (restablecimientos de contraseña).
-  accessLinks             AccessLink[]         @relation("AccessLinkUser")
+  accessLinks              AccessLink[]           @relation("AccessLinkUser")
   /// Enlaces de acceso que este usuario generó.
-  createdAccessLinks      AccessLink[]         @relation("AccessLinkCreator")
+  createdAccessLinks       AccessLink[]           @relation("AccessLinkCreator")
   /// Horarios y generaciones que este usuario inició (US-ALGO-RUN).
-  createdSchedules        Schedule[]           @relation("ScheduleCreatedBy")
+  createdSchedules         Schedule[]             @relation("ScheduleCreatedBy")
   /// Horarios que este usuario confirmó como oficiales (US-ALGO-CONFIRM).
-  confirmedSchedules      Schedule[]           @relation("ScheduleConfirmedBy")
-  createdGenerations      ScheduleGeneration[]
+  confirmedSchedules       Schedule[]             @relation("ScheduleConfirmedBy")
+  createdGenerations       ScheduleGeneration[]
+  /// Listas de asistencia del comedor que este usuario creó y guardó por última vez (US-COMEDOR-2).
+  createdDiningLists       DiningAttendanceList[] @relation("DiningListCreatedBy")
+  updatedDiningLists       DiningAttendanceList[] @relation("DiningListUpdatedBy")
+  updatedDiningAttendances DiningAttendance[]
 
   @@index([schoolId])
   @@map("users")
@@ -682,21 +687,22 @@ model ScheduleGeneration {
 /// SQL de cada `prisma migrate dev` posterior.
 model DiningCalendar {
   /// UUIDv7 generado por la aplicación.
-  id             String            @id @db.Uuid
-  schoolId       String            @map("school_id") @db.Uuid
+  id              String                 @id @db.Uuid
+  schoolId        String                 @map("school_id") @db.Uuid
   /// Nombre tal como se muestra: recortado y con los espacios colapsados.
-  name           String            @db.VarChar(50)
+  name            String                 @db.VarChar(50)
   /// Nombre en minúsculas, recortado y con los espacios colapsados; sirve para la unicidad.
-  normalizedName String            @map("normalized_name") @db.VarChar(50)
-  startDate      DateTime          @map("start_date") @db.Date
-  endDate        DateTime          @map("end_date") @db.Date
+  normalizedName  String                 @map("normalized_name") @db.VarChar(50)
+  startDate       DateTime               @map("start_date") @db.Date
+  endDate         DateTime               @map("end_date") @db.Date
   /// Nulo mientras el calendario está vigente.
-  archivedAt     DateTime?         @map("archived_at") @db.Timestamptz()
-  createdAt      DateTime          @default(now()) @map("created_at") @db.Timestamptz()
-  updatedAt      DateTime          @updatedAt @map("updated_at") @db.Timestamptz()
-  school         School            @relation(fields: [schoolId], references: [id])
-  closedDays     DiningClosedDay[]
-  prices         DiningPrice[]
+  archivedAt      DateTime?              @map("archived_at") @db.Timestamptz()
+  createdAt       DateTime               @default(now()) @map("created_at") @db.Timestamptz()
+  updatedAt       DateTime               @updatedAt @map("updated_at") @db.Timestamptz()
+  school          School                 @relation(fields: [schoolId], references: [id])
+  closedDays      DiningClosedDay[]
+  prices          DiningPrice[]
+  attendanceLists DiningAttendanceList[]
 
   @@unique([schoolId, normalizedName])
   @@map("dining_calendars")
@@ -725,4 +731,48 @@ model DiningPrice {
 
   @@id([calendarId, effectiveFrom])
   @@map("dining_prices")
+}
+
+/// Lista de asistencia del comedor de una clase en un día (US-COMEDOR-2). Existe en cuanto se guarda, aunque no
+/// tenga ninguna asistencia: una lista con 0 asistentes no es lo mismo que no haber pasado lista. `class_id` no
+/// tiene clave ajena: guarda la clase del día aunque después se borre la clase o su curso, para que los recuentos
+/// y el coste de días pasados no cambien. Escrito a mano en la migración: `CHECK` de día laborable.
+model DiningAttendanceList {
+  /// UUIDv7 generado por la aplicación.
+  id          String             @id @db.Uuid
+  schoolId    String             @map("school_id") @db.Uuid
+  calendarId  String             @map("calendar_id") @db.Uuid
+  /// La clase del día en que se pasó lista; sin clave ajena a propósito.
+  classId     String             @map("class_id") @db.Uuid
+  date        DateTime           @db.Date
+  createdBy   String             @map("created_by") @db.Uuid
+  updatedBy   String             @map("updated_by") @db.Uuid
+  createdAt   DateTime           @default(now()) @map("created_at") @db.Timestamptz()
+  updatedAt   DateTime           @default(now()) @map("updated_at") @db.Timestamptz()
+  school      School             @relation(fields: [schoolId], references: [id])
+  calendar    DiningCalendar     @relation(fields: [calendarId], references: [id])
+  creator     User               @relation("DiningListCreatedBy", fields: [createdBy], references: [id])
+  updater     User               @relation("DiningListUpdatedBy", fields: [updatedBy], references: [id])
+  attendances DiningAttendance[]
+
+  @@unique([schoolId, classId, date])
+  @@index([calendarId, date])
+  @@map("dining_attendance_lists")
+}
+
+/// Asistencia de un alumno en una lista. `student_id` no tiene clave ajena: la fila se conserva si se borra el
+/// alumno (sin nombre ni apellidos). `added` marca al alumno que no tenía comedor cuando entró en la lista.
+model DiningAttendance {
+  listId    String               @map("list_id") @db.Uuid
+  /// El alumno; sin clave ajena a propósito.
+  studentId String               @map("student_id") @db.Uuid
+  attended  Boolean
+  added     Boolean              @default(false)
+  updatedBy String               @map("updated_by") @db.Uuid
+  updatedAt DateTime             @default(now()) @map("updated_at") @db.Timestamptz()
+  list      DiningAttendanceList @relation(fields: [listId], references: [id], onDelete: Cascade)
+  updater   User                 @relation(fields: [updatedBy], references: [id])
+
+  @@id([listId, studentId])
+  @@map("dining_attendances")
 }

@@ -3,17 +3,26 @@
 import './styles/theme.scss';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { BrowserRouter } from 'react-router';
+import { RouterProvider, createBrowserRouter } from 'react-router';
 import { App } from './App';
 import './i18n/i18n';
 import { SessionProvider } from './session/SessionProvider';
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <BrowserRouter>
+// Un router de datos con una sola ruta comodín: las rutas siguen declaradas en `App` con `<Routes>`, pero así
+// las páginas pueden bloquear la navegación con `useBlocker` (el aviso de cambios sin guardar de la lista).
+const router = createBrowserRouter([
+  {
+    path: '*',
+    element: (
       <SessionProvider>
         <App />
       </SessionProvider>
-    </BrowserRouter>
+    ),
+  },
+]);
+
+createRoot(document.getElementById('root')!).render(
+  <StrictMode>
+    <RouterProvider router={router} />
   </StrictMode>,
 );

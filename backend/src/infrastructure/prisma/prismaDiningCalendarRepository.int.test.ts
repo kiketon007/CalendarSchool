@@ -9,7 +9,9 @@ import {
 import { testPrisma } from '../../../test/support/testPrisma.js';
 import { PrismaDiningCalendarRepository } from './prismaDiningCalendarRepository.js';
 
-const repository = new PrismaDiningCalendarRepository(testPrisma);
+// El «hoy» queda antes del periodo: ningún día cuenta como sin lista salvo que el test lo pida.
+const clock = { today: () => '2026-08-01', now: () => new Date('2026-08-01T09:00:00Z') };
+const repository = new PrismaDiningCalendarRepository(testPrisma, clock);
 
 const SCHOOL_ID = '0192f5a0-0000-7000-8000-000000000001';
 const OTHER_SCHOOL_ID = '0192f5a0-0000-7000-8000-000000000002';
@@ -67,6 +69,7 @@ describe('PrismaDiningCalendarRepository', () => {
         archivedAt: null,
         closedDays: [],
         prices: [{ effectiveFrom: '2026-09-08', priceCents: 650 }],
+        daysWithoutList: [],
       });
     });
 
@@ -82,7 +85,7 @@ describe('PrismaDiningCalendarRepository', () => {
 
     it('translates the name index to DiningCalendarAlreadyExists, also against an archived calendar', async () => {
       const first = await repository.create(SCHOOL_ID, newCalendar());
-      await repository.archive(SCHOOL_ID, first.id, new Date());
+      await repository.archive(SCHOOL_ID, first.id, new Date(), true);
 
       await expect(repository.create(SCHOOL_ID, newCalendar())).rejects.toBeInstanceOf(
         DiningCalendarAlreadyExists,
@@ -217,7 +220,7 @@ describe('PrismaDiningCalendarRepository', () => {
         SCHOOL_ID,
         newCalendar({ name: 'A', normalizedName: 'a' }),
       );
-      await repository.archive(SCHOOL_ID, first.id, new Date());
+      await repository.archive(SCHOOL_ID, first.id, new Date(), true);
       const { id } = await repository.create(
         SCHOOL_ID,
         newCalendar({ name: 'B', normalizedName: 'b' }),
@@ -240,7 +243,7 @@ describe('PrismaDiningCalendarRepository', () => {
       const { id } = await repository.create(SCHOOL_ID, newCalendar());
       const instant = new Date('2027-07-01T08:00:00Z');
 
-      const archived = await repository.archive(SCHOOL_ID, id, instant);
+      const archived = await repository.archive(SCHOOL_ID, id, instant, true);
 
       expect(archived.archivedAt).toEqual(instant);
       await expect(
@@ -260,7 +263,7 @@ describe('PrismaDiningCalendarRepository', () => {
         'changePrice',
         (id: string, school: string) => repository.changePrice(school, id, '2026-11-11', 1),
       ],
-      ['archive', (id: string, school: string) => repository.archive(school, id, new Date())],
+      ['archive', (id: string, school: string) => repository.archive(school, id, new Date(), true)],
     ] as const;
 
     it.each(writes)(
@@ -279,7 +282,7 @@ describe('PrismaDiningCalendarRepository', () => {
       '%s: an archived calendar is read only, writing nothing',
       async (_name, write) => {
         const { id } = await repository.create(SCHOOL_ID, newCalendar());
-        await repository.archive(SCHOOL_ID, id, new Date('2027-07-01T08:00:00Z'));
+        await repository.archive(SCHOOL_ID, id, new Date('2027-07-01T08:00:00Z'), true);
         const before = await snapshot();
 
         await expect(write(id, SCHOOL_ID)).rejects.toBeInstanceOf(DiningCalendarArchived);
@@ -329,7 +332,7 @@ describe('PrismaDiningCalendarRepository', () => {
 
       const [replaced, archived] = await Promise.allSettled([
         repository.replaceClosedDays(SCHOOL_ID, id, ['2026-10-12']),
-        repository.archive(SCHOOL_ID, id, new Date()),
+        repository.archive(SCHOOL_ID, id, new Date(), true),
       ]);
 
       expect(archived.status).toBe('fulfilled');

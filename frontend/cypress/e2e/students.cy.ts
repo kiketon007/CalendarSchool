@@ -628,7 +628,7 @@ describe('students', () => {
       studentRow('García López, Juan').should('contain', '2º Primaria · Sin clase');
     });
 
-    it('turns the cafeteria to "No", which drops the scholarship and the food type', () => {
+    it('turns the cafeteria to "No", which hides the scholarship and the food type but keeps them saved', () => {
       populate();
       cy.visit('/alumnos');
       editLink('García López, Juan').click();
@@ -643,8 +643,9 @@ describe('students', () => {
       editLink('García López, Juan').click();
       cy.get('input#student-cafeteria-no').should('be.checked');
       cy.get('#student-foodType').should('not.exist');
+      // US-COMEDOR-2: dar de baja del comedor no borra la beca ni el tipo de comida guardados.
       cafeteriaYes().click();
-      cy.get('#student-foodType').should('have.value', '');
+      cy.get('#student-foodType').should('have.value', 'Vegetariana');
     });
 
     it('assigns a course to a student whose course was deleted, asking for it before saving', () => {

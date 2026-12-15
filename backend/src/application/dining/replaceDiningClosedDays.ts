@@ -1,5 +1,6 @@
 import type { DiningCalendar } from '../../domain/dining/diningCalendar.js';
 import type { DiningCalendarRepository } from '../../domain/dining/diningCalendarRepository.js';
+import { DiningClosedDaysHaveLists } from '../../domain/dining/diningErrors.js';
 import { normalizeClosedDays } from '../../domain/dining/diningRules.js';
 import type { ApplicationLogger } from '../applicationLogger.js';
 import { ValidationError } from '../validationError.js';
@@ -62,7 +63,23 @@ export class ReplaceDiningClosedDays {
       return current;
     }
 
-    const updated = await diningCalendarRepository.replaceClosedDays(schoolId, calendarId, days);
+    let updated: DiningCalendar;
+    try {
+      updated = await diningCalendarRepository.replaceClosedDays(schoolId, calendarId, days);
+    } catch (error) {
+      if (error instanceof DiningClosedDaysHaveLists) {
+        // Un `NOT_ALLOWED` por cada posición del cuerpo cuyo día ya tiene lista.
+        const withList = new Set(error.dates);
+        throw new ValidationError(
+          parsed.data.flatMap((date, position) =>
+            withList.has(date)
+              ? [{ field: `closedDays[${String(position)}]`, code: 'NOT_ALLOWED' as const }]
+              : [],
+          ),
+        );
+      }
+      throw error;
+    }
     logger.info(
       {
         event: 'DINING_CALENDAR_UPDATED',

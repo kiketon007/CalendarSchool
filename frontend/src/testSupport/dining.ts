@@ -1,3 +1,5 @@
+import type { Course } from '../services/coursesService';
+import type { DiningAttendance } from '../services/diningAttendanceService';
 import type { DiningCalendar, DiningCalendarSummary } from '../services/diningCalendarsService';
 import type { SessionData } from '../services/sessionService';
 
@@ -27,6 +29,7 @@ export const activeCalendar: DiningCalendar = {
   endDate: '2027-06-22',
   archivedAt: null,
   closedDays: ['2026-10-12'],
+  daysWithoutList: [],
   prices: [
     { effectiveFrom: '2026-09-08', priceCents: 650 },
     { effectiveFrom: '2027-01-12', priceCents: 700 },
@@ -41,6 +44,7 @@ export const archivedCalendar: DiningCalendar = {
   endDate: '2026-06-19',
   archivedAt: '2026-07-01T08:00:00.000Z',
   closedDays: ['2025-12-24'],
+  daysWithoutList: [],
   prices: [{ effectiveFrom: '2025-09-08', priceCents: 600 }],
 };
 
@@ -48,4 +52,68 @@ export const archivedCalendar: DiningCalendar = {
 export function summaryOf(calendar: DiningCalendar): DiningCalendarSummary {
   const { id, name, startDate, endDate, archivedAt } = calendar;
   return { id, name, startDate, endDate, archivedAt };
+}
+
+export const CLASS_A_ID = '0192f5a0-0000-7000-8000-0000000000e1';
+export const CLASS_B_ID = '0192f5a0-0000-7000-8000-0000000000e2';
+export const ANA_ID = '0192f5a0-0000-7000-8000-0000000000b1';
+export const LUIS_ID = '0192f5a0-0000-7000-8000-0000000000b2';
+export const PABLO_ID = '0192f5a0-0000-7000-8000-0000000000b3';
+
+const schoolClass = (id: string, name: string): Course['classes'][number] => ({
+  id,
+  name,
+  tutor: null,
+  studentCount: 0,
+  assignmentCount: 0,
+});
+
+/** «1º Primaria» con las clases A y B y «2º Primaria» sin clases. */
+export const courses: Course[] = [
+  {
+    id: '0192f5a0-0000-7000-8000-0000000000d1',
+    name: '1º Primaria',
+    createdAt: '2026-10-19T09:30:00.000Z',
+    studentCount: 0,
+    classes: [schoolClass(CLASS_A_ID, 'A'), schoolClass(CLASS_B_ID, 'B')],
+  },
+  {
+    id: '0192f5a0-0000-7000-8000-0000000000d2',
+    name: '2º Primaria',
+    createdAt: '2026-10-19T09:31:00.000Z',
+    studentCount: 0,
+    classes: [],
+  },
+];
+
+/** El panel de hoy de «1º Primaria · A»: dos alumnos de comedor (Ana con beca) y Pablo por añadir. */
+export function attendanceOf(overrides: Partial<DiningAttendance> = {}): DiningAttendance {
+  return {
+    date: '2026-11-10',
+    status: 'OPEN',
+    class: { id: CLASS_A_ID, name: 'A' },
+    course: { id: '0192f5a0-0000-7000-8000-0000000000d1', name: '1º Primaria' },
+    listSaved: false,
+    savedAt: null,
+    students: [
+      {
+        id: LUIS_ID,
+        firstName: 'Luis',
+        lastName: 'Abad',
+        scholarship: false,
+        attended: false,
+        added: false,
+      },
+      {
+        id: ANA_ID,
+        firstName: 'Ana',
+        lastName: 'Zapata',
+        scholarship: true,
+        attended: false,
+        added: false,
+      },
+    ],
+    addableStudents: [{ id: PABLO_ID, firstName: 'Pablo', lastName: 'Mora' }],
+    ...overrides,
+  };
 }

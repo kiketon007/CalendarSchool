@@ -1883,13 +1883,15 @@
       },
       "startDate": {
         "REQUIRED": "Indica el inicio del periodo.",
-        "INVALID_FORMAT": "El inicio no es una fecha válida."
+        "INVALID_FORMAT": "El inicio no es una fecha válida.",
+        "NOT_ALLOWED": "El inicio no puede ser posterior a una lista de asistencia ya guardada."
       },
       "endDate": {
         "REQUIRED": "Indica el fin del periodo.",
         "INVALID_FORMAT": "El fin no es una fecha válida.",
         "INVALID_RANGE": "El fin no puede ser anterior al inicio.",
-        "TOO_LONG": "El periodo puede durar como mucho 12 meses."
+        "TOO_LONG": "El periodo puede durar como mucho 12 meses.",
+        "NOT_ALLOWED": "El fin no puede ser anterior a una lista de asistencia ya guardada."
       },
       "price": {
         "REQUIRED": "Indica el precio.",
@@ -1927,7 +1929,8 @@
         "saved": "Días sin comedor guardados",
         "unsaved": "Hay cambios sin guardar.",
         "discard": "Descartar los cambios",
-        "leaveWarning": "Hay días sin guardar. ¿Quieres salir sin guardarlos?"
+        "leaveWarning": "Hay días sin guardar. ¿Quieres salir sin guardarlos?",
+        "lists": "No se pueden marcar sin comedor estos días porque ya tienen lista: {{dates}}."
       },
       "range": {
         "title": "Marcar un rango",
@@ -1980,7 +1983,74 @@
       "cancel": "Cancelar",
       "confirm": "Archivar",
       "archiving": "Archivando…",
-      "error": "No se ha podido archivar el calendario. Inténtalo de nuevo."
+      "error": "No se ha podido archivar el calendario. Inténtalo de nuevo.",
+      "daysTitle": "Días de comedor sin lista",
+      "daysIntro": "Estos días de comedor ya pasaron y ninguna clase tiene lista:",
+      "daysMore": "y {{count}} más",
+      "confirmWithDays": "Archivar de todos modos",
+      "daysChanged": "Han cambiado los días sin lista. Revísalos y confirma de nuevo."
+    },
+    "attendance": {
+      "section": {
+        "title": "Pasar lista",
+        "loading": "Comprobando si hoy hay comedor…",
+        "loadError": "No se ha podido comprobar el comedor de hoy. Inténtalo de nuevo.",
+        "open": "Hoy, {{date}}, hay comedor.",
+        "closed": "Hoy no hay comedor: {{reason}}.",
+        "classLabel": "Clase",
+        "classPlaceholder": "Elige una clase",
+        "submit": "Pasar lista",
+        "noClasses": "Todavía no hay clases en el colegio.",
+        "goToCourses": "Ir a Cursos"
+      },
+      "reasons": {
+        "WEEKEND": "es fin de semana",
+        "CLOSED": "es un día sin comedor",
+        "OUTSIDE_PERIOD": "queda fuera del periodo del calendario",
+        "NO_ACTIVE_CALENDAR": "no hay un calendario del comedor vigente",
+        "FUTURE": "es un día futuro"
+      },
+      "panel": {
+        "eyebrow": "Comedor",
+        "title": "Pasar lista de {{course}} · {{class}}",
+        "loading": "Cargando la lista…",
+        "loadError": "No se ha podido cargar la lista. Inténtalo de nuevo.",
+        "retry": "Reintentar",
+        "notFound": "Esta clase no existe o ya no está disponible.",
+        "backToDining": "Volver al comedor",
+        "dayLabel": "Día",
+        "dayHelp": "Como mucho, hoy.",
+        "closed": "No se puede pasar lista: {{reason}}.",
+        "saved": "Lista guardada a las {{time}}",
+        "notSaved": "Todavía no se ha pasado lista.",
+        "studentsTitle": "Alumnos",
+        "scholarship": "Beca",
+        "added": "Añadido",
+        "remove": "Quitar",
+        "removeNamed": "Quitar a {{name}} de la lista",
+        "markAll": "Marcar a todos",
+        "count_one": "{{attended}} de {{count}} asistente",
+        "count_other": "{{attended}} de {{count}} asistentes",
+        "empty": "Esta clase no tiene alumnos que coman en el comedor.",
+        "addTitle": "Añadir un alumno de la clase",
+        "addHelp": "Para un alumno que hoy come sin tener comedor: cuenta solo hoy y no cambia su ficha.",
+        "addLabel": "Alumno sin comedor",
+        "addPlaceholder": "Elige un alumno",
+        "addSubmit": "Añadir a la lista",
+        "save": "Guardar la lista",
+        "saving": "Guardando…",
+        "savedNotice": "Lista guardada",
+        "saveError": "No se ha podido guardar la lista. Inténtalo de nuevo.",
+        "notOpenError": "El día ya no admite lista. Se ha recargado el panel.",
+        "rejected": "Algún alumno ya no es de esta clase. Se ha recargado el panel con los datos actuales.",
+        "forbidden": "Solo puedes pasar lista del día de hoy."
+      },
+      "unsaved": {
+        "title": "Cambios sin guardar",
+        "body": "Tienes cambios sin guardar en la lista. ¿Quieres salir sin guardarlos?",
+        "stay": "Seguir en la lista",
+        "leave": "Salir sin guardar"
+      }
     }
   }
 }

@@ -106,7 +106,10 @@ function api(harness: Harness, token: string) {
       request(harness.app).put(`${BASE}/${id}/days`).set(auth).send({ closedDays }),
     price: (id: string, priceCents: number) =>
       request(harness.app).put(`${BASE}/${id}/price`).set(auth).send({ priceCents }),
-    archive: (id: string) => request(harness.app).post(`${BASE}/${id}/archive`).set(auth),
+    // Estos tests recorren el ciclo del calendario: confirman los días sin lista, que son todos los del curso
+    // ya pasado (la regla de los días sin lista se prueba en `diningAttendance.int.test.ts`).
+    archive: (id: string, body: object = { confirmDaysWithoutList: true }) =>
+      request(harness.app).post(`${BASE}/${id}/archive`).set(auth).send(body),
   };
 }
 

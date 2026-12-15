@@ -383,6 +383,42 @@ describe('loadConfig', () => {
     });
   });
 
+  describe('business date override (E2E only)', () => {
+    const productionEnv = {
+      ...validEnv,
+      NODE_ENV: 'production',
+      ORIGIN_VERIFY_SECRET: originVerifySecret,
+      RECAPTCHA_V3_SECRET: 'v3-secret-value',
+      RECAPTCHA_V2_SECRET: 'v2-secret-value',
+    };
+
+    it('is absent by default', () => {
+      expect(loadConfig(validEnv).businessDateOverride).toBeUndefined();
+    });
+
+    it('is read as a date outside production', () => {
+      const config = loadConfig({ ...validEnv, BUSINESS_DATE_OVERRIDE: '2026-11-10' });
+
+      expect(config.businessDateOverride).toBe('2026-11-10');
+    });
+
+    it.each(['2026-11-1', 'hoy', '2026-02-30', '2026-13-01', ''])(
+      'fails naming BUSINESS_DATE_OVERRIDE with %j',
+      (value) => {
+        expect(() => loadConfig({ ...validEnv, BUSINESS_DATE_OVERRIDE: value })).toThrow(
+          /BUSINESS_DATE_OVERRIDE/,
+        );
+      },
+    );
+
+    it('fails naming BUSINESS_DATE_OVERRIDE in production: it would change the day of every school', () => {
+      expect(loadConfig(productionEnv).businessDateOverride).toBeUndefined();
+      expect(() => loadConfig({ ...productionEnv, BUSINESS_DATE_OVERRIDE: '2026-11-10' })).toThrow(
+        /BUSINESS_DATE_OVERRIDE/,
+      );
+    });
+  });
+
   describe('origin verification settings', () => {
     const productionEnv = {
       ...validEnv,
