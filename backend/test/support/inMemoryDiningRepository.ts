@@ -85,11 +85,19 @@ export class InMemoryDiningRepository implements DiningCalendarRepository {
     return Promise.resolve(found?.schoolId === schoolId ? found.calendar : null);
   }
 
-  async update(
+  update(
     schoolId: string,
     calendarId: string,
     changes: DiningCalendarChanges,
   ): Promise<DiningCalendar> {
+    return rejecting(() => this.applyUpdate(schoolId, calendarId, changes));
+  }
+
+  private applyUpdate(
+    schoolId: string,
+    calendarId: string,
+    changes: DiningCalendarChanges,
+  ): DiningCalendar {
     const entry = this.writable(schoolId, calendarId);
     if (
       changes.normalizedName !== undefined &&
@@ -121,33 +129,44 @@ export class InMemoryDiningRepository implements DiningCalendarRepository {
     });
   }
 
-  async replaceClosedDays(
+  replaceClosedDays(
     schoolId: string,
     calendarId: string,
     closedDays: readonly IsoDate[],
   ): Promise<DiningCalendar> {
-    const entry = this.writable(schoolId, calendarId);
-    if (closedDays.some(isWeekend)) {
-      throw new Error('Un fin de semana no se guarda');
-    }
-    return this.save(entry, { closedDays: [...closedDays].sort() });
+    return rejecting(() => {
+      const entry = this.writable(schoolId, calendarId);
+      if (closedDays.some(isWeekend)) {
+        throw new Error('Un fin de semana no se guarda');
+      }
+      return this.save(entry, { closedDays: [...closedDays].sort() });
+    });
   }
 
-  async changePrice(
+  changePrice(
     schoolId: string,
     calendarId: string,
     effectiveFrom: IsoDate,
     priceCents: number,
   ): Promise<DiningCalendar> {
-    const entry = this.writable(schoolId, calendarId);
-    const others = entry.calendar.prices.filter((price) => price.effectiveFrom !== effectiveFrom);
-    const prices = [...others, { effectiveFrom, priceCents }].sort((a, b) =>
-      a.effectiveFrom.localeCompare(b.effectiveFrom),
-    );
-    return this.save(entry, { prices });
+    return rejecting(() => {
+      const entry = this.writable(schoolId, calendarId);
+      const others = entry.calendar.prices.filter((price) => price.effectiveFrom !== effectiveFrom);
+      const prices = [...others, { effectiveFrom, priceCents }].sort((a, b) =>
+        a.effectiveFrom.localeCompare(b.effectiveFrom),
+      );
+      return this.save(entry, { prices });
+    });
   }
 
-  async archive(schoolId: string, calendarId: string, archivedAt: Date): Promise<DiningCalendar> {
-    return this.save(this.writable(schoolId, calendarId), { archivedAt });
+  archive(schoolId: string, calendarId: string, archivedAt: Date): Promise<DiningCalendar> {
+    return rejecting(() => this.save(this.writable(schoolId, calendarId), { archivedAt }));
   }
+}
+
+/** Ejecuta la escritura y convierte sus excepciones en un rechazo, como hace el repositorio real. */
+function rejecting<T>(write: () => T): Promise<T> {
+  return new Promise((resolve) => {
+    resolve(write());
+  });
 }
