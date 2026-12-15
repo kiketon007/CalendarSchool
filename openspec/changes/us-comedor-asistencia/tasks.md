@@ -93,6 +93,6 @@
 
 ## 15. Despliegue y comprobación en producción
 
-- [ ] 15.1 Abrir la PR con los grupos 0–14 y, tras integrarla la persona usuaria, verificar el despliegue automático, que la migración `add_dining_attendance` se aplica y el smoke test
-- [ ] 15.2 Comprobar en producción con `curl` que `/comedor/asistencia/<uuid>` sirve la SPA con la CSP, que el bundle contiene los textos nuevos y que `GET /api/dining/today` y `PUT /api/dining/attendance/…` sin token responden `401` (sin crear datos), y que la persona usuaria, con un navegador real, pasa lista como `MEMBER` y corrige un día como `ADMIN`, en escritorio y en el móvil
-- [ ] 15.3 Documentar el resultado en `reports/YYYY-MM-DD-step-15-production.md`
+- [x] 15.1 Abrir la PR con los grupos 0–14 y, tras integrarla la persona usuaria, verificar el despliegue automático, que la migración `add_dining_attendance` se aplica y el smoke test
+- [x] 15.2 Comprobar en producción con `curl` que `/comedor/asistencia/<uuid>` sirve la SPA con la CSP, que el bundle contiene los textos nuevos y que `GET /api/dining/today` y `PUT /api/dining/attendance/…` sin token responden `401` (sin crear datos), y que la persona usuaria, con un navegador real, pasa lista como `MEMBER` y corrige un día como `ADMIN`, en escritorio y en el móvil
+- [x] 15.3 Documentar el resultado en `reports/YYYY-MM-DD-step-15-production.md`
