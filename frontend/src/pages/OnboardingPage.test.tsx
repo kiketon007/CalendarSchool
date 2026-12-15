@@ -22,7 +22,7 @@ const sessionData: SessionData = {
 const member: SessionData = { ...sessionData, user: { ...sessionData.user, role: 'MEMBER' } };
 
 const features = es.onboarding.features;
-/** Las siete secciones de trabajo, en el orden de la portada. */
+/** Las ocho secciones de trabajo, en el orden de la portada. */
 const SECTIONS = [
   ['schedules', '/horarios'],
   ['courses', '/cursos'],
@@ -31,6 +31,7 @@ const SECTIONS = [
   ['calendars', '/calendarios'],
   ['subjects', '/asignaturas'],
   ['constraints', '/reglas'],
+  ['dining', '/comedor'],
 ] as const;
 
 describe('OnboardingPage', () => {
@@ -131,14 +132,14 @@ describe('OnboardingPage', () => {
       expect(screen.getByRole('heading', { level: 2, name: features.title })).toBeInTheDocument();
     });
 
-    it('links seven sections, in order, each with its description', async () => {
+    it('links eight sections, in order, each with its description', async () => {
       refresh.mockResolvedValue({ status: 'authenticated', data: member });
 
       renderAtOnboarding();
 
       await screen.findByTestId('onboarding-page');
       const links = screen.getAllByRole('link');
-      expect(links).toHaveLength(7);
+      expect(links).toHaveLength(8);
       SECTIONS.forEach(([key, to], index) => {
         const text = features[key];
         expect(links[index]).toHaveAttribute('href', to);
@@ -147,13 +148,13 @@ describe('OnboardingPage', () => {
       });
     });
 
-    it('does not show the canteen or any coming soon badge', async () => {
+    it('does not show a card without a destination or any coming soon badge', async () => {
       refresh.mockResolvedValue({ status: 'authenticated', data: sessionData });
 
       renderAtOnboarding();
 
       const page = await screen.findByTestId('onboarding-page');
-      expect(page).not.toHaveTextContent(/comedor/i);
+      expect(page).not.toHaveTextContent(/gestión de comedor/i);
       expect(page).not.toHaveTextContent(/próximamente/i);
       expect(screen.queryByRole('article')).toBeNull();
     });
@@ -170,7 +171,7 @@ describe('OnboardingPage', () => {
       expect(
         screen.getByRole('link', { name: new RegExp(es.onboarding.admin.users.name) }),
       ).toHaveAttribute('href', '/usuarios');
-      expect(screen.getAllByRole('link')).toHaveLength(8);
+      expect(screen.getAllByRole('link')).toHaveLength(9);
     });
 
     it('hides the administration section from a MEMBER', async () => {
@@ -185,8 +186,8 @@ describe('OnboardingPage', () => {
   });
 
   it.each([
-    ['an ADMIN', sessionData, ['H1', 'H2', ...Array<string>(7).fill('H3'), 'H2', 'H3']],
-    ['a MEMBER', member, ['H1', 'H2', ...Array<string>(7).fill('H3')]],
+    ['an ADMIN', sessionData, ['H1', 'H2', ...Array<string>(8).fill('H3'), 'H2', 'H3']],
+    ['a MEMBER', member, ['H1', 'H2', ...Array<string>(8).fill('H3')]],
   ])('orders the headings h1, h2 and h3 for %s', async (_who, data, expected) => {
     refresh.mockResolvedValue({ status: 'authenticated', data });
 

@@ -1,0 +1,165 @@
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { StrictMode } from 'react';
+import { MemoryRouter, Route, Routes, type InitialEntry } from 'react-router';
+import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
+import es from '../i18n/es.json';
+import i18n from '../i18n/i18n';
+import { diningCalendarsService } from '../services/diningCalendarsService';
+import { sessionService } from '../services/sessionService';
+import { SessionProvider } from '../session/SessionProvider';
+import {
+  ACTIVE_ID,
+  ARCHIVED_ID,
+  activeCalendar,
+  archivedCalendar,
+  sessionOf,
+  summaryOf,
+} from '../testSupport/dining';
+import { wcagViolations } from '../testSupport/wcag';
+import { DiningPage } from './DiningPage';
+
+const texts = es.dining;
+
+describe('DiningPage', () => {
+  let refresh: MockInstance<typeof sessionService.refresh>;
+  let list: MockInstance<typeof diningCalendarsService.list>;
+  let get: MockInstance<typeof diningCalendarsService.get>;
+
+  function signInAs(role: 'ADMIN' | 'MEMBER') {
+    refresh.mockResolvedValue({ status: 'authenticated', data: sessionOf(role) });
+  }
+
+  beforeEach(() => {
+    refresh = vi.spyOn(sessionService, 'refresh');
+    signInAs('ADMIN');
+    list = vi.spyOn(diningCalendarsService, 'list');
+    get = vi.spyOn(diningCalendarsService, 'get');
+    get.mockResolvedValue({ status: 'loaded', calendar: activeCalendar });
+  });
+
+  afterEach(async () => {
+    vi.useRealTimers();
+    refresh.mockRestore();
+    list.mockRestore();
+    get.mockRestore();
+    await i18n.changeLanguage('es');
+  });
+
+  function renderPage(entry: InitialEntry = '/comedor', strict = false) {
+    const tree = (
+      <MemoryRouter initialEntries={[entry]}>
+        <SessionProvider>
+          <Routes>
+            <Route path="/comedor" element={<DiningPage />} />
+          </Routes>
+        </SessionProvider>
+      </MemoryRouter>
+    );
+    return render(strict ? <StrictMode>{tree}</StrictMode> : tree);
+  }
+
+  it('offers to create the calendar to an administrator without calendars', async () => {
+    list.mockResolvedValue({ status: 'loaded', calendars: [] });
+    renderPage();
+
+    expect(await screen.findByText(texts.list.empty)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: texts.list.create })).toHaveAttribute(
+      'href',
+      '/comedor/calendarios/nuevo',
+    );
+    expect(screen.getByText(texts.list.noArchived)).toBeInTheDocument();
+    expect(get).not.toHaveBeenCalled();
+  });
+
+  it('shows the active calendar with its period and the price of today, and the archived ones below', async () => {
+    list.mockResolvedValue({
+      status: 'loaded',
+      calendars: [summaryOf(activeCalendar), summaryOf(archivedCalendar)],
+    });
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2027-02-01T12:00:00Z'));
+    renderPage();
+
+    expect(await screen.findByRole('heading', { name: /2026-2027/u })).toBeInTheDocument();
+    expect(await screen.findByText(/Precio actual: 7,00/u)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Ver el calendario 2026-2027' })).toHaveAttribute(
+      'href',
+      `/comedor/calendarios/${ACTIVE_ID}`,
+    );
+    expect(screen.getByRole('link', { name: 'Ver el calendario 2025-2026' })).toHaveAttribute(
+      'href',
+      `/comedor/calendarios/${ARCHIVED_ID}`,
+    );
+    expect(screen.queryByText(texts.list.empty)).not.toBeInTheDocument();
+  });
+
+  it('still shows the active calendar when its price cannot be read', async () => {
+    list.mockResolvedValue({ status: 'loaded', calendars: [summaryOf(activeCalendar)] });
+    get.mockResolvedValue({ status: 'unavailable' });
+    renderPage();
+
+    expect(await screen.findByRole('heading', { name: /2026-2027/u })).toBeInTheDocument();
+    expect(screen.queryByText(/Precio actual/u)).not.toBeInTheDocument();
+  });
+
+  it('asks for the list once even when StrictMode runs the effect twice', async () => {
+    list.mockResolvedValue({ status: 'loaded', calendars: [] });
+    renderPage('/comedor', true);
+
+    await screen.findByText(texts.list.empty);
+
+    expect(list).toHaveBeenCalledTimes(1);
+  });
+
+  it('offers to retry when the list fails', async () => {
+    const user = userEvent.setup();
+    list.mockResolvedValueOnce({ status: 'unavailable' });
+    list.mockResolvedValueOnce({ status: 'loaded', calendars: [] });
+    renderPage();
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(texts.loadError);
+    await user.click(screen.getByRole('button', { name: texts.retry }));
+
+    expect(await screen.findByText(texts.list.empty)).toBeInTheDocument();
+    expect(list).toHaveBeenCalledTimes(2);
+  });
+
+  it('tells a member that only administrators set it up, without asking the server', async () => {
+    signInAs('MEMBER');
+    renderPage();
+
+    expect(await screen.findByText(texts.memberOnly)).toBeInTheDocument();
+    expect(list).not.toHaveBeenCalled();
+    expect(get).not.toHaveBeenCalled();
+  });
+
+  it('shows the notice that the previous page left, as plain text', async () => {
+    list.mockResolvedValue({ status: 'loaded', calendars: [summaryOf(activeCalendar)] });
+    renderPage({ pathname: '/comedor', state: { diningArchived: '<b>2025-2026</b>' } });
+
+    expect(await screen.findByText('Calendario «<b>2025-2026</b>» archivado')).toBeInTheDocument();
+  });
+
+  it('ignores a notice with another shape', async () => {
+    list.mockResolvedValue({ status: 'loaded', calendars: [] });
+    renderPage({ pathname: '/comedor', state: { diningCreated: 42 } });
+
+    await screen.findByText(texts.list.empty);
+    expect(screen.queryByText(/creado/u)).not.toBeInTheDocument();
+  });
+
+  it('has no accessibility violations', async () => {
+    list.mockResolvedValue({
+      status: 'loaded',
+      calendars: [summaryOf(activeCalendar), summaryOf(archivedCalendar)],
+    });
+    const { container } = renderPage();
+    await screen.findByRole('heading', { name: /2026-2027/u });
+    await waitFor(() => {
+      expect(screen.getByText(/Precio actual/u)).toBeInTheDocument();
+    });
+
+    expect(await wcagViolations(container)).toEqual([]);
+  });
+});

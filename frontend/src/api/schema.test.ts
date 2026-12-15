@@ -871,6 +871,94 @@ describe('generated API types', () => {
     }>();
   });
 
+  it('describe the dining calendars, which only an administrator reads and writes', () => {
+    type Collection = paths['/api/dining/calendars'];
+    type One = paths['/api/dining/calendars/{id}'];
+    type Days = paths['/api/dining/calendars/{id}/days'];
+    type Price = paths['/api/dining/calendars/{id}/price'];
+    type Archive = paths['/api/dining/calendars/{id}/archive'];
+    expectTypeOf<keyof Collection['get']['responses']>().toEqualTypeOf<
+      200 | 401 | 403 | 500 | 503
+    >();
+    expectTypeOf<keyof Collection['post']['responses']>().toEqualTypeOf<
+      201 | 400 | 401 | 403 | 409 | 500 | 503
+    >();
+    expectTypeOf<keyof One['get']['responses']>().toEqualTypeOf<
+      200 | 401 | 403 | 404 | 500 | 503
+    >();
+    expectTypeOf<keyof One['patch']['responses']>().toEqualTypeOf<
+      200 | 400 | 401 | 403 | 404 | 409 | 500 | 503
+    >();
+    expectTypeOf<keyof Days['put']['responses']>().toEqualTypeOf<
+      200 | 400 | 401 | 403 | 404 | 409 | 500 | 503
+    >();
+    expectTypeOf<keyof Price['put']['responses']>().toEqualTypeOf<
+      200 | 400 | 401 | 403 | 404 | 409 | 500 | 503
+    >();
+    expectTypeOf<keyof Archive['post']['responses']>().toEqualTypeOf<
+      200 | 401 | 403 | 404 | 409 | 500 | 503
+    >();
+    expectTypeOf<
+      Collection['get']['responses'][200]['content']['application/json']
+    >().toEqualTypeOf<Schemas['DiningCalendarListResponse']>();
+    expectTypeOf<Collection['post']['requestBody']['content']['application/json']>().toEqualTypeOf<
+      Schemas['CreateDiningCalendarRequest']
+    >();
+    expectTypeOf<One['patch']['requestBody']['content']['application/json']>().toEqualTypeOf<
+      Schemas['UpdateDiningCalendarRequest']
+    >();
+    expectTypeOf<Days['put']['requestBody']['content']['application/json']>().toEqualTypeOf<
+      Schemas['ReplaceDiningClosedDaysRequest']
+    >();
+    expectTypeOf<Price['put']['requestBody']['content']['application/json']>().toEqualTypeOf<
+      Schemas['ChangeDiningPriceRequest']
+    >();
+    expectTypeOf<Archive['post']['responses'][200]['content']['application/json']>().toEqualTypeOf<
+      Schemas['DiningCalendarResponse']
+    >();
+    expectTypeOf<
+      | 'DINING_CALENDAR_ALREADY_EXISTS'
+      | 'DINING_CALENDAR_ALREADY_ACTIVE'
+      | 'DINING_CALENDAR_ARCHIVED'
+    >().toExtend<Schemas['ErrorCode']>();
+    expectTypeOf<Schemas['IsoDate']>().toEqualTypeOf<string>();
+    expectTypeOf<Schemas['DiningPrice']>().toEqualTypeOf<{
+      effectiveFrom: string;
+      priceCents: number;
+    }>();
+    expectTypeOf<Schemas['DiningCalendarSummary']>().toEqualTypeOf<{
+      id: string;
+      name: string;
+      startDate: string;
+      endDate: string;
+      archivedAt: string | null;
+    }>();
+    expectTypeOf<Schemas['DiningCalendar']>().toExtend<Schemas['DiningCalendarSummary']>();
+    expectTypeOf<Schemas['DiningCalendar']['closedDays']>().toEqualTypeOf<string[]>();
+    expectTypeOf<Schemas['DiningCalendar']['prices']>().toEqualTypeOf<Schemas['DiningPrice'][]>();
+    expectTypeOf<Schemas['CreateDiningCalendarRequest']>().toEqualTypeOf<{
+      name: string;
+      startDate: string;
+      endDate: string;
+      priceCents: number;
+    }>();
+    expectTypeOf<Schemas['UpdateDiningCalendarRequest']>().toEqualTypeOf<{
+      name?: string;
+      startDate?: string;
+      endDate?: string;
+    }>();
+    expectTypeOf<Schemas['ReplaceDiningClosedDaysRequest']>().toEqualTypeOf<{
+      closedDays: string[];
+    }>();
+    expectTypeOf<Schemas['ChangeDiningPriceRequest']>().toEqualTypeOf<{ priceCents: number }>();
+    expectTypeOf<Schemas['DiningCalendarListResponse']['data']>().toEqualTypeOf<{
+      calendars: Schemas['DiningCalendarSummary'][];
+    }>();
+    expectTypeOf<Schemas['DiningCalendarResponse']['data']>().toEqualTypeOf<{
+      calendar: Schemas['DiningCalendar'];
+    }>();
+  });
+
   it('describe the assignments of the professors of a course, which anyone reads and writes', () => {
     type Path = paths['/api/courses/{id}/assignments'];
     expectTypeOf<keyof Path['get']['responses']>().toEqualTypeOf<200 | 401 | 404 | 500 | 503>();

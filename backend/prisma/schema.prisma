@@ -154,6 +154,7 @@ model School {
   professorAssignments      ProfessorAssignment[]
   schedules                 Schedule[]
   scheduleGenerations       ScheduleGeneration[]
+  diningCalendars           DiningCalendar[]
 
   @@unique([normalizedName, municipalityCode])
   @@map("schools")
@@ -672,4 +673,56 @@ model ScheduleGeneration {
   @@index([schoolId, createdAt])
   @@index([scheduleId])
   @@map("schedule_generations")
+}
+
+/// Calendario del comedor de un colegio (US-COMEDOR-1): el periodo del curso escolar. Un colegio tiene un solo
+/// calendario vigente (`archived_at` nulo) y los archivados son de solo lectura. Las fechas son `DATE` sin hora
+/// (el repositorio las convierte a `AAAA-MM-DD`). Escritos a mano en la migración: el índice único parcial
+/// `dining_calendars_active_school_key` (un vigente por colegio) y `CHECK end_date >= start_date`; revisa el
+/// SQL de cada `prisma migrate dev` posterior.
+model DiningCalendar {
+  /// UUIDv7 generado por la aplicación.
+  id             String            @id @db.Uuid
+  schoolId       String            @map("school_id") @db.Uuid
+  /// Nombre tal como se muestra: recortado y con los espacios colapsados.
+  name           String            @db.VarChar(50)
+  /// Nombre en minúsculas, recortado y con los espacios colapsados; sirve para la unicidad.
+  normalizedName String            @map("normalized_name") @db.VarChar(50)
+  startDate      DateTime          @map("start_date") @db.Date
+  endDate        DateTime          @map("end_date") @db.Date
+  /// Nulo mientras el calendario está vigente.
+  archivedAt     DateTime?         @map("archived_at") @db.Timestamptz()
+  createdAt      DateTime          @default(now()) @map("created_at") @db.Timestamptz()
+  updatedAt      DateTime          @updatedAt @map("updated_at") @db.Timestamptz()
+  school         School            @relation(fields: [schoolId], references: [id])
+  closedDays     DiningClosedDay[]
+  prices         DiningPrice[]
+
+  @@unique([schoolId, normalizedName])
+  @@map("dining_calendars")
+}
+
+/// Un día laborable sin comedor. Los fines de semana nunca se guardan (siempre son días sin comedor): un
+/// `CHECK` escrito a mano en la migración rechaza sábados y domingos.
+model DiningClosedDay {
+  calendarId String         @map("calendar_id") @db.Uuid
+  date       DateTime       @db.Date
+  calendar   DiningCalendar @relation(fields: [calendarId], references: [id], onDelete: Cascade)
+
+  @@id([calendarId, date])
+  @@map("dining_closed_days")
+}
+
+/// Tramo de precio del comedor: desde `effective_from` cada día cuesta `price_cents` céntimos por persona.
+/// El precio de un día es el del mayor `effective_from` menor o igual que él. Los tramos de hoy y anteriores no
+/// cambian nunca (lo garantiza la aplicación). `CHECK` de 0 a 9999 escrito a mano en la migración.
+model DiningPrice {
+  calendarId    String         @map("calendar_id") @db.Uuid
+  effectiveFrom DateTime       @map("effective_from") @db.Date
+  priceCents    Int            @map("price_cents")
+  createdAt     DateTime       @default(now()) @map("created_at") @db.Timestamptz()
+  calendar      DiningCalendar @relation(fields: [calendarId], references: [id], onDelete: Cascade)
+
+  @@id([calendarId, effectiveFrom])
+  @@map("dining_prices")
 }

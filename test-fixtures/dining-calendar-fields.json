@@ -1,0 +1,73 @@
+{
+  "_comment": "Tabla de ejemplos de los campos de un calendario del comedor (US-COMEDOR-1), compartida por los tests del backend y del frontend. 'value': null = campo ausente. Un valor {repeat, times, prefix?, suffix?} se expande a prefix + repeat×times + suffix. Un valor {raw: x} se usa tal cual (x puede ser un número o cualquier otro tipo). 'code' es el código de campo que debe devolver la validación. En 'period', 'start' y 'end' son dos fechas válidas por separado y 'code' es el error de 'endDate' ('valid' no lleva código). 'closedDay' es un elemento de la lista de días sin comedor. 'closedDaysLength' son las longitudes de la lista: hasta 366 es válido y más da INVALID_LENGTH.",
+  "name": {
+    "valid": [
+      "2026-2027",
+      "Curso 26/27",
+      "  2026-2027  ",
+      "Ñ",
+      { "repeat": "a", "times": 50 }
+    ],
+    "invalid": [
+      { "value": null, "code": "REQUIRED" },
+      { "value": "", "code": "REQUIRED" },
+      { "value": "   ", "code": "REQUIRED" },
+      { "value": { "repeat": "a", "times": 51 }, "code": "INVALID_LENGTH" },
+      { "value": "<b>2026</b>", "code": "INVALID_CHARACTERS" },
+      { "value": "Curso 2026_2027", "code": "INVALID_CHARACTERS" },
+      { "value": { "raw": 2026 }, "code": "INVALID_FORMAT" }
+    ]
+  },
+  "date": {
+    "valid": ["2026-09-01", "2028-02-29", "2026-12-31"],
+    "invalid": [
+      { "value": null, "code": "REQUIRED" },
+      { "value": "", "code": "INVALID_FORMAT" },
+      { "value": "2026-9-1", "code": "INVALID_FORMAT" },
+      { "value": "01/09/2026", "code": "INVALID_FORMAT" },
+      { "value": "2026-09-01T00:00:00Z", "code": "INVALID_FORMAT" },
+      { "value": "2027-02-29", "code": "INVALID_FORMAT" },
+      { "value": "2026-13-01", "code": "INVALID_FORMAT" },
+      { "value": { "raw": 20260901 }, "code": "INVALID_FORMAT" }
+    ]
+  },
+  "period": {
+    "valid": [
+      { "start": "2026-09-01", "end": "2026-09-01" },
+      { "start": "2026-09-01", "end": "2027-06-30" },
+      { "start": "2026-09-01", "end": "2027-08-31" },
+      { "start": "2028-02-29", "end": "2029-02-28" }
+    ],
+    "invalid": [
+      { "start": "2027-06-30", "end": "2026-09-01", "code": "INVALID_RANGE" },
+      { "start": "2026-09-02", "end": "2026-09-01", "code": "INVALID_RANGE" },
+      { "start": "2026-09-01", "end": "2027-09-01", "code": "TOO_LONG" },
+      { "start": "2028-02-29", "end": "2029-03-01", "code": "TOO_LONG" }
+    ]
+  },
+  "priceCents": {
+    "valid": [{ "raw": 0 }, { "raw": 650 }, { "raw": 9999 }],
+    "invalid": [
+      { "value": null, "code": "REQUIRED" },
+      { "value": { "raw": -1 }, "code": "OUT_OF_RANGE" },
+      { "value": { "raw": 10000 }, "code": "OUT_OF_RANGE" },
+      { "value": { "raw": 6.5 }, "code": "INVALID_FORMAT" },
+      { "value": "650", "code": "INVALID_FORMAT" },
+      { "value": { "raw": null }, "code": "REQUIRED" },
+      { "value": { "raw": true }, "code": "INVALID_FORMAT" }
+    ]
+  },
+  "closedDay": {
+    "valid": ["2026-10-12", "2026-12-26", "2027-02-28"],
+    "invalid": [
+      { "value": { "raw": null }, "code": "REQUIRED" },
+      { "value": "2026-10-1", "code": "INVALID_FORMAT" },
+      { "value": "2027-02-30", "code": "INVALID_FORMAT" },
+      { "value": { "raw": 12 }, "code": "INVALID_FORMAT" }
+    ]
+  },
+  "closedDaysLength": {
+    "valid": [0, 1, 366],
+    "invalid": [{ "value": 367, "code": "INVALID_LENGTH" }]
+  }
+}

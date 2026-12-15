@@ -10,6 +10,9 @@ import { CreateCalendarPage } from './pages/CreateCalendarPage';
 import { CreateSubjectPage } from './pages/CreateSubjectPage';
 import { EditCalendarPage } from './pages/EditCalendarPage';
 import { CreateCoursePage } from './pages/CreateCoursePage';
+import { CreateDiningCalendarPage } from './pages/CreateDiningCalendarPage';
+import { DiningCalendarPage } from './pages/DiningCalendarPage';
+import { DiningPage } from './pages/DiningPage';
 import { EditCoursePage } from './pages/EditCoursePage';
 import { LoginPage } from './pages/LoginPage';
 import { OnboardingPage } from './pages/OnboardingPage';
@@ -86,11 +89,14 @@ export function App() {
         />
         <Route path="/horarios/anteriores" element={<PreviousSchedulesPage />} />
         <Route path="/horarios/anteriores/:id" element={<PreviousSchedulePage />} />
+        <Route path="/comedor" element={<DiningPage />} />
         <Route element={<RequireRole role="ADMIN" />}>
           <Route path="/calendarios/nuevo" element={<CreateCalendarPage />} />
           <Route path="/calendarios/:id/editar" element={<EditCalendarPage />} />
           <Route path="/asignaturas/nueva" element={<CreateSubjectPage />} />
           <Route path="/asignaturas/:id/editar" element={<EditSubjectPage />} />
+          <Route path="/comedor/calendarios/nuevo" element={<CreateDiningCalendarPage />} />
+          <Route path="/comedor/calendarios/:id" element={<DiningCalendarPage />} />
           <Route path="/usuarios" element={<UsersPage />} />
         </Route>
       </Route>

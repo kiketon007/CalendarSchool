@@ -13,7 +13,8 @@
     "calendars": "Calendarios",
     "subjects": "Asignaturas",
     "constraints": "Reglas",
-    "schedule": "Horarios"
+    "schedule": "Horarios",
+    "dining": "Comedor"
   },
   "shell": {
     "brandStart": "Calendar",
@@ -455,6 +456,10 @@
       "constraints": {
         "name": "Reglas",
         "description": "Cómo se reparten las sesiones y sus avisos."
+      },
+      "dining": {
+        "name": "Comedor",
+        "description": "El calendario del comedor, sus días sin comedor y su precio."
       }
     },
     "admin": {
@@ -1814,6 +1819,168 @@
         "consecutive": "Asignaturas consecutivas",
         "penalty": "Penalización actual"
       }
+    }
+  },
+  "dining": {
+    "eyebrow": "Servicios del colegio",
+    "title": "Comedor",
+    "description": "El calendario del comedor: el periodo del curso, los días sin comedor y el precio por persona y día.",
+    "memberOnly": "Solo los administradores configuran el calendario del comedor.",
+    "loading": "Cargando el calendario del comedor…",
+    "retry": "Reintentar",
+    "loadError": "No se ha podido cargar el calendario del comedor. Inténtalo de nuevo.",
+    "notFound": "Este calendario del comedor no existe o ya no está disponible.",
+    "backToDining": "Volver al comedor",
+    "status": {
+      "active": "Vigente",
+      "archived": "Archivado"
+    },
+    "notice": {
+      "created": "Calendario «{{name}}» creado",
+      "archived": "Calendario «{{name}}» archivado"
+    },
+    "list": {
+      "activeTitle": "Calendario vigente",
+      "archivedTitle": "Calendarios archivados",
+      "empty": "Todavía no hay calendario del comedor",
+      "emptyHelp": "Créalo para marcar los días sin comedor y fijar el precio.",
+      "create": "Crear calendario del comedor",
+      "view": "Ver calendario",
+      "viewNamed": "Ver el calendario {{name}}",
+      "period": "Del {{start}} al {{end}}",
+      "price": "Precio actual: {{price}} por persona y día",
+      "archivedAt": "Archivado el {{date}}",
+      "noArchived": "Todavía no hay calendarios archivados.",
+      "alreadyActiveHint": "Para crear otro, archiva antes el vigente."
+    },
+    "form": {
+      "createTitle": "Crear calendario del comedor",
+      "createEyebrow": "Comedor",
+      "intro": "Se propone el curso según la fecha de hoy. Puedes cambiarlo: el periodo dura como mucho 12 meses.",
+      "name": "Nombre",
+      "startDate": "Inicio del periodo",
+      "endDate": "Fin del periodo",
+      "price": "Precio por persona y día (€)",
+      "priceHelp": "En euros, con coma o punto y hasta 2 decimales. Por ejemplo, 6,50.",
+      "submit": "Crear calendario",
+      "submitting": "Creando…",
+      "cancel": "Cancelar",
+      "errors": {
+        "unavailable": "No se ha podido crear el calendario. Inténtalo de nuevo.",
+        "forbidden": "Solo los administradores pueden crear el calendario del comedor.",
+        "alreadyActive": "El colegio ya tiene un calendario del comedor vigente. Archívalo antes de crear otro.",
+        "goToDining": "Ir al comedor"
+      }
+    },
+    "fieldErrors": {
+      "invalid": "Revisa este campo.",
+      "name": {
+        "REQUIRED": "Escribe el nombre del calendario.",
+        "INVALID_LENGTH": "El nombre puede tener como mucho 50 caracteres.",
+        "INVALID_CHARACTERS": "El nombre solo admite letras, dígitos, º, ª, - y /.",
+        "INVALID_FORMAT": "El nombre no es válido.",
+        "DUPLICATE": "Ya existe un calendario del comedor con ese nombre."
+      },
+      "startDate": {
+        "REQUIRED": "Indica el inicio del periodo.",
+        "INVALID_FORMAT": "El inicio no es una fecha válida."
+      },
+      "endDate": {
+        "REQUIRED": "Indica el fin del periodo.",
+        "INVALID_FORMAT": "El fin no es una fecha válida.",
+        "INVALID_RANGE": "El fin no puede ser anterior al inicio.",
+        "TOO_LONG": "El periodo puede durar como mucho 12 meses."
+      },
+      "price": {
+        "REQUIRED": "Indica el precio.",
+        "INVALID_FORMAT": "Escribe un importe en euros, con hasta 2 decimales.",
+        "OUT_OF_RANGE": "El precio debe estar entre 0,00 € y 99,99 €.",
+        "NOT_ALLOWED": "El periodo ya ha terminado: no se puede cambiar el precio."
+      },
+      "from": {
+        "REQUIRED": "Indica el primer día del rango.",
+        "INVALID_FORMAT": "El primer día no es una fecha válida.",
+        "OUT_OF_RANGE": "El primer día queda fuera del periodo del calendario."
+      },
+      "to": {
+        "REQUIRED": "Indica el último día del rango.",
+        "INVALID_FORMAT": "El último día no es una fecha válida.",
+        "OUT_OF_RANGE": "El último día queda fuera del periodo del calendario.",
+        "INVALID_RANGE": "El último día no puede ser anterior al primero."
+      }
+    },
+    "calendar": {
+      "eyebrow": "Comedor",
+      "period": "Del {{start}} al {{end}}",
+      "archivedBanner": "Este calendario está archivado: solo se puede consultar.",
+      "archivedConflict": "Este calendario se archivó mientras lo editabas. Se han recargado sus datos.",
+      "saveError": "No se han podido guardar los cambios. Inténtalo de nuevo.",
+      "forbidden": "Solo los administradores pueden modificar el calendario del comedor.",
+      "days": {
+        "title": "Días sin comedor",
+        "intro": "Marca los días laborables en que no hay comedor. Los sábados y los domingos nunca hay comedor.",
+        "legend": "Pulsa un día para marcarlo o desmarcarlo. Nada se guarda hasta «Guardar los días».",
+        "count_one": "{{count}} día laborable sin comedor",
+        "count_other": "{{count}} días laborables sin comedor",
+        "save": "Guardar los días",
+        "saving": "Guardando…",
+        "saved": "Días sin comedor guardados",
+        "unsaved": "Hay cambios sin guardar.",
+        "discard": "Descartar los cambios",
+        "leaveWarning": "Hay días sin guardar. ¿Quieres salir sin guardarlos?"
+      },
+      "range": {
+        "title": "Marcar un rango",
+        "from": "Desde",
+        "to": "Hasta",
+        "mark": "Marcar los días laborables",
+        "unmark": "Desmarcar los días laborables"
+      },
+      "grid": {
+        "weekend": "Fin de semana",
+        "closed": "Sin comedor",
+        "open": "Con comedor",
+        "outside": "Fuera del periodo",
+        "dayHeader": "Días de la semana"
+      },
+      "price": {
+        "title": "Precio",
+        "intro": "El precio cambia desde mañana: el de los días ya pasados no se modifica nunca.",
+        "tiers": "Precios del periodo",
+        "from": "Desde el {{date}}",
+        "amount": "{{price}} por persona y día",
+        "newPrice": "Nuevo precio (€)",
+        "appliesFrom": "Se aplicará desde el {{date}}",
+        "periodEnded": "El periodo ya ha terminado: no se puede cambiar el precio.",
+        "submit": "Cambiar el precio",
+        "submitting": "Cambiando…",
+        "saved": "Precio cambiado: se aplica desde el {{date}}"
+      },
+      "data": {
+        "title": "Datos del calendario",
+        "name": "Nombre",
+        "startDate": "Inicio del periodo",
+        "endDate": "Fin del periodo",
+        "submit": "Guardar los datos",
+        "submitting": "Guardando…",
+        "saved": "Datos guardados",
+        "closedDaysDropped_one": "Se borrará {{count}} día sin comedor que queda fuera del nuevo periodo.",
+        "closedDaysDropped_other": "Se borrarán {{count}} días sin comedor que quedan fuera del nuevo periodo.",
+        "alreadyExists": "Ya existe un calendario del comedor con ese nombre."
+      },
+      "archive": {
+        "title": "Archivar el calendario",
+        "intro": "Al archivarlo queda en solo lectura para siempre y podrás crear el siguiente.",
+        "button": "Archivar el calendario"
+      }
+    },
+    "archiveModal": {
+      "title": "¿Archivar el calendario «{{name}}»?",
+      "body": "Quedará en solo lectura: no se podrán cambiar sus días ni su precio, y no se puede deshacer.",
+      "cancel": "Cancelar",
+      "confirm": "Archivar",
+      "archiving": "Archivando…",
+      "error": "No se ha podido archivar el calendario. Inténtalo de nuevo."
     }
   }
 }

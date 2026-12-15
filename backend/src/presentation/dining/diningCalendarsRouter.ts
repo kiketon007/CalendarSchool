@@ -1,0 +1,133 @@
+import { Router } from 'express';
+import { z } from 'zod';
+import type { AuthenticateRequest } from '../../application/authentication/authenticateRequest.js';
+import type { ArchiveDiningCalendar } from '../../application/dining/archiveDiningCalendar.js';
+import type { ChangeDiningPrice } from '../../application/dining/changeDiningPrice.js';
+import type { CreateDiningCalendar } from '../../application/dining/createDiningCalendar.js';
+import type { GetDiningCalendar } from '../../application/dining/getDiningCalendar.js';
+import type { ListDiningCalendars } from '../../application/dining/listDiningCalendars.js';
+import type { ReplaceDiningClosedDays } from '../../application/dining/replaceDiningClosedDays.js';
+import type { UpdateDiningCalendar } from '../../application/dining/updateDiningCalendar.js';
+import { DiningCalendarNotFound } from '../../domain/dining/diningErrors.js';
+import type { Logger } from '../../infrastructure/logger.js';
+import { getAuthenticatedUser, requireAuthentication } from '../http/requireAuthentication.js';
+import { requireRole } from '../http/requireRole.js';
+import { sendSuccess } from '../http/responses.js';
+
+const calendarIdSchema = z.uuid();
+
+/**
+ * Lee el `id` de la ruta. Un valor que no es un UUID se trata como un calendario que no existe (`404`), igual
+ * que el de otro colegio, y no llega al caso de uso ni a la base de datos.
+ */
+function parseCalendarId(value: unknown): string {
+  const parsed = calendarIdSchema.safeParse(value);
+  if (!parsed.success) {
+    throw new DiningCalendarNotFound();
+  }
+  return parsed.data;
+}
+
+export interface DiningCalendarsRouterDependencies {
+  authenticateRequest: Pick<AuthenticateRequest, 'execute'>;
+  createDiningCalendar: Pick<CreateDiningCalendar, 'execute'>;
+  listDiningCalendars: Pick<ListDiningCalendars, 'execute'>;
+  getDiningCalendar: Pick<GetDiningCalendar, 'execute'>;
+  updateDiningCalendar: Pick<UpdateDiningCalendar, 'execute'>;
+  replaceDiningClosedDays: Pick<ReplaceDiningClosedDays, 'execute'>;
+  changeDiningPrice: Pick<ChangeDiningPrice, 'execute'>;
+  archiveDiningCalendar: Pick<ArchiveDiningCalendar, 'execute'>;
+  logger: Logger;
+}
+
+/**
+ * Rutas del calendario del comedor bajo `/api/dining/calendars` (US-COMEDOR-1): listar, crear, leer, editar el
+ * nombre y el periodo, dejar los días sin comedor, cambiar el precio y archivar. **Todas son solo para
+ * `ADMIN`**: `requireRole` va a nivel del router, después de la sesión y antes de leer el `id` o validar el
+ * cuerpo, así un `MEMBER` recibe `403` aunque la petición sea inválida y no se revela si el calendario existe.
+ * Se autentican con el access token y no usan `requireAllowedOrigin`. El colegio y quien actúa salen siempre
+ * de la identidad leída de la base de datos, nunca de la petición.
+ */
+export function diningCalendarsRouter({
+  authenticateRequest,
+  createDiningCalendar,
+  listDiningCalendars,
+  getDiningCalendar,
+  updateDiningCalendar,
+  replaceDiningClosedDays,
+  changeDiningPrice,
+  archiveDiningCalendar,
+  logger,
+}: DiningCalendarsRouterDependencies): Router {
+  const router = Router();
+
+  router.use(requireAuthentication(authenticateRequest, logger));
+  router.use(requireRole('ADMIN', logger));
+
+  router.get('/', async (_req, res) => {
+    const { schoolId } = getAuthenticatedUser(res);
+    sendSuccess(res, { calendars: await listDiningCalendars.execute({ schoolId }) });
+  });
+
+  router.post('/', async (req, res) => {
+    const { schoolId, userId: actorId } = getAuthenticatedUser(res);
+    // El caso de uso valida el cuerpo; aquí solo se reenvía tal como llegó.
+    const calendar = await createDiningCalendar.execute({ schoolId, actorId, body: req.body });
+    sendSuccess(res, { calendar }, 201);
+  });
+
+  router.get('/:id', async (req, res) => {
+    const { schoolId } = getAuthenticatedUser(res);
+    const calendar = await getDiningCalendar.execute({
+      schoolId,
+      calendarId: parseCalendarId(req.params.id),
+    });
+    sendSuccess(res, { calendar });
+  });
+
+  router.patch('/:id', async (req, res) => {
+    const { schoolId, userId: actorId } = getAuthenticatedUser(res);
+    // El id se valida antes que el cuerpo; el caso de uso valida el cuerpo.
+    const calendar = await updateDiningCalendar.execute({
+      schoolId,
+      actorId,
+      calendarId: parseCalendarId(req.params.id),
+      body: req.body,
+    });
+    sendSuccess(res, { calendar });
+  });
+
+  router.put('/:id/days', async (req, res) => {
+    const { schoolId, userId: actorId } = getAuthenticatedUser(res);
+    const calendar = await replaceDiningClosedDays.execute({
+      schoolId,
+      actorId,
+      calendarId: parseCalendarId(req.params.id),
+      body: req.body,
+    });
+    sendSuccess(res, { calendar });
+  });
+
+  router.put('/:id/price', async (req, res) => {
+    const { schoolId, userId: actorId } = getAuthenticatedUser(res);
+    const calendar = await changeDiningPrice.execute({
+      schoolId,
+      actorId,
+      calendarId: parseCalendarId(req.params.id),
+      body: req.body,
+    });
+    sendSuccess(res, { calendar });
+  });
+
+  router.post('/:id/archive', async (req, res) => {
+    const { schoolId, userId: actorId } = getAuthenticatedUser(res);
+    const calendar = await archiveDiningCalendar.execute({
+      schoolId,
+      actorId,
+      calendarId: parseCalendarId(req.params.id),
+    });
+    sendSuccess(res, { calendar });
+  });
+
+  return router;
+}

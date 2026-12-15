@@ -5,7 +5,7 @@
 **Base de datos:** PostgreSQL 17 (la misma versión mayor en local, en CI y en Supabase), gestionada con Prisma
 **Fuente de verdad:** `backend/prisma/schema.prisma` y sus migraciones (`backend/prisma/migrations/`). Este documento las describe; si difieren, manda el esquema. El modelo se construye de forma incremental: cada historia añade sus tablas en el esquema y actualiza aquí la sección correspondiente.
 
-> **Qué cambió en la v3.0.** El modelo está **migrado por completo** a PostgreSQL: las 21 tablas de abajo existen. La v2.1 (MySQL, sin aislamiento por colegio, con aulas, restricciones genéricas, vistas y disparadores) ya no describe nada del producto. Su historia está en el control de versiones; lo que desaparece y por qué está en [Cambios respecto a la v2.1](#cambios-respecto-a-la-v21). El DDL de la v2.1 (`MODELO_DATOS_SQL_DDAL.sql`, MySQL) se eliminó del repositorio y solo queda en el historial de git: no lo uses para generar esquemas.
+> **Qué cambió en la v3.0.** El modelo está **migrado por completo** a PostgreSQL: las 24 tablas de abajo existen. La v2.1 (MySQL, sin aislamiento por colegio, con aulas, restricciones genéricas, vistas y disparadores) ya no describe nada del producto. Su historia está en el control de versiones; lo que desaparece y por qué está en [Cambios respecto a la v2.1](#cambios-respecto-a-la-v21). El DDL de la v2.1 (`MODELO_DATOS_SQL_DDAL.sql`, MySQL) se eliminó del repositorio y solo queda en el historial de git: no lo uses para generar esquemas.
 
 ## Resumen
 
@@ -17,6 +17,7 @@
 | 4. Calendarios | `calendars`, `calendar_periods` | Estructura de la jornada (sesiones y recreos) |
 | 5. Asignaturas y reglas | `subjects`, `subject_courses`, `scheduling_constraints`, `scheduling_constraint_slots` | Asignaturas, su carga por curso y las reglas de reparto |
 | 6. Horarios generados | `schedules`, `schedule_entries`, `schedule_generations` | Borrador, horario oficial y ejecuciones del generador |
+| 7. Comedor | `dining_calendars`, `dining_closed_days`, `dining_prices` | Calendario del comedor del curso, sus días sin comedor y el precio por tramos |
 
 El diagrama entidad-relación está en [`MODELO_DATOS_DIAGRAMA.md`](./MODELO_DATOS_DIAGRAMA.md).
 
@@ -56,6 +57,7 @@ El diagrama entidad-relación está en [`MODELO_DATOS_DIAGRAMA.md`](./MODELO_DAT
 | `schedules` (confirmación) | `Schedule` | `20261105173345_confirm_schedules` | US-ALGO-CONFIRM |
 | `schedules.score`, `schedule_generations` (`improve`, `phase`, `score`) | `Schedule`, `ScheduleGeneration` | `20261106152430_schedule_score` | US-ALGO-RUN_b |
 | `schedules.engine` y `schedule_generations.engine` (valor `ORTOOLS`) | `ScheduleEngine` | `20261109205641_schedule_engine_ortools` | US-ALGO-ORTOOLS |
+| `dining_calendars`, `dining_closed_days`, `dining_prices` | `DiningCalendar`, `DiningClosedDay`, `DiningPrice` | `20261214120000_add_dining_calendars` | US-COMEDOR-1 |
 | `schedule_generations.engine` (columna) | `ScheduleGeneration` | `20261110093415_schedule_generation_engine` | US-ALGO-ORTOOLS |
 
 `20261006201558_init` es la migración inicial vacía. US08, US-SUBJECT_b/c, US19, US20, US-PROF-SUMMARY y las historias de ver el horario no tienen migración: reutilizan tablas existentes.
@@ -455,6 +457,50 @@ Una ejecución del generador: la fila es la cola y el estado que consulta la pan
 
 ---
 
+## Módulo 7: Comedor
+
+El «calendario del comedor» (en el código, `dining`) no es el calendario base: es el curso escolar del servicio de comedor. Las fechas son `DATE` sin hora (Prisma las lee a medianoche UTC y el repositorio las convierte a `AAAA-MM-DD`) y «hoy» es siempre el de Europe/Madrid.
+
+### dining_calendars
+
+Un colegio tiene como mucho un calendario **vigente** (`archived_at` nulo); los archivados son de solo lectura.
+
+| Columna | Tipo | Restricciones | Descripción |
+|---|---|---|---|
+| `id` | UUID | PK | UUIDv7 |
+| `school_id` | UUID | NOT NULL, FK → `schools.id` | |
+| `name` | VARCHAR(50) | NOT NULL | Recortado y con los espacios colapsados |
+| `normalized_name` | VARCHAR(50) | NOT NULL | Para la unicidad |
+| `start_date`, `end_date` | DATE | NOT NULL | Periodo, de 12 meses como mucho |
+| `archived_at` | TIMESTAMPTZ | | Nulo mientras está vigente |
+| `created_at`, `updated_at` | TIMESTAMPTZ | NOT NULL | |
+
+Índices: PK `id`; UQ (`school_id`, `normalized_name`) (también frente a los archivados); UQ parcial `dining_calendars_active_school_key` sobre `school_id` `WHERE archived_at IS NULL`, a mano. A mano: CHECK `dining_calendars_period_check` (`end_date >= start_date`).
+
+### dining_closed_days
+
+Solo los días **laborables** sin comedor; los sábados y domingos nunca se guardan (siempre son días sin comedor).
+
+| Columna | Tipo | Restricciones | Descripción |
+|---|---|---|---|
+| `calendar_id` | UUID | PK, FK → `dining_calendars.id` `ON DELETE CASCADE` | |
+| `date` | DATE | PK | |
+
+A mano: CHECK `dining_closed_days_weekday_check` (`EXTRACT(ISODOW FROM date) < 6`).
+
+### dining_prices
+
+Tramos de precio por persona y día. El precio de un día es el del mayor `effective_from` menor o igual que él; los tramos de hoy y anteriores no cambian nunca (lo garantiza la aplicación). El primer tramo siempre empieza en o antes de `start_date`.
+
+| Columna | Tipo | Restricciones | Descripción |
+|---|---|---|---|
+| `calendar_id` | UUID | PK, FK → `dining_calendars.id` `ON DELETE CASCADE` | |
+| `effective_from` | DATE | PK | |
+| `price_cents` | INTEGER | NOT NULL | Céntimos de euro |
+| `created_at` | TIMESTAMPTZ | NOT NULL | |
+
+A mano: CHECK `dining_prices_price_cents_check` (0 a 9999).
+
 ## Reglas de borrado y cascadas
 
 | Al borrar… | Se borra en cascada | Queda con `NULL` | Lo impide (`RESTRICT`) |
@@ -489,6 +535,9 @@ Los `CHECK` y los índices únicos parciales viven en el `migration.sql`, genera
 | `subject_courses` | `subject_courses_sessions_per_week_check` | 1 a 5 sesiones por semana |
 | `scheduling_constraints` | `_max_per_day_check`, `_block_check`, `_slots_check` | Cada tipo lleva solo su columna |
 | `scheduling_constraint_slots` | `_day_of_week_check`, `_session_number_check` | Día 1 a 5, sesión 1 a 8 |
+| `dining_calendars` | `dining_calendars_period_check`, `dining_calendars_active_school_key` (único parcial) | Fin no anterior al inicio; un calendario vigente por colegio |
+| `dining_closed_days` | `dining_closed_days_weekday_check` | Solo días laborables |
+| `dining_prices` | `dining_prices_price_cents_check` | De 0 a 9999 céntimos |
 | `professor_unavailabilities` | `_day_of_week_check`, `_start_minute_check`, `_end_minute_check`, `_range_check` | Día 1 a 5; `0 <= start < end <= 1439` |
 | `schedules` | `schedules_draft_key`, `schedules_official_key` (únicos parciales) | Un borrador y un oficial vigente por colegio |
 | `schedules` | `_placed_sessions_check`, `_draft_unconfirmed_check`, `_official_confirmed_check`, `_replaced_after_confirmed_check` | Coherencia entre estado y confirmación |

@@ -9,6 +9,7 @@ import { PresentationIcon } from './icons/PresentationIcon';
 import { SlidersHorizontalIcon } from './icons/SlidersHorizontalIcon';
 import { UserCogIcon } from './icons/UserCogIcon';
 import { UsersRoundIcon } from './icons/UsersRoundIcon';
+import { UtensilsIcon } from './icons/UtensilsIcon';
 
 export type NavItem = {
   to: string;
@@ -28,6 +29,7 @@ export const WORKSPACE_LINKS: readonly NavItem[] = [
   { to: '/asignaturas', labelKey: 'header.subjects', Icon: LibraryIcon },
   { to: '/reglas', labelKey: 'header.constraints', Icon: SlidersHorizontalIcon },
   { to: '/horarios', labelKey: 'header.schedule', Icon: CalendarClockIcon },
+  { to: '/comedor', labelKey: 'header.dining', Icon: UtensilsIcon },
 ];
 
 /** «Administración» de la barra lateral: solo para el rol `ADMIN`. */

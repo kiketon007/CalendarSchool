@@ -6,6 +6,7 @@ import { App } from './App';
 import es from './i18n/es.json';
 import './i18n/i18n';
 import { calendarsService } from './services/calendarsService';
+import { diningCalendarsService } from './services/diningCalendarsService';
 import { coursesService, type Course } from './services/coursesService';
 import { slotsService } from './services/slotsService';
 import { courseWorkloadService } from './services/courseWorkloadService';
@@ -1328,6 +1329,107 @@ describe('App', () => {
           name: es.header.subjects,
         }),
       ).toHaveAttribute('aria-current', 'page');
+    });
+  });
+
+  describe('dining routes (US-COMEDOR-1)', () => {
+    const memberSession: SessionData = {
+      ...sessionData,
+      user: { ...sessionData.user, role: 'MEMBER' },
+    };
+
+    it('renders /comedor for an administrator inside the layout, asking for the calendars', async () => {
+      refresh.mockResolvedValue({ status: 'authenticated', data: sessionData });
+      const list = vi
+        .spyOn(diningCalendarsService, 'list')
+        .mockResolvedValue({ status: 'loaded', calendars: [] });
+
+      renderApp('/comedor');
+
+      expect(await screen.findByTestId('dining-page')).toBeInTheDocument();
+      expect(screen.getByRole('banner')).toBeInTheDocument();
+      await waitFor(() => {
+        expect(list).toHaveBeenCalledTimes(1);
+      });
+    });
+
+    it('renders /comedor for a member, with the text and no request', async () => {
+      refresh.mockResolvedValue({ status: 'authenticated', data: memberSession });
+      const list = vi.spyOn(diningCalendarsService, 'list');
+
+      renderApp('/comedor');
+
+      expect(await screen.findByText(es.dining.memberOnly)).toBeInTheDocument();
+      expect(list).not.toHaveBeenCalled();
+    });
+
+    it.each(['/comedor/calendarios/nuevo', '/comedor/calendarios/cal-1'])(
+      'renders %s for an administrator',
+      async (path) => {
+        refresh.mockResolvedValue({ status: 'authenticated', data: sessionData });
+        vi.spyOn(diningCalendarsService, 'get').mockResolvedValue({ status: 'notFound' });
+
+        renderApp(path);
+
+        expect(
+          await screen.findByTestId(
+            path.endsWith('nuevo') ? 'create-dining-calendar-page' : 'dining-calendar-page',
+          ),
+        ).toBeInTheDocument();
+      },
+    );
+
+    it.each(['/comedor/calendarios/nuevo', '/comedor/calendarios/cal-1'])(
+      'sends a member who opens %s to the welcome page, without any message or request',
+      async (path) => {
+        refresh.mockResolvedValue({ status: 'authenticated', data: memberSession });
+        const get = vi.spyOn(diningCalendarsService, 'get');
+
+        renderApp(path);
+
+        expect(await screen.findByTestId('onboarding-page')).toBeInTheDocument();
+        expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+        expect(get).not.toHaveBeenCalled();
+      },
+    );
+
+    it.each(['/comedor', '/comedor/calendarios/nuevo', '/comedor/calendarios/cal-1'])(
+      'sends a visitor without a session who opens %s to the login page',
+      async (path) => {
+        renderApp(path);
+
+        expect(await screen.findByTestId('login-page')).toBeInTheDocument();
+      },
+    );
+
+    it.each(['/comedor', '/comedor/calendarios/cal-1'])(
+      'marks Comedor as the current section of the navigation at %s',
+      async (path) => {
+        refresh.mockResolvedValue({ status: 'authenticated', data: sessionData });
+        vi.spyOn(diningCalendarsService, 'list').mockResolvedValue({
+          status: 'loaded',
+          calendars: [],
+        });
+        vi.spyOn(diningCalendarsService, 'get').mockResolvedValue({ status: 'notFound' });
+
+        renderApp(path);
+
+        await screen.findByRole('banner');
+        expect(
+          within(screen.getByRole('navigation', { name: es.header.navigation })).getByRole('link', {
+            name: es.header.dining,
+          }),
+        ).toHaveAttribute('aria-current', 'page');
+      },
+    );
+
+    it('links to /comedor from the navigation of a member', async () => {
+      refresh.mockResolvedValue({ status: 'authenticated', data: memberSession });
+      renderApp('/onboarding');
+
+      await userEvent.click(await screen.findByRole('link', { name: es.header.dining }));
+
+      expect(await screen.findByTestId('dining-page')).toBeInTheDocument();
     });
   });
 });

@@ -29,7 +29,7 @@ function registerViaApi(admin: TestAdmin) {
 }
 
 const features = es.onboarding.features;
-/** Las siete secciones de trabajo, en el orden de la portada. */
+/** Las ocho secciones de trabajo, en el orden de la portada. */
 const SECTIONS = [
   ['schedules', '/horarios'],
   ['courses', '/cursos'],
@@ -38,6 +38,7 @@ const SECTIONS = [
   ['calendars', '/calendarios'],
   ['subjects', '/asignaturas'],
   ['constraints', '/reglas'],
+  ['dining', '/comedor'],
 ] as const;
 const homePage = () => cy.get('[data-testid="onboarding-page"]');
 const sectionLinks = () => cy.get('[data-testid="onboarding-page"] a');
@@ -59,7 +60,7 @@ function cardRects() {
   );
 }
 
-function expectSevenSections() {
+function expectEightSections() {
   for (const [key, to] of SECTIONS) {
     cy.contains('[data-testid="onboarding-page"] a', features[key].name)
       .should('have.attr', 'href', to)
@@ -68,7 +69,7 @@ function expectSevenSections() {
 }
 
 describe('welcome screen', () => {
-  it('shows an administrator the greeting, the date, the school and the seven sections, and lets them go to a section, to Users and back', () => {
+  it('shows an administrator the greeting, the date, the school and the eight sections, and lets them go to a section, to Users and back', () => {
     const admin = uniqueAdmin();
     registerViaApi(admin);
 
@@ -84,8 +85,8 @@ describe('welcome screen', () => {
       .should('be.visible')
       .invoke('attr', 'datetime')
       .should('match', /^\d{4}-\d{2}-\d{2}$/);
-    expectSevenSections();
-    homePage().should('not.contain', 'Comedor').and('not.contain', 'Próximamente');
+    expectEightSections();
+    homePage().should('not.contain', 'Gestión de comedor').and('not.contain', 'Próximamente');
     homeLink().should('have.attr', 'aria-current', 'page');
     appNameLink().should('not.have.attr', 'aria-current');
 
@@ -108,7 +109,7 @@ describe('welcome screen', () => {
     homePage().should('contain', admin.schoolName);
   });
 
-  it('shows a member the seven sections but not the administration section', () => {
+  it('shows a member the eight sections but not the administration section', () => {
     const admin = uniqueAdmin();
     registerViaApi(admin);
     const memberEmail = admin.email.replace('bienvenida.', 'miembro.');
@@ -127,8 +128,8 @@ describe('welcome screen', () => {
 
     cy.location('pathname').should('equal', '/onboarding');
     homePage().should('contain', admin.schoolName);
-    expectSevenSections();
-    sectionLinks().should('have.length', 7);
+    expectEightSections();
+    sectionLinks().should('have.length', 8);
     cy.contains(es.onboarding.admin.title).should('not.exist');
     cy.contains('[data-testid="onboarding-page"] a', es.onboarding.admin.users.name).should(
       'not.exist',
@@ -142,9 +143,9 @@ describe('welcome screen', () => {
 
     cy.visit('/onboarding');
 
-    expectSevenSections();
+    expectEightSections();
     cardRects().then((rects) => {
-      expect(rects).to.have.length(8);
+      expect(rects).to.have.length(9);
       rects.forEach((rect, index) => {
         expect(rect.left).to.equal(rects[0]?.left);
         expect(rect.height).to.be.at.least(44);
@@ -163,7 +164,7 @@ describe('welcome screen', () => {
 
     cy.visit('/onboarding');
 
-    expectSevenSections();
+    expectEightSections();
     cardRects().then((rects) => {
       const firstRow = rects.slice(0, 4);
       firstRow.forEach((rect) => {

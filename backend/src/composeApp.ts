@@ -49,6 +49,15 @@ import { GetCalendar } from './application/calendars/getCalendar.js';
 import { ListCalendars } from './application/calendars/listCalendars.js';
 import { UpdateCalendar } from './application/calendars/updateCalendar.js';
 import { DeleteCalendar } from './application/calendars/deleteCalendar.js';
+import { CreateDiningCalendar } from './application/dining/createDiningCalendar.js';
+import { ListDiningCalendars } from './application/dining/listDiningCalendars.js';
+import { GetDiningCalendar } from './application/dining/getDiningCalendar.js';
+import { UpdateDiningCalendar } from './application/dining/updateDiningCalendar.js';
+import { ReplaceDiningClosedDays } from './application/dining/replaceDiningClosedDays.js';
+import { ChangeDiningPrice } from './application/dining/changeDiningPrice.js';
+import { ArchiveDiningCalendar } from './application/dining/archiveDiningCalendar.js';
+import { PrismaDiningCalendarRepository } from './infrastructure/prisma/prismaDiningCalendarRepository.js';
+import { createMadridClock } from './infrastructure/time/madridClock.js';
 import { CreateSubject } from './application/subjects/createSubject.js';
 import { GetSubject } from './application/subjects/getSubject.js';
 import { ListSubjects } from './application/subjects/listSubjects.js';
@@ -198,6 +207,9 @@ export function composeApp(
   );
   const studentRepository = new PrismaStudentRepository(prisma);
   const calendarRepository = new PrismaCalendarRepository(prisma, () => idGenerator.generate());
+  const diningCalendarRepository = new PrismaDiningCalendarRepository(prisma);
+  // El «hoy» de las reglas del comedor es siempre el de Europe/Madrid, no la hora del servidor.
+  const clock = createMadridClock(now);
   const subjectRepository = new PrismaSubjectRepository(prisma);
   const constraintListRepository = new PrismaConstraintListRepository(prisma);
   const professorsSummaryRepository = new PrismaProfessorsSummaryRepository(prisma);
@@ -348,6 +360,17 @@ export function composeApp(
     getCalendar: new GetCalendar({ calendarRepository }),
     updateCalendar: new UpdateCalendar({ calendarRepository, logger }),
     deleteCalendar: new DeleteCalendar({ calendarRepository, logger }),
+    createDiningCalendar: new CreateDiningCalendar({
+      diningCalendarRepository,
+      idGenerator,
+      logger,
+    }),
+    listDiningCalendars: new ListDiningCalendars({ diningCalendarRepository }),
+    getDiningCalendar: new GetDiningCalendar({ diningCalendarRepository }),
+    updateDiningCalendar: new UpdateDiningCalendar({ diningCalendarRepository, logger }),
+    replaceDiningClosedDays: new ReplaceDiningClosedDays({ diningCalendarRepository, logger }),
+    changeDiningPrice: new ChangeDiningPrice({ diningCalendarRepository, clock, logger }),
+    archiveDiningCalendar: new ArchiveDiningCalendar({ diningCalendarRepository, clock, logger }),
     createSubject: new CreateSubject({ subjectRepository, idGenerator, logger }),
     listSubjects: new ListSubjects({ subjectRepository }),
     listConstraints: new ListConstraints({ constraintListRepository }),

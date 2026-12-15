@@ -889,3 +889,9 @@ Always run Cypress headless through `npm run test:e2e`; `cypress open` is only f
 - **React Bootstrap** components for consistency
 - **Responsive design** principles throughout
 
+## Dates, money and calendar grids
+
+- **Dates without time are `YYYY-MM-DD` strings** (`utils/isoDates.ts`); compute with UTC and never with the browser's local time, which shifts the day. «Today» for proposals and hints comes from `utils/madridDate.ts` (Europe/Madrid, like the server); the server's date is the one that decides.
+- **Amounts travel in cents.** The user types euros with a comma or a dot (`parseEuros`) and sees `formatEuros` in the page language; validate the cents with the same shared fixture table as the backend.
+- **A day grid is a `table` per month with a `caption`**, weeks from Monday to Sunday, one button per pressable day with `aria-pressed` and its full date as the accessible name. Status is never only a colour: add an icon and visually hidden text. It keeps no state: it receives the set and reports each press.
+- **Draft state that only exists with unsaved changes** (`null` means «what is saved»): the save button is enabled only when the draft differs from the saved set.

@@ -99,7 +99,7 @@ describe('AppShell', () => {
   }
 
   describe.each([DESKTOP, MOBILE])('navigation at %i px', (width) => {
-    it('lists the eight workspace links in order, in a labelled navigation', async () => {
+    it('lists the nine workspace links in order, in a labelled navigation', async () => {
       refresh.mockResolvedValue(authenticated);
       renderShellAt('/onboarding', width);
 
@@ -118,6 +118,7 @@ describe('AppShell', () => {
         [es.header.subjects, '/asignaturas'],
         [es.header.constraints, '/reglas'],
         [es.header.schedule, '/horarios'],
+        [es.header.dining, '/comedor'],
       ]);
     });
 
