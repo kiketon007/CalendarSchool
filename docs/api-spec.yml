@@ -62,6 +62,8 @@ tags:
     description: Listado de las reglas de reparto del colegio (máximo al día, bloques, franjas prohibidas y preferidas)
   - name: Schedule
     description: Generación automática de horarios (comprobación previa)
+  - name: Dining
+    description: Calendario del comedor escolar (periodo, días sin comedor y precio por persona y día), solo para administradores
 paths:
   /api/health:
     get:
@@ -4658,6 +4660,448 @@ paths:
           $ref: '#/components/responses/InternalError'
         '503':
           $ref: '#/components/responses/ServiceUnavailable'
+  /api/dining/calendars:
+    get:
+      tags: [Dining]
+      operationId: listDiningCalendars
+      summary: Lista los calendarios del comedor del colegio
+      security:
+        - bearerAuth: []
+      description: |
+        Devuelve los calendarios del comedor del colegio de la persona que hace la petición, y solo esos,
+        sin sus días ni sus precios: primero el vigente (si lo hay) y después los archivados, del más
+        reciente al más antiguo. Solo el rol `ADMIN`; un `MEMBER` recibe `403` sin que se consulte nada.
+      responses:
+        '200':
+          description: Calendarios del comedor (un array vacío si el colegio no tiene ninguno)
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NoStore'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DiningCalendarListResponse'
+              example:
+                success: true
+                data:
+                  calendars:
+                    - id: 0192f5a0-0000-7000-8000-000000000d01
+                      name: 2026-2027
+                      startDate: '2026-09-08'
+                      endDate: '2027-06-22'
+                      archivedAt: null
+                    - id: 0192f5a0-0000-7000-8000-000000000d02
+                      name: 2025-2026
+                      startDate: '2025-09-08'
+                      endDate: '2026-06-19'
+                      archivedAt: '2026-07-01T08:00:00.000Z'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+    post:
+      tags: [Dining]
+      operationId: createDiningCalendar
+      summary: Crea el calendario vigente del comedor
+      security:
+        - bearerAuth: []
+      description: |
+        Crea el calendario vigente del comedor del colegio con su precio inicial. Solo el rol `ADMIN`; el
+        colegio sale siempre de la sesión y una propiedad `schoolId` del cuerpo se ignora. Un colegio solo
+        puede tener un calendario vigente: para crear otro hay que archivar antes el actual.
+
+        **Reglas.** `name`: de 1 a 50 caracteres tras recortar los espacios; único en el colegio (también
+        frente a los archivados) sin distinguir mayúsculas ni espacios sobrantes. `startDate` y `endDate`:
+        fechas `AAAA-MM-DD` (el calendario es de días, sin hora; el «hoy» de los cálculos es el de
+        Europe/Madrid), el fin no anterior al inicio y como mucho 12 meses de periodo (`INVALID_RANGE` y
+        `TOO_LONG` en `endDate`). `priceCents`: entero de 0 a 9999 céntimos, el precio de cada día desde el
+        inicio del periodo.
+
+        Errores de campo (`400`), en el orden del cuerpo: `name` (`REQUIRED`, `INVALID_LENGTH`),
+        `startDate` y `endDate` (`REQUIRED`, `INVALID_FORMAT` si no es una fecha real escrita
+        `AAAA-MM-DD`), `endDate` (`INVALID_RANGE`, `TOO_LONG`) y `priceCents` (`REQUIRED`,
+        `INVALID_FORMAT` si no es un entero, `OUT_OF_RANGE` si no está entre 0 y 9999).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateDiningCalendarRequest'
+            example:
+              name: 2026-2027
+              startDate: '2026-09-08'
+              endDate: '2027-06-22'
+              priceCents: 650
+      responses:
+        '201':
+          description: Calendario creado, con su primer tramo de precio desde el inicio del periodo
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NoStore'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DiningCalendarResponse'
+              example:
+                success: true
+                data:
+                  calendar:
+                    id: 0192f5a0-0000-7000-8000-000000000d01
+                    name: 2026-2027
+                    startDate: '2026-09-08'
+                    endDate: '2027-06-22'
+                    archivedAt: null
+                    closedDays: []
+                    prices:
+                      - effectiveFrom: '2026-09-08'
+                        priceCents: 650
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          description: |
+            Ya existe un calendario del comedor con ese nombre en el colegio, vigente o archivado
+            (`DINING_CALENDAR_ALREADY_EXISTS`), o el colegio ya tiene uno vigente
+            (`DINING_CALENDAR_ALREADY_ACTIVE`). No se crea nada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                alreadyExists:
+                  value:
+                    success: false
+                    error:
+                      code: DINING_CALENDAR_ALREADY_EXISTS
+                      message: Ya existe un calendario del comedor con ese nombre
+                alreadyActive:
+                  value:
+                    success: false
+                    error:
+                      code: DINING_CALENDAR_ALREADY_ACTIVE
+                      message: El colegio ya tiene un calendario del comedor vigente
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /api/dining/calendars/{id}:
+    parameters:
+      - $ref: '#/components/parameters/DiningCalendarId'
+    get:
+      tags: [Dining]
+      operationId: getDiningCalendar
+      summary: Devuelve un calendario del comedor con sus días sin comedor y sus precios
+      security:
+        - bearerAuth: []
+      description: |
+        Devuelve un calendario del comedor, vigente o archivado, con los días laborables sin comedor
+        (`closedDays`, ordenados; los fines de semana nunca se guardan: siempre son días sin comedor) y los
+        tramos de precio (`prices`, del más antiguo al más reciente). El precio de un día es el del último
+        tramo con `effectiveFrom` menor o igual que ese día. Solo el rol `ADMIN`. Un calendario de otro
+        colegio, inexistente o con un identificador que no es un UUID responde `404` sin distinguir el caso.
+      responses:
+        '200':
+          description: El calendario del comedor
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NoStore'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DiningCalendarResponse'
+              example:
+                success: true
+                data:
+                  calendar:
+                    id: 0192f5a0-0000-7000-8000-000000000d01
+                    name: 2026-2027
+                    startDate: '2026-09-08'
+                    endDate: '2027-06-22'
+                    archivedAt: null
+                    closedDays: ['2026-10-12', '2026-12-24', '2026-12-28']
+                    prices:
+                      - effectiveFrom: '2026-09-08'
+                        priceCents: 650
+                      - effectiveFrom: '2027-01-12'
+                        priceCents: 700
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/DiningCalendarNotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+    patch:
+      tags: [Dining]
+      operationId: updateDiningCalendar
+      summary: Cambia el nombre o el periodo de un calendario del comedor
+      security:
+        - bearerAuth: []
+      description: |
+        Cambia el nombre, el inicio o el fin de un calendario vigente; el cuerpo lleva al menos uno de los
+        tres y los que no se envían no cambian. Solo el rol `ADMIN`. Las reglas son las del alta, aplicadas
+        al periodo resultante. En la misma transacción: los días sin comedor que quedan fuera del nuevo
+        periodo se borran, y si el inicio se adelanta, el primer tramo de precio pasa al nuevo inicio (el
+        precio de ningún día que ya estaba en el periodo cambia). Un calendario archivado no se modifica
+        (`409 DINING_CALENDAR_ARCHIVED`). El identificador se valida antes que el cuerpo: uno que no es un
+        UUID es un `404` aunque el cuerpo no valga.
+
+        Errores de campo (`400`): los del alta para `name`, `startDate` y `endDate`; un cuerpo sin ningún
+        campo conocido es `REQUIRED` en `name`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateDiningCalendarRequest'
+            example:
+              startDate: '2026-09-01'
+      responses:
+        '200':
+          description: El calendario tal como quedó
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NoStore'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DiningCalendarResponse'
+              example:
+                success: true
+                data:
+                  calendar:
+                    id: 0192f5a0-0000-7000-8000-000000000d01
+                    name: 2026-2027
+                    startDate: '2026-09-01'
+                    endDate: '2027-06-22'
+                    archivedAt: null
+                    closedDays: ['2026-10-12']
+                    prices:
+                      - effectiveFrom: '2026-09-01'
+                        priceCents: 650
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/DiningCalendarNotFound'
+        '409':
+          description: |
+            El calendario está archivado (`DINING_CALENDAR_ARCHIVED`) o el nuevo nombre ya lo usa otro
+            calendario del comedor del colegio (`DINING_CALENDAR_ALREADY_EXISTS`). No cambia nada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                archived:
+                  value:
+                    success: false
+                    error:
+                      code: DINING_CALENDAR_ARCHIVED
+                      message: El calendario del comedor está archivado
+                alreadyExists:
+                  value:
+                    success: false
+                    error:
+                      code: DINING_CALENDAR_ALREADY_EXISTS
+                      message: Ya existe un calendario del comedor con ese nombre
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /api/dining/calendars/{id}/days:
+    parameters:
+      - $ref: '#/components/parameters/DiningCalendarId'
+    put:
+      tags: [Dining]
+      operationId: replaceDiningClosedDays
+      summary: Deja los días sin comedor de un calendario como el cuerpo
+      security:
+        - bearerAuth: []
+      description: |
+        Recibe el **estado final**: los días laborables sin comedor del calendario quedan exactamente como
+        `closedDays`, en una sola transacción. Una lista vacía deja todos los días laborables con comedor.
+        Gana el último guardado: no hay control de versión. Solo el rol `ADMIN`. Los sábados y domingos del
+        cuerpo se ignoran (siempre son días sin comedor y nunca se guardan) y los repetidos se guardan una
+        sola vez: no son un error. Un calendario archivado no se modifica
+        (`409 DINING_CALENDAR_ARCHIVED`). El identificador se valida antes que el cuerpo.
+
+        Errores de campo (`400`, no se guarda nada), en el orden del cuerpo: `closedDays` (`REQUIRED` si
+        falta o no es una lista, `INVALID_LENGTH` con más de 366 elementos) y `closedDays[<i>]`
+        (`REQUIRED`, `INVALID_FORMAT` si no es una fecha real `AAAA-MM-DD`, `OUT_OF_RANGE` si cae fuera
+        del periodo del calendario).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReplaceDiningClosedDaysRequest'
+            example:
+              closedDays: ['2026-10-12', '2026-12-24', '2026-12-24', '2026-12-26']
+      responses:
+        '200':
+          description: El calendario con sus días sin comedor ya normalizados (sin fines de semana ni repetidos)
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NoStore'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DiningCalendarResponse'
+              example:
+                success: true
+                data:
+                  calendar:
+                    id: 0192f5a0-0000-7000-8000-000000000d01
+                    name: 2026-2027
+                    startDate: '2026-09-08'
+                    endDate: '2027-06-22'
+                    archivedAt: null
+                    closedDays: ['2026-10-12', '2026-12-24']
+                    prices:
+                      - effectiveFrom: '2026-09-08'
+                        priceCents: 650
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/DiningCalendarNotFound'
+        '409':
+          $ref: '#/components/responses/DiningCalendarArchived'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /api/dining/calendars/{id}/price:
+    parameters:
+      - $ref: '#/components/parameters/DiningCalendarId'
+    put:
+      tags: [Dining]
+      operationId: changeDiningPrice
+      summary: Cambia el precio del comedor desde mañana
+      security:
+        - bearerAuth: []
+      description: |
+        Añade un tramo de precio que se aplica **desde mañana** (hora de Europe/Madrid), o desde el inicio
+        del periodo si este aún no ha empezado. El precio de los días ya pasados y el de hoy no cambian
+        nunca. Dos cambios el mismo día: vale el último. Solo el rol `ADMIN`. Si ya no queda ningún día del
+        periodo por delante (el periodo terminó o termina hoy), el cambio no es posible: `400 VALIDATION_ERROR`
+        con `NOT_ALLOWED` en `priceCents`. Un calendario archivado no se modifica
+        (`409 DINING_CALENDAR_ARCHIVED`).
+
+        Errores de campo (`400`): `priceCents` (`REQUIRED`, `INVALID_FORMAT` si no es un entero, `OUT_OF_RANGE` si no está entre 0 y
+        9999, `NOT_ALLOWED` si el periodo ya terminó).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChangeDiningPriceRequest'
+            example:
+              priceCents: 700
+      responses:
+        '200':
+          description: El calendario con el nuevo tramo de precio
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NoStore'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DiningCalendarResponse'
+              example:
+                success: true
+                data:
+                  calendar:
+                    id: 0192f5a0-0000-7000-8000-000000000d01
+                    name: 2026-2027
+                    startDate: '2026-09-08'
+                    endDate: '2027-06-22'
+                    archivedAt: null
+                    closedDays: []
+                    prices:
+                      - effectiveFrom: '2026-09-08'
+                        priceCents: 650
+                      - effectiveFrom: '2027-01-12'
+                        priceCents: 700
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/DiningCalendarNotFound'
+        '409':
+          $ref: '#/components/responses/DiningCalendarArchived'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /api/dining/calendars/{id}/archive:
+    parameters:
+      - $ref: '#/components/parameters/DiningCalendarId'
+    post:
+      tags: [Dining]
+      operationId: archiveDiningCalendar
+      summary: Archiva un calendario del comedor
+      security:
+        - bearerAuth: []
+      description: |
+        Archiva el calendario vigente: queda en solo lectura para siempre (no se desarchiva ni se borra) y el
+        colegio puede crear el siguiente. Solo el rol `ADMIN`. No lleva cuerpo. Archivar uno ya archivado
+        responde `409 DINING_CALENDAR_ARCHIVED`.
+      responses:
+        '200':
+          description: El calendario archivado, con `archivedAt`
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NoStore'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DiningCalendarResponse'
+              example:
+                success: true
+                data:
+                  calendar:
+                    id: 0192f5a0-0000-7000-8000-000000000d01
+                    name: 2026-2027
+                    startDate: '2026-09-08'
+                    endDate: '2027-06-22'
+                    archivedAt: '2027-07-01T08:00:00.000Z'
+                    closedDays: ['2026-10-12']
+                    prices:
+                      - effectiveFrom: '2026-09-08'
+                        priceCents: 650
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/DiningCalendarNotFound'
+        '409':
+          $ref: '#/components/responses/DiningCalendarArchived'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
 components:
   parameters:
     GenerationId:
@@ -4758,6 +5202,16 @@ components:
       description: |
         Identificador de la invitación. Un valor que no es un UUID se trata como una invitación
         inexistente (`404`), igual que la de otro colegio.
+      schema:
+        type: string
+        format: uuid
+    DiningCalendarId:
+      name: id
+      in: path
+      required: true
+      description: |
+        Identificador del calendario del comedor. Un valor que no es un UUID se trata como un calendario
+        inexistente (`404`), igual que el de otro colegio.
       schema:
         type: string
         format: uuid
@@ -7455,6 +7909,139 @@ components:
               type: array
               items:
                 $ref: '#/components/schemas/Subject'
+    IsoDate:
+      type: string
+      format: date
+      pattern: '^\d{4}-\d{2}-\d{2}$'
+      description: |
+        Fecha de calendario `AAAA-MM-DD`, sin hora ni zona horaria. El «hoy» de las reglas del comedor es el de
+        Europe/Madrid, fijo para todos los colegios.
+      example: '2026-09-08'
+    DiningPrice:
+      type: object
+      required: [effectiveFrom, priceCents]
+      additionalProperties: false
+      description: |
+        Tramo de precio del comedor: el precio de un día es el del último tramo con `effectiveFrom` menor o
+        igual que ese día. Los tramos de hoy y anteriores no cambian nunca.
+      properties:
+        effectiveFrom:
+          $ref: '#/components/schemas/IsoDate'
+        priceCents:
+          type: integer
+          minimum: 0
+          maximum: 9999
+          description: Precio por persona y día, en céntimos de euro
+    DiningCalendarSummary:
+      type: object
+      required: [id, name, startDate, endDate, archivedAt]
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          description: De 1 a 50 caracteres; único en el colegio (también frente a los archivados)
+        startDate:
+          $ref: '#/components/schemas/IsoDate'
+        endDate:
+          $ref: '#/components/schemas/IsoDate'
+        archivedAt:
+          type: [string, 'null']
+          format: date-time
+          description: Momento en que se archivó, o `null` si es el vigente
+    DiningCalendar:
+      allOf:
+        - $ref: '#/components/schemas/DiningCalendarSummary'
+        - type: object
+          required: [closedDays, prices]
+          properties:
+            closedDays:
+              type: array
+              description: Días laborables sin comedor, ordenados. Los fines de semana no se guardan
+              items:
+                $ref: '#/components/schemas/IsoDate'
+            prices:
+              type: array
+              description: Tramos de precio, del más antiguo al más reciente (siempre hay al menos uno)
+              items:
+                $ref: '#/components/schemas/DiningPrice'
+    CreateDiningCalendarRequest:
+      type: object
+      required: [name, startDate, endDate, priceCents]
+      additionalProperties: false
+      properties:
+        name:
+          type: string
+        startDate:
+          $ref: '#/components/schemas/IsoDate'
+        endDate:
+          $ref: '#/components/schemas/IsoDate'
+        priceCents:
+          type: integer
+          description: Precio inicial por persona y día, de 0 a 9999 céntimos
+    UpdateDiningCalendarRequest:
+      type: object
+      minProperties: 1
+      additionalProperties: false
+      properties:
+        name:
+          type: string
+        startDate:
+          $ref: '#/components/schemas/IsoDate'
+        endDate:
+          $ref: '#/components/schemas/IsoDate'
+    ReplaceDiningClosedDaysRequest:
+      type: object
+      required: [closedDays]
+      additionalProperties: false
+      properties:
+        closedDays:
+          type: array
+          maxItems: 366
+          items:
+            $ref: '#/components/schemas/IsoDate'
+    ChangeDiningPriceRequest:
+      type: object
+      required: [priceCents]
+      additionalProperties: false
+      properties:
+        priceCents:
+          type: integer
+          description: Nuevo precio por persona y día, de 0 a 9999 céntimos
+    DiningCalendarListResponse:
+      type: object
+      required: [success, data]
+      additionalProperties: false
+      properties:
+        success:
+          type: boolean
+          const: true
+        data:
+          type: object
+          required: [calendars]
+          additionalProperties: false
+          properties:
+            calendars:
+              type: array
+              items:
+                $ref: '#/components/schemas/DiningCalendarSummary'
+    DiningCalendarResponse:
+      type: object
+      required: [success, data]
+      additionalProperties: false
+      properties:
+        success:
+          type: boolean
+          const: true
+        data:
+          type: object
+          required: [calendar]
+          additionalProperties: false
+          properties:
+            calendar:
+              $ref: '#/components/schemas/DiningCalendar'
     ErrorCode:
       type: string
       description: Código de error estable que el frontend traduce por i18n
@@ -7494,6 +8081,9 @@ components:
         - GENERATION_IN_PROGRESS
         - GENERATION_NOT_CANCELLABLE
         - SCHEDULE_NOT_DRAFT
+        - DINING_CALENDAR_ALREADY_EXISTS
+        - DINING_CALENDAR_ALREADY_ACTIVE
+        - DINING_CALENDAR_ARCHIVED
     ErrorResponse:
       type: object
       required: [success, error]
@@ -7524,8 +8114,9 @@ components:
         se admite por el valor de otro (la beca de un alumno que no come en el comedor). `INVALID_RANGE`
         es un intervalo cuyo final no es posterior a su inicio, `TOO_LONG` uno que supera la duración
         máxima y `OVERLAP` uno que empieza antes de que acabe el anterior (los periodos de un
-        calendario). `OUT_OF_RANGE` es un número fuera de su intervalo (las sesiones semanales de una
-        asignatura en un curso, su máximo al día o su tamaño de bloque). `NOT_ALLOWED` también es una
+        calendario). `OUT_OF_RANGE` es un número o una fecha fuera de su intervalo (las sesiones semanales de una
+        asignatura en un curso, su máximo al día o su tamaño de bloque; un día sin comedor fuera del
+        periodo del calendario del comedor). `NOT_ALLOWED` también es una
         regla de reparto (`maxPerDay`, `blockSize`) para una asignatura que no se imparte en el curso.
       enum:
         - REQUIRED
@@ -8058,6 +8649,32 @@ components:
             error:
               code: NOT_FOUND
               message: El profesor no existe
+    DiningCalendarNotFound:
+      description: |
+        El calendario del comedor no existe en el colegio de la persona que hace la petición: el
+        identificador es de otro colegio, no existe o no es un UUID. No se distingue el caso.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            success: false
+            error:
+              code: NOT_FOUND
+              message: El calendario del comedor no existe
+    DiningCalendarArchived:
+      description: |
+        El calendario del comedor está archivado (`DINING_CALENDAR_ARCHIVED`): es de solo lectura y no
+        se modifica ni se archiva de nuevo. No cambia nada.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            success: false
+            error:
+              code: DINING_CALENDAR_ARCHIVED
+              message: El calendario del comedor está archivado
     GenerationNotFound:
       description: |
         La generación no existe en el colegio de la persona que hace la petición: el identificador es de otro

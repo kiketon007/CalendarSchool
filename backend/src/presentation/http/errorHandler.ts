@@ -32,6 +32,12 @@ import {
 } from '../../domain/registration/registrationErrors.js';
 import { InvalidSession } from '../../domain/session/sessionErrors.js';
 import { CalendarNotFound } from '../../domain/calendar/calendarErrors.js';
+import {
+  DiningCalendarAlreadyActive,
+  DiningCalendarAlreadyExists,
+  DiningCalendarArchived,
+  DiningCalendarNotFound,
+} from '../../domain/dining/diningErrors.js';
 import { StudentNotFound } from '../../domain/student/studentErrors.js';
 import {
   SubjectAlreadyExists,
@@ -185,6 +191,18 @@ function domainError(error: unknown): AppError | undefined {
   }
   if (error instanceof CalendarAlreadyExists) {
     return new AppError('CALENDAR_ALREADY_EXISTS', 409, error.message);
+  }
+  if (error instanceof DiningCalendarAlreadyExists) {
+    return new AppError('DINING_CALENDAR_ALREADY_EXISTS', 409, error.message);
+  }
+  if (error instanceof DiningCalendarAlreadyActive) {
+    return new AppError('DINING_CALENDAR_ALREADY_ACTIVE', 409, error.message);
+  }
+  if (error instanceof DiningCalendarArchived) {
+    return new AppError('DINING_CALENDAR_ARCHIVED', 409, error.message);
+  }
+  if (error instanceof DiningCalendarNotFound) {
+    return new AppError('NOT_FOUND', 404, error.message);
   }
   if (error instanceof SubjectAlreadyExists) {
     return new AppError('SUBJECT_ALREADY_EXISTS', 409, error.message);

@@ -13,7 +13,8 @@
     "calendars": "Calendars",
     "subjects": "Subjects",
     "constraints": "Rules",
-    "schedule": "Timetables"
+    "schedule": "Timetables",
+    "dining": "Dining hall"
   },
   "shell": {
     "brandStart": "Calendar",
@@ -455,6 +456,10 @@
       "constraints": {
         "name": "Rules",
         "description": "How sessions are distributed, with their warnings."
+      },
+      "dining": {
+        "name": "Dining hall",
+        "description": "The dining hall calendar, its days without lunch and its price."
       }
     },
     "admin": {
@@ -1814,6 +1819,168 @@
         "consecutive": "Consecutive subjects",
         "penalty": "Current penalty"
       }
+    }
+  },
+  "dining": {
+    "eyebrow": "School services",
+    "title": "Dining hall",
+    "description": "The dining hall calendar: the school year period, the days without lunch and the price per person per day.",
+    "memberOnly": "Only administrators set up the dining hall calendar.",
+    "loading": "Loading the dining hall calendar…",
+    "retry": "Retry",
+    "loadError": "The dining hall calendar could not be loaded. Please try again.",
+    "notFound": "This dining hall calendar does not exist or is no longer available.",
+    "backToDining": "Back to the dining hall",
+    "status": {
+      "active": "Current",
+      "archived": "Archived"
+    },
+    "notice": {
+      "created": "Calendar “{{name}}” created",
+      "archived": "Calendar “{{name}}” archived"
+    },
+    "list": {
+      "activeTitle": "Current calendar",
+      "archivedTitle": "Archived calendars",
+      "empty": "There is no dining hall calendar yet",
+      "emptyHelp": "Create it to mark the days without lunch and set the price.",
+      "create": "Create dining hall calendar",
+      "view": "View calendar",
+      "viewNamed": "View the calendar {{name}}",
+      "period": "From {{start}} to {{end}}",
+      "price": "Current price: {{price}} per person per day",
+      "archivedAt": "Archived on {{date}}",
+      "noArchived": "There are no archived calendars yet.",
+      "alreadyActiveHint": "To create another one, archive the current one first."
+    },
+    "form": {
+      "createTitle": "Create dining hall calendar",
+      "createEyebrow": "Dining hall",
+      "intro": "The school year is suggested from today's date. You can change it: the period lasts 12 months at most.",
+      "name": "Name",
+      "startDate": "Period start",
+      "endDate": "Period end",
+      "price": "Price per person per day (€)",
+      "priceHelp": "In euros, with a comma or a dot and up to 2 decimals. For example, 6.50.",
+      "submit": "Create calendar",
+      "submitting": "Creating…",
+      "cancel": "Cancel",
+      "errors": {
+        "unavailable": "The calendar could not be created. Please try again.",
+        "forbidden": "Only administrators can create the dining hall calendar.",
+        "alreadyActive": "The school already has a current dining hall calendar. Archive it before creating another one.",
+        "goToDining": "Go to the dining hall"
+      }
+    },
+    "fieldErrors": {
+      "invalid": "Check this field.",
+      "name": {
+        "REQUIRED": "Enter the name of the calendar.",
+        "INVALID_LENGTH": "The name can have 50 characters at most.",
+        "INVALID_CHARACTERS": "The name only allows letters, digits, º, ª, - and /.",
+        "INVALID_FORMAT": "The name is not valid.",
+        "DUPLICATE": "A dining hall calendar with that name already exists."
+      },
+      "startDate": {
+        "REQUIRED": "Enter the start of the period.",
+        "INVALID_FORMAT": "The start is not a valid date."
+      },
+      "endDate": {
+        "REQUIRED": "Enter the end of the period.",
+        "INVALID_FORMAT": "The end is not a valid date.",
+        "INVALID_RANGE": "The end cannot be before the start.",
+        "TOO_LONG": "The period can last 12 months at most."
+      },
+      "price": {
+        "REQUIRED": "Enter the price.",
+        "INVALID_FORMAT": "Enter an amount in euros with up to 2 decimals.",
+        "OUT_OF_RANGE": "The price must be between €0.00 and €99.99.",
+        "NOT_ALLOWED": "The period has already ended: the price cannot be changed."
+      },
+      "from": {
+        "REQUIRED": "Enter the first day of the range.",
+        "INVALID_FORMAT": "The first day is not a valid date.",
+        "OUT_OF_RANGE": "The first day is outside the calendar period."
+      },
+      "to": {
+        "REQUIRED": "Enter the last day of the range.",
+        "INVALID_FORMAT": "The last day is not a valid date.",
+        "OUT_OF_RANGE": "The last day is outside the calendar period.",
+        "INVALID_RANGE": "The last day cannot be before the first."
+      }
+    },
+    "calendar": {
+      "eyebrow": "Dining hall",
+      "period": "From {{start}} to {{end}}",
+      "archivedBanner": "This calendar is archived: it can only be viewed.",
+      "archivedConflict": "This calendar was archived while you were editing it. Its data has been reloaded.",
+      "saveError": "The changes could not be saved. Please try again.",
+      "forbidden": "Only administrators can change the dining hall calendar.",
+      "days": {
+        "title": "Days without lunch",
+        "intro": "Mark the working days with no lunch. There is never lunch on Saturdays and Sundays.",
+        "legend": "Press a day to mark or unmark it. Nothing is saved until “Save the days”.",
+        "count_one": "{{count}} working day without lunch",
+        "count_other": "{{count}} working days without lunch",
+        "save": "Save the days",
+        "saving": "Saving…",
+        "saved": "Days without lunch saved",
+        "unsaved": "There are unsaved changes.",
+        "discard": "Discard the changes",
+        "leaveWarning": "There are unsaved days. Do you want to leave without saving them?"
+      },
+      "range": {
+        "title": "Mark a range",
+        "from": "From",
+        "to": "To",
+        "mark": "Mark the working days",
+        "unmark": "Unmark the working days"
+      },
+      "grid": {
+        "weekend": "Weekend",
+        "closed": "No lunch",
+        "open": "Lunch served",
+        "outside": "Outside the period",
+        "dayHeader": "Days of the week"
+      },
+      "price": {
+        "title": "Price",
+        "intro": "The price changes from tomorrow: the price of past days is never modified.",
+        "tiers": "Prices of the period",
+        "from": "From {{date}}",
+        "amount": "{{price}} per person per day",
+        "newPrice": "New price (€)",
+        "appliesFrom": "It will apply from {{date}}",
+        "periodEnded": "The period has already ended: the price cannot be changed.",
+        "submit": "Change the price",
+        "submitting": "Changing…",
+        "saved": "Price changed: it applies from {{date}}"
+      },
+      "data": {
+        "title": "Calendar details",
+        "name": "Name",
+        "startDate": "Period start",
+        "endDate": "Period end",
+        "submit": "Save the details",
+        "submitting": "Saving…",
+        "saved": "Details saved",
+        "closedDaysDropped_one": "{{count}} day without lunch that falls outside the new period will be deleted.",
+        "closedDaysDropped_other": "{{count}} days without lunch that fall outside the new period will be deleted.",
+        "alreadyExists": "A dining hall calendar with that name already exists."
+      },
+      "archive": {
+        "title": "Archive the calendar",
+        "intro": "Once archived it is read-only forever and you can create the next one.",
+        "button": "Archive the calendar"
+      }
+    },
+    "archiveModal": {
+      "title": "Archive the calendar “{{name}}”?",
+      "body": "It will become read-only: its days and price can no longer be changed, and this cannot be undone.",
+      "cancel": "Cancel",
+      "confirm": "Archive",
+      "archiving": "Archiving…",
+      "error": "The calendar could not be archived. Please try again."
     }
   }
 }

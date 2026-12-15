@@ -16,7 +16,7 @@ export const MAX_CLASS_NAME = 10;
 // Letras del castellano y del valenciano, con sus mayúsculas.
 export const LETTERS = 'A-Za-záéíóúàèòïüçñÁÉÍÓÚÀÈÒÏÜÇÑ';
 /** Curso: letras, dígitos, `º`, `ª`, `-`, `/` y espacios. */
-const COURSE_NAME_CHARACTERS = new RegExp(`^[${LETTERS}0-9ºª/ -]+$`);
+export const COURSE_NAME_CHARACTERS = new RegExp(`^[${LETTERS}0-9ºª/ -]+$`);
 /** Clase: letras, dígitos, `º`, `ª`, `-` y espacios. */
 const CLASS_NAME_CHARACTERS = new RegExp(`^[${LETTERS}0-9ºª -]+$`);
 
@@ -26,10 +26,10 @@ export const cleaned = (value: string) => value.normalize('NFC').trim().replace(
 /** Para comparar nombres: limpio y en minúsculas, sin quitar acentos ni signos. */
 const comparable = (value: string) => cleaned(value).toLocaleLowerCase('es');
 
-type Rule = (value: string) => FieldErrorCode | undefined;
+export type Rule = (value: string) => FieldErrorCode | undefined;
 
 /** Texto obligatorio con longitud máxima y caracteres permitidos; la primera regla incumplida gana. */
-function nameRule(max: number, characters: RegExp): Rule {
+export function nameRule(max: number, characters: RegExp): Rule {
   return (raw) => {
     const value = cleaned(raw);
     if (value.length === 0) {

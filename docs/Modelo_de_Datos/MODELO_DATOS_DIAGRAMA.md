@@ -25,6 +25,9 @@ erDiagram
     schools ||--o{ students : "school_id"
 
     schools ||--o{ professors : "school_id"
+    schools ||--o{ dining_calendars : "school_id"
+    dining_calendars ||--o{ dining_closed_days : "calendar_id (CASCADE)"
+    dining_calendars ||--o{ dining_prices : "calendar_id (CASCADE)"
     professors |o--o| classes : "tutor_id (SET NULL, UNIQUE)"
     professors ||--o{ professor_unavailabilities : "professor_id (CASCADE)"
     professors ||--o{ professor_assignments : "professor_id (CASCADE)"
@@ -106,6 +109,23 @@ erDiagram
         uuid id PK
         uuid school_id FK
         enum position "DIRECTOR, JEFE_ESTUDIOS"
+    }
+    dining_calendars {
+        uuid id PK
+        uuid school_id FK
+        varchar name "UNIQUE con school_id (normalized_name)"
+        date start_date
+        date end_date
+        timestamptz archived_at "nulo = vigente (uno por colegio)"
+    }
+    dining_closed_days {
+        uuid calendar_id PK, FK
+        date date PK "solo laborables"
+    }
+    dining_prices {
+        uuid calendar_id PK, FK
+        date effective_from PK
+        int price_cents "0 a 9999"
     }
     professor_unavailabilities {
         uuid id PK
@@ -203,6 +223,7 @@ erDiagram
 | 4. Calendarios | `calendars`, `calendar_periods` | Un curso sigue como máximo un calendario (`courses.calendar_id`) |
 | 5. Asignaturas y reglas | `subjects`, `subject_courses`, `scheduling_constraints`, `scheduling_constraint_slots` | `subject_courses` (clave `(subject_id, course_id)`) es la pareja de la que cuelgan reglas y asignaciones |
 | 6. Horarios generados | `schedules`, `schedule_entries`, `schedule_generations` | La generación produce un borrador (`schedules`) con sus entradas |
+| 7. Comedor | `dining_calendars`, `dining_closed_days`, `dining_prices` | Un calendario vigente por colegio (índice parcial); los días y los tramos de precio cuelgan de él con `CASCADE` |
 
 ## 3. Flujos de datos principales
 

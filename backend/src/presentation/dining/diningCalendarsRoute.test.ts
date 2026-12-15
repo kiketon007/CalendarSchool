@@ -1,0 +1,377 @@
+import request from 'supertest';
+import { beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
+import type { AuthenticatedUser } from '../../application/authentication/authenticateRequest.js';
+import { DatabaseUnavailable } from '../../application/databaseUnavailable.js';
+import { ValidationError } from '../../application/validationError.js';
+import type { DiningCalendar } from '../../domain/dining/diningCalendar.js';
+import {
+  DiningCalendarAlreadyActive,
+  DiningCalendarAlreadyExists,
+  DiningCalendarArchived,
+  DiningCalendarNotFound,
+} from '../../domain/dining/diningErrors.js';
+import { InvalidSession } from '../../domain/session/sessionErrors.js';
+import type { UserRole } from '../../domain/user/user.js';
+import { createApp, type AppDependencies } from '../../app.js';
+import { createLogger } from '../../infrastructure/logger.js';
+import { defaultDependencies } from '../../../test/support/appDoubles.js';
+
+const ACCESS_TOKEN = 'header.payload.signature';
+const SCHOOL_ID = 'school-1';
+const CALENDAR_ID = '0192f5a0-0000-7000-8000-000000000d01';
+
+const CALENDAR: DiningCalendar = {
+  id: CALENDAR_ID,
+  name: '2026-2027',
+  startDate: '2026-09-08',
+  endDate: '2027-06-22',
+  archivedAt: null,
+  closedDays: ['2026-10-12'],
+  prices: [{ effectiveFrom: '2026-09-08', priceCents: 650 }],
+};
+const CALENDAR_JSON = { ...CALENDAR };
+const ARCHIVED = { ...CALENDAR, archivedAt: new Date('2027-07-01T08:00:00Z') };
+
+function identityWith(role: UserRole): AuthenticatedUser {
+  return { userId: 'user-1', schoolId: SCHOOL_ID, role, sessionId: 'session-1' };
+}
+
+type Operation =
+  | 'createDiningCalendar'
+  | 'listDiningCalendars'
+  | 'getDiningCalendar'
+  | 'updateDiningCalendar'
+  | 'replaceDiningClosedDays'
+  | 'changeDiningPrice'
+  | 'archiveDiningCalendar';
+
+describe('dining calendars routes', () => {
+  let authenticate: Mock<AppDependencies['authenticateRequest']['execute']>;
+  let useCases: { [K in Operation]: Mock<AppDependencies[K]['execute']> };
+  let app: ReturnType<typeof createApp>;
+
+  beforeEach(() => {
+    authenticate = vi
+      .fn<AppDependencies['authenticateRequest']['execute']>()
+      .mockResolvedValue(identityWith('ADMIN'));
+    useCases = {
+      createDiningCalendar: vi
+        .fn<AppDependencies['createDiningCalendar']['execute']>()
+        .mockResolvedValue(CALENDAR),
+      listDiningCalendars: vi
+        .fn<AppDependencies['listDiningCalendars']['execute']>()
+        .mockResolvedValue([
+          { ...CALENDAR, archivedAt: null },
+          { ...ARCHIVED, id: 'archived-1' },
+        ]),
+      getDiningCalendar: vi
+        .fn<AppDependencies['getDiningCalendar']['execute']>()
+        .mockResolvedValue(CALENDAR),
+      updateDiningCalendar: vi
+        .fn<AppDependencies['updateDiningCalendar']['execute']>()
+        .mockResolvedValue(CALENDAR),
+      replaceDiningClosedDays: vi
+        .fn<AppDependencies['replaceDiningClosedDays']['execute']>()
+        .mockResolvedValue(CALENDAR),
+      changeDiningPrice: vi
+        .fn<AppDependencies['changeDiningPrice']['execute']>()
+        .mockResolvedValue(CALENDAR),
+      archiveDiningCalendar: vi
+        .fn<AppDependencies['archiveDiningCalendar']['execute']>()
+        .mockResolvedValue(ARCHIVED),
+    };
+    app = createApp({
+      ...defaultDependencies,
+      authenticateRequest: { execute: authenticate },
+      createDiningCalendar: { execute: useCases.createDiningCalendar },
+      listDiningCalendars: { execute: useCases.listDiningCalendars },
+      getDiningCalendar: { execute: useCases.getDiningCalendar },
+      updateDiningCalendar: { execute: useCases.updateDiningCalendar },
+      replaceDiningClosedDays: { execute: useCases.replaceDiningClosedDays },
+      changeDiningPrice: { execute: useCases.changeDiningPrice },
+      archiveDiningCalendar: { execute: useCases.archiveDiningCalendar },
+      databasePing: { ping: () => Promise.resolve(true) },
+      logger: createLogger('silent'),
+    });
+  });
+
+  /** Las siete operaciones: cómo se llaman, qué caso de uso llega y qué recibe. */
+  const OPERATIONS: {
+    name: string;
+    operation: Operation;
+    method: 'get' | 'post' | 'patch' | 'put';
+    path: (id: string) => string;
+    body?: object;
+    status: number;
+  }[] = [
+    { name: 'list', operation: 'listDiningCalendars', method: 'get', path: () => '', status: 200 },
+    {
+      name: 'create',
+      operation: 'createDiningCalendar',
+      method: 'post',
+      path: () => '',
+      body: { name: '2026-2027' },
+      status: 201,
+    },
+    {
+      name: 'get',
+      operation: 'getDiningCalendar',
+      method: 'get',
+      path: (id) => `/${id}`,
+      status: 200,
+    },
+    {
+      name: 'update',
+      operation: 'updateDiningCalendar',
+      method: 'patch',
+      path: (id) => `/${id}`,
+      body: { name: 'x' },
+      status: 200,
+    },
+    {
+      name: 'days',
+      operation: 'replaceDiningClosedDays',
+      method: 'put',
+      path: (id) => `/${id}/days`,
+      body: { closedDays: [] },
+      status: 200,
+    },
+    {
+      name: 'price',
+      operation: 'changeDiningPrice',
+      method: 'put',
+      path: (id) => `/${id}/price`,
+      body: { priceCents: 700 },
+      status: 200,
+    },
+    {
+      name: 'archive',
+      operation: 'archiveDiningCalendar',
+      method: 'post',
+      path: (id) => `/${id}/archive`,
+      status: 200,
+    },
+  ];
+
+  const send = (
+    entry: (typeof OPERATIONS)[number],
+    { id = CALENDAR_ID, token = true }: { id?: string; token?: boolean } = {},
+  ) => {
+    const call = request(app)[entry.method](`/api/dining/calendars${entry.path(id)}`);
+    if (token) {
+      void call.set('Authorization', `Bearer ${ACCESS_TOKEN}`);
+    }
+    return entry.body === undefined ? call : call.send(entry.body);
+  };
+
+  describe.each(OPERATIONS)('$name', (entry) => {
+    it('responds with its success status and the calendar, never cached', async () => {
+      const response = await send(entry);
+
+      expect(response.status).toBe(entry.status);
+      expect(response.headers['cache-control']).toBe('no-store');
+      expect(response.body.success).toBe(true);
+    });
+
+    it('responds 403 FORBIDDEN to a MEMBER without reaching the use case', async () => {
+      authenticate.mockResolvedValue(identityWith('MEMBER'));
+
+      const response = await send(entry);
+
+      expect(response.status).toBe(403);
+      expect(response.body).toMatchObject({ success: false, error: { code: 'FORBIDDEN' } });
+      expect(useCases[entry.operation]).not.toHaveBeenCalled();
+    });
+
+    it('responds 401 with WWW-Authenticate: Bearer and does nothing without a token', async () => {
+      const response = await send(entry, { token: false });
+
+      expect(response.status).toBe(401);
+      expect(response.headers['www-authenticate']).toBe('Bearer');
+      expect(useCases[entry.operation]).not.toHaveBeenCalled();
+    });
+
+    it('responds 401 when the session is not valid', async () => {
+      authenticate.mockRejectedValue(new InvalidSession('REVOKED'));
+
+      expect((await send(entry)).status).toBe(401);
+      expect(useCases[entry.operation]).not.toHaveBeenCalled();
+    });
+
+    it('responds 503 DATABASE_UNAVAILABLE when the database does not respond', async () => {
+      (useCases[entry.operation] as Mock).mockRejectedValue(
+        new DatabaseUnavailable(new Error('connection refused')),
+      );
+
+      const response = await send(entry);
+
+      expect(response.status).toBe(503);
+      expect(response.body).toMatchObject({ error: { code: 'DATABASE_UNAVAILABLE' } });
+    });
+  });
+
+  describe.each(OPERATIONS.filter(({ path }) => path('x') !== ''))('$name by id', (entry) => {
+    it('responds 404 NOT_FOUND to an id that is not a UUID without reaching the use case', async () => {
+      const response = await send(entry, { id: 'not-a-uuid' });
+
+      expect(response.status).toBe(404);
+      expect(response.body).toMatchObject({ success: false, error: { code: 'NOT_FOUND' } });
+      expect(useCases[entry.operation]).not.toHaveBeenCalled();
+    });
+
+    it('responds 404 NOT_FOUND when the calendar is not in the school', async () => {
+      (useCases[entry.operation] as Mock).mockRejectedValue(new DiningCalendarNotFound());
+
+      const response = await send(entry);
+
+      expect(response.status).toBe(404);
+      expect(response.body).toMatchObject({ error: { code: 'NOT_FOUND' } });
+    });
+  });
+
+  describe.each(
+    OPERATIONS.filter(({ operation }) =>
+      [
+        'updateDiningCalendar',
+        'replaceDiningClosedDays',
+        'changeDiningPrice',
+        'archiveDiningCalendar',
+      ].includes(operation),
+    ),
+  )('$name on an archived calendar', (entry) => {
+    it('responds 409 DINING_CALENDAR_ARCHIVED', async () => {
+      (useCases[entry.operation] as Mock).mockRejectedValue(new DiningCalendarArchived());
+
+      const response = await send(entry);
+
+      expect(response.status).toBe(409);
+      expect(response.body).toMatchObject({
+        success: false,
+        error: { code: 'DINING_CALENDAR_ARCHIVED' },
+      });
+    });
+  });
+
+  describe.each(
+    OPERATIONS.filter(({ operation }) =>
+      [
+        'createDiningCalendar',
+        'updateDiningCalendar',
+        'replaceDiningClosedDays',
+        'changeDiningPrice',
+      ].includes(operation),
+    ),
+  )('$name with an invalid body', (entry) => {
+    it('responds 400 VALIDATION_ERROR with the invalid fields', async () => {
+      (useCases[entry.operation] as Mock).mockRejectedValue(
+        new ValidationError([{ field: 'priceCents', code: 'NOT_ALLOWED' }]),
+      );
+
+      const response = await send(entry);
+
+      expect(response.status).toBe(400);
+      expect(response.body).toMatchObject({
+        error: {
+          code: 'VALIDATION_ERROR',
+          details: [{ field: 'priceCents', code: 'NOT_ALLOWED' }],
+        },
+      });
+    });
+  });
+
+  it('serializes the calendar with plain dates and the archive instant in ISO 8601', async () => {
+    const created = await request(app)
+      .post('/api/dining/calendars')
+      .set('Authorization', `Bearer ${ACCESS_TOKEN}`)
+      .send({});
+    const archived = await request(app)
+      .post(`/api/dining/calendars/${CALENDAR_ID}/archive`)
+      .set('Authorization', `Bearer ${ACCESS_TOKEN}`);
+
+    expect(created.body).toEqual({ success: true, data: { calendar: CALENDAR_JSON } });
+    expect(archived.body.data.calendar.archivedAt).toBe('2027-07-01T08:00:00.000Z');
+  });
+
+  it('lists the calendars the use case returns, under the school of the identity', async () => {
+    const response = await request(app)
+      .get('/api/dining/calendars?schoolId=query-school')
+      .set('Authorization', `Bearer ${ACCESS_TOKEN}`);
+
+    expect(response.body.data.calendars).toHaveLength(2);
+    expect(useCases.listDiningCalendars).toHaveBeenCalledExactlyOnceWith({ schoolId: SCHOOL_ID });
+  });
+
+  it('passes the school, the author, the id and the body of the request to each use case', async () => {
+    const auth = { Authorization: `Bearer ${ACCESS_TOKEN}` };
+    const base = `/api/dining/calendars`;
+
+    await request(app).post(base).set(auth).send({ name: 'n', schoolId: 'body-school' });
+    await request(app).get(`${base}/${CALENDAR_ID}`).set(auth);
+    await request(app).patch(`${base}/${CALENDAR_ID}`).set(auth).send({ name: 'x' });
+    await request(app)
+      .put(`${base}/${CALENDAR_ID}/days`)
+      .set(auth)
+      .send({ closedDays: ['d'] });
+    await request(app).put(`${base}/${CALENDAR_ID}/price`).set(auth).send({ priceCents: 1 });
+    await request(app).post(`${base}/${CALENDAR_ID}/archive`).set(auth);
+
+    const identity = { schoolId: SCHOOL_ID, actorId: 'user-1' };
+    expect(useCases.createDiningCalendar).toHaveBeenCalledWith({
+      ...identity,
+      body: { name: 'n', schoolId: 'body-school' },
+    });
+    expect(useCases.getDiningCalendar).toHaveBeenCalledWith({
+      schoolId: SCHOOL_ID,
+      calendarId: CALENDAR_ID,
+    });
+    expect(useCases.updateDiningCalendar).toHaveBeenCalledWith({
+      ...identity,
+      calendarId: CALENDAR_ID,
+      body: { name: 'x' },
+    });
+    expect(useCases.replaceDiningClosedDays).toHaveBeenCalledWith({
+      ...identity,
+      calendarId: CALENDAR_ID,
+      body: { closedDays: ['d'] },
+    });
+    expect(useCases.changeDiningPrice).toHaveBeenCalledWith({
+      ...identity,
+      calendarId: CALENDAR_ID,
+      body: { priceCents: 1 },
+    });
+    expect(useCases.archiveDiningCalendar).toHaveBeenCalledWith({
+      ...identity,
+      calendarId: CALENDAR_ID,
+    });
+  });
+
+  it('responds 409 DINING_CALENDAR_ALREADY_ACTIVE and DINING_CALENDAR_ALREADY_EXISTS on create', async () => {
+    useCases.createDiningCalendar.mockRejectedValueOnce(new DiningCalendarAlreadyActive());
+    const active = await request(app)
+      .post('/api/dining/calendars')
+      .set('Authorization', `Bearer ${ACCESS_TOKEN}`)
+      .send({});
+    useCases.createDiningCalendar.mockRejectedValueOnce(new DiningCalendarAlreadyExists());
+    const exists = await request(app)
+      .post('/api/dining/calendars')
+      .set('Authorization', `Bearer ${ACCESS_TOKEN}`)
+      .send({});
+
+    expect(active.status).toBe(409);
+    expect(active.body).toMatchObject({ error: { code: 'DINING_CALENDAR_ALREADY_ACTIVE' } });
+    expect(exists.status).toBe(409);
+    expect(exists.body).toMatchObject({ error: { code: 'DINING_CALENDAR_ALREADY_EXISTS' } });
+  });
+
+  it('responds 409 DINING_CALENDAR_ALREADY_EXISTS when a rename collides', async () => {
+    useCases.updateDiningCalendar.mockRejectedValue(new DiningCalendarAlreadyExists());
+
+    const response = await request(app)
+      .patch(`/api/dining/calendars/${CALENDAR_ID}`)
+      .set('Authorization', `Bearer ${ACCESS_TOKEN}`)
+      .send({ name: 'x' });
+
+    expect(response.status).toBe(409);
+    expect(response.body).toMatchObject({ error: { code: 'DINING_CALENDAR_ALREADY_EXISTS' } });
+  });
+});

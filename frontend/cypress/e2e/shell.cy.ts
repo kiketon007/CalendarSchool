@@ -57,6 +57,7 @@ const workspaceLabels = [
   es.header.subjects,
   es.header.constraints,
   es.header.schedule,
+  es.header.dining,
 ];
 
 describe('application frame', () => {
@@ -65,7 +66,7 @@ describe('application frame', () => {
       cy.viewport(DESKTOP.width, DESKTOP.height);
     });
 
-    it('shows the sidebar, always open, with the eight workspace links and Users to an administrator', () => {
+    it('shows the sidebar, always open, with the nine workspace links and Users to an administrator', () => {
       registerViaApi(uniqueAdmin());
 
       cy.visit('/onboarding');

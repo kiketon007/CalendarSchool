@@ -8,6 +8,7 @@ import { LibraryIcon } from '../components/icons/LibraryIcon';
 import { PresentationIcon } from '../components/icons/PresentationIcon';
 import { SlidersHorizontalIcon } from '../components/icons/SlidersHorizontalIcon';
 import { UsersRoundIcon } from '../components/icons/UsersRoundIcon';
+import { UtensilsIcon } from '../components/icons/UtensilsIcon';
 
 export interface HomeSection {
   /** Clave de `onboarding.features.<key>` (nombre y descripción). */
@@ -32,4 +33,5 @@ export const HOME_SECTIONS: readonly HomeSection[] = [
   { key: 'calendars', to: '/calendarios', Icon: CalendarDaysIcon, tone: 'lavender' },
   { key: 'subjects', to: '/asignaturas', Icon: LibraryIcon, tone: 'peach' },
   { key: 'constraints', to: '/reglas', Icon: SlidersHorizontalIcon, tone: 'mint' },
+  { key: 'dining', to: '/comedor', Icon: UtensilsIcon, tone: 'yellow' },
 ];

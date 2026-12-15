@@ -14,7 +14,7 @@ CalendarSchool es una aplicación integral para la gestión y optimización de t
 
 **Funcionalidades principales:**
 - **Generación automática de horarios semanales** coherentes para alumnado y profesorado, respetando todas las restricciones pedagógicas, legales y de disponibilidad del personal.
-- **Gestión de comensales de comedor** con cuadrante mensual que registra la asistencia diaria de alumnos al servicio de comida.
+- **Gestión del comedor**: calendario del comedor del curso con sus días sin comedor y su precio, asistencia diaria por clase y recuentos con el coste del servicio.
 
 ### Qué incluye el MVP
 
@@ -46,9 +46,9 @@ CalendarSchool es una aplicación integral para la gestión y optimización de t
 - Exportación de horarios en Markdown y en HTML (el HTML se abre en el navegador como una tabla con formato).
 
 **Gestión de comedor:**
-- Calendario mensual por curso con visualización de alumnos con servicio de comedor.
-- Registro diario de asistencia al comedor para cada alumno.
-- Filtrado visual de alumnos por estado de asistencia.
+- Calendario del comedor del curso escolar (días sin comedor y precio por persona y día).
+- Lista de asistencia diaria por clase.
+- Recuentos y coste por clase, curso y periodo.
 
 ### Qué NO incluye el MVP (out of scope explícito)
 
@@ -89,7 +89,7 @@ CalendarSchool requiere que cada usuario tenga una cuenta propia y acceso basado
 - Si el email ya está registrado, el sistema lo indica y ofrece ir al inicio de sesión. Un email pertenece a un único usuario y, por tanto, a un único colegio.
 - Un colegio puede tener **varios usuarios**, con uno de dos roles:
   - **Administrador**: gestiona los usuarios del colegio y tiene acceso completo.
-  - **Miembro**: gestiona los datos del colegio (profesores, alumnos, cursos y comedor), ve las asignaturas, su carga horaria y las restricciones, y visualiza y exporta los horarios, pero no gestiona usuarios, no configura el calendario base, las asignaturas, la carga horaria ni las restricciones y no genera ni oficializa horarios.
+  - **Miembro**: gestiona los datos del colegio (profesores, alumnos y cursos) y pasa lista en el comedor (ve el total de asistentes del día, pero no configura el calendario del comedor ni ve informes ni precios), ve las asignaturas, su carga horaria y las restricciones, y visualiza y exporta los horarios, pero no gestiona usuarios, no configura el calendario base, las asignaturas, la carga horaria ni las restricciones y no genera ni oficializa horarios.
 - Un administrador puede **invitar** a un usuario eligiendo su rol. El sistema genera un **enlace de invitación** que se muestra una sola vez, para que el administrador lo copie y lo envíe por su cuenta (mensajería, su propio correo). El enlace es de un solo uso, caduca a las 72 horas y se puede revocar. El invitado lo abre e indica su nombre, apellidos, email y contraseña.
 - Un administrador puede ver los usuarios del colegio, cambiar su rol y darlos de baja. Un colegio no puede quedarse sin ningún administrador activo.
 - Un administrador puede generar un **enlace de restablecimiento de contraseña** para un usuario del colegio, con las mismas condiciones que el de invitación.
@@ -190,20 +190,14 @@ El corazón funcional de FlowSchool. Genera automáticamente horarios semanales 
 - El administrador puede **guardar/validar** un horario como "oficial" para el curso.
 - Cualquier usuario del colegio puede **exportar** horarios en Markdown o en HTML, por clase o por profesor: uno solo o todos en el mismo documento.
 
-### 3.7 — Gestión del comedor (Calendario y registro de asistencia)
+### 3.7 — Gestión del comedor (calendario, asistencia diaria y coste)
 
-Seguimiento de la asistencia diaria de alumnos al servicio de comedor.
+Sustituye a la versión anterior (cuadrante mensual por curso). El detalle de cada historia está en `User_Stories_MVP.md`, módulo «Gestión del comedor» (US-COMEDOR-1, 2 y 3). El módulo se llama `dining` en el código y «Comedor» en la interfaz (`/comedor`).
 
-- Un usuario puede **ver un calendario mensual** por curso, que muestra:
-  - Todos los días del mes.
-  - Para cada día, los alumnos inscritos a comedor en ese curso.
-- En el calendario, un usuario puede **registrar asistencia**:
-  - Marcar un alumno como "asistió" o "no asistió" para un día específico.
-  - Cambiar el estado retroactivamente.
-- Un usuario puede **filtrar la vista** del calendario:
-  - Por alumno (mostrar solo sus registros mensuales).
-  - Por estado de asistencia (mostrar solo los que asistieron o faltaron).
-- Un usuario puede **generar un reporte** del mes (opcional en MVP): asistencias totales por alumno.
+- **Calendario del comedor (US-COMEDOR-1):** el administrador define el calendario vigente del colegio (periodo de hasta 12 meses, uno vigente a la vez; los anteriores se archivan a mano y quedan en solo lectura), marca los días laborables sin comedor (los fines de semana nunca hay comedor) y fija el precio por persona y día. El precio de un día pasado nunca cambia: un cambio se aplica desde el día siguiente. «Hoy» es siempre la fecha de Madrid.
+- **Pasar lista (US-COMEDOR-2):** quien pasa lista (administrador o miembro) marca por clase y día qué alumnos con comedor han comido, y puede añadir a mano alumnos sin comedor. Las reglas que dependen de las listas (no marcar un día con lista, no acortar el periodo por debajo de una lista) viven en esa historia.
+- **Recuentos e informe de coste (US-COMEDOR-3):** el administrador ve los recuentos y el coste por clase, curso y periodo y los exporta en HTML (A4); el miembro solo ve el total de asistentes del día en curso.
+- No hay filtros por alumno ni informe por alumno de momento.
 
 ---
 
@@ -266,4 +260,5 @@ El MVP se considera exitoso si, tras 2-3 semanas con un colegio piloto:
 - **Solapamiento**: conflicto donde un docente debería estar en dos lugares o un grupo en dos aulas.
 - **Colegio piloto**: institución educativa seleccionada para validación del MVP.
 - **Comedor**: servicio de comida en el colegio. Alumnos pueden estar inscritos y recibir beca.
+- **Calendario del comedor**: el curso escolar del servicio de comedor (periodo, días sin comedor y precio). No es el calendario base, que es la jornada semanal de un curso.
 - **Asistencia al comedor**: registro diario de si un alumno comió o no en el colegio.

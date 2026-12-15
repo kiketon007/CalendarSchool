@@ -44,6 +44,13 @@ import type { UpdateSubjectSlots } from './application/slots/updateSubjectSlots.
 import type { GetCourseWorkload } from './application/workload/getCourseWorkload.js';
 import type { UpdateCourseWorkload } from './application/workload/updateCourseWorkload.js';
 import type { DeleteCalendar } from './application/calendars/deleteCalendar.js';
+import type { CreateDiningCalendar } from './application/dining/createDiningCalendar.js';
+import type { ListDiningCalendars } from './application/dining/listDiningCalendars.js';
+import type { GetDiningCalendar } from './application/dining/getDiningCalendar.js';
+import type { UpdateDiningCalendar } from './application/dining/updateDiningCalendar.js';
+import type { ReplaceDiningClosedDays } from './application/dining/replaceDiningClosedDays.js';
+import type { ChangeDiningPrice } from './application/dining/changeDiningPrice.js';
+import type { ArchiveDiningCalendar } from './application/dining/archiveDiningCalendar.js';
 import type { AcceptInvitation } from './application/invitations/acceptInvitation.js';
 import type { CreateInvitation } from './application/invitations/createInvitation.js';
 import type { ListPendingInvitations } from './application/invitations/listPendingInvitations.js';
@@ -64,6 +71,7 @@ import { coursesRouter } from './presentation/courses/coursesRouter.js';
 import { professorsRouter } from './presentation/professors/professorsRouter.js';
 import { studentsRouter } from './presentation/students/studentsRouter.js';
 import { calendarsRouter } from './presentation/calendars/calendarsRouter.js';
+import { diningCalendarsRouter } from './presentation/dining/diningCalendarsRouter.js';
 import { subjectsRouter } from './presentation/subjects/subjectsRouter.js';
 import { constraintsRouter } from './presentation/constraints/constraintsRouter.js';
 import type { CancelGeneration } from './application/schedule/cancelGeneration.js';
@@ -135,6 +143,13 @@ export interface AppDependencies {
   getCalendar: Pick<GetCalendar, 'execute'>;
   updateCalendar: Pick<UpdateCalendar, 'execute'>;
   deleteCalendar: Pick<DeleteCalendar, 'execute'>;
+  createDiningCalendar: Pick<CreateDiningCalendar, 'execute'>;
+  listDiningCalendars: Pick<ListDiningCalendars, 'execute'>;
+  getDiningCalendar: Pick<GetDiningCalendar, 'execute'>;
+  updateDiningCalendar: Pick<UpdateDiningCalendar, 'execute'>;
+  replaceDiningClosedDays: Pick<ReplaceDiningClosedDays, 'execute'>;
+  changeDiningPrice: Pick<ChangeDiningPrice, 'execute'>;
+  archiveDiningCalendar: Pick<ArchiveDiningCalendar, 'execute'>;
   createSubject: Pick<CreateSubject, 'execute'>;
   listSubjects: Pick<ListSubjects, 'execute'>;
   listConstraints: Pick<ListConstraints, 'execute'>;
@@ -224,6 +239,13 @@ export function createApp({
   getCalendar,
   updateCalendar,
   deleteCalendar,
+  createDiningCalendar,
+  listDiningCalendars,
+  getDiningCalendar,
+  updateDiningCalendar,
+  replaceDiningClosedDays,
+  changeDiningPrice,
+  archiveDiningCalendar,
   createSubject,
   listSubjects,
   listConstraints,
@@ -387,6 +409,21 @@ export function createApp({
       getCalendar,
       updateCalendar,
       deleteCalendar,
+      logger,
+    }),
+  );
+  // El calendario del comedor (US-COMEDOR-1): todo es solo para `ADMIN`.
+  api.use(
+    '/dining/calendars',
+    diningCalendarsRouter({
+      authenticateRequest,
+      createDiningCalendar,
+      listDiningCalendars,
+      getDiningCalendar,
+      updateDiningCalendar,
+      replaceDiningClosedDays,
+      changeDiningPrice,
+      archiveDiningCalendar,
       logger,
     }),
   );

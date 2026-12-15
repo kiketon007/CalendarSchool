@@ -26,6 +26,7 @@ describe('HOME_SECTIONS', () => {
       '/calendarios',
       '/asignaturas',
       '/reglas',
+      '/comedor',
     ]);
   });
 
@@ -72,6 +73,7 @@ describe('HOME_SECTIONS', () => {
       'lavender',
       'peach',
       'mint',
+      'yellow',
     ]);
   });
 });

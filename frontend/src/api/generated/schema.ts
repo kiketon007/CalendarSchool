@@ -1772,6 +1772,187 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/dining/calendars": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lista los calendarios del comedor del colegio
+         * @description Devuelve los calendarios del comedor del colegio de la persona que hace la petición, y solo esos,
+         *     sin sus días ni sus precios: primero el vigente (si lo hay) y después los archivados, del más
+         *     reciente al más antiguo. Solo el rol `ADMIN`; un `MEMBER` recibe `403` sin que se consulte nada.
+         */
+        get: operations["listDiningCalendars"];
+        put?: never;
+        /**
+         * Crea el calendario vigente del comedor
+         * @description Crea el calendario vigente del comedor del colegio con su precio inicial. Solo el rol `ADMIN`; el
+         *     colegio sale siempre de la sesión y una propiedad `schoolId` del cuerpo se ignora. Un colegio solo
+         *     puede tener un calendario vigente: para crear otro hay que archivar antes el actual.
+         *
+         *     **Reglas.** `name`: de 1 a 50 caracteres tras recortar los espacios; único en el colegio (también
+         *     frente a los archivados) sin distinguir mayúsculas ni espacios sobrantes. `startDate` y `endDate`:
+         *     fechas `AAAA-MM-DD` (el calendario es de días, sin hora; el «hoy» de los cálculos es el de
+         *     Europe/Madrid), el fin no anterior al inicio y como mucho 12 meses de periodo (`INVALID_RANGE` y
+         *     `TOO_LONG` en `endDate`). `priceCents`: entero de 0 a 9999 céntimos, el precio de cada día desde el
+         *     inicio del periodo.
+         *
+         *     Errores de campo (`400`), en el orden del cuerpo: `name` (`REQUIRED`, `INVALID_LENGTH`),
+         *     `startDate` y `endDate` (`REQUIRED`, `INVALID_FORMAT` si no es una fecha real escrita
+         *     `AAAA-MM-DD`), `endDate` (`INVALID_RANGE`, `TOO_LONG`) y `priceCents` (`REQUIRED`,
+         *     `INVALID_FORMAT` si no es un entero, `OUT_OF_RANGE` si no está entre 0 y 9999).
+         */
+        post: operations["createDiningCalendar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/dining/calendars/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description Identificador del calendario del comedor. Un valor que no es un UUID se trata como un calendario
+                 *     inexistente (`404`), igual que el de otro colegio.
+                 */
+                id: components["parameters"]["DiningCalendarId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Devuelve un calendario del comedor con sus días sin comedor y sus precios
+         * @description Devuelve un calendario del comedor, vigente o archivado, con los días laborables sin comedor
+         *     (`closedDays`, ordenados; los fines de semana nunca se guardan: siempre son días sin comedor) y los
+         *     tramos de precio (`prices`, del más antiguo al más reciente). El precio de un día es el del último
+         *     tramo con `effectiveFrom` menor o igual que ese día. Solo el rol `ADMIN`. Un calendario de otro
+         *     colegio, inexistente o con un identificador que no es un UUID responde `404` sin distinguir el caso.
+         */
+        get: operations["getDiningCalendar"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Cambia el nombre o el periodo de un calendario del comedor
+         * @description Cambia el nombre, el inicio o el fin de un calendario vigente; el cuerpo lleva al menos uno de los
+         *     tres y los que no se envían no cambian. Solo el rol `ADMIN`. Las reglas son las del alta, aplicadas
+         *     al periodo resultante. En la misma transacción: los días sin comedor que quedan fuera del nuevo
+         *     periodo se borran, y si el inicio se adelanta, el primer tramo de precio pasa al nuevo inicio (el
+         *     precio de ningún día que ya estaba en el periodo cambia). Un calendario archivado no se modifica
+         *     (`409 DINING_CALENDAR_ARCHIVED`). El identificador se valida antes que el cuerpo: uno que no es un
+         *     UUID es un `404` aunque el cuerpo no valga.
+         *
+         *     Errores de campo (`400`): los del alta para `name`, `startDate` y `endDate`; un cuerpo sin ningún
+         *     campo conocido es `REQUIRED` en `name`.
+         */
+        patch: operations["updateDiningCalendar"];
+        trace?: never;
+    };
+    "/api/dining/calendars/{id}/days": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description Identificador del calendario del comedor. Un valor que no es un UUID se trata como un calendario
+                 *     inexistente (`404`), igual que el de otro colegio.
+                 */
+                id: components["parameters"]["DiningCalendarId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Deja los días sin comedor de un calendario como el cuerpo
+         * @description Recibe el **estado final**: los días laborables sin comedor del calendario quedan exactamente como
+         *     `closedDays`, en una sola transacción. Una lista vacía deja todos los días laborables con comedor.
+         *     Gana el último guardado: no hay control de versión. Solo el rol `ADMIN`. Los sábados y domingos del
+         *     cuerpo se ignoran (siempre son días sin comedor y nunca se guardan) y los repetidos se guardan una
+         *     sola vez: no son un error. Un calendario archivado no se modifica
+         *     (`409 DINING_CALENDAR_ARCHIVED`). El identificador se valida antes que el cuerpo.
+         *
+         *     Errores de campo (`400`, no se guarda nada), en el orden del cuerpo: `closedDays` (`REQUIRED` si
+         *     falta o no es una lista, `INVALID_LENGTH` con más de 366 elementos) y `closedDays[<i>]`
+         *     (`REQUIRED`, `INVALID_FORMAT` si no es una fecha real `AAAA-MM-DD`, `OUT_OF_RANGE` si cae fuera
+         *     del periodo del calendario).
+         */
+        put: operations["replaceDiningClosedDays"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/dining/calendars/{id}/price": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description Identificador del calendario del comedor. Un valor que no es un UUID se trata como un calendario
+                 *     inexistente (`404`), igual que el de otro colegio.
+                 */
+                id: components["parameters"]["DiningCalendarId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Cambia el precio del comedor desde mañana
+         * @description Añade un tramo de precio que se aplica **desde mañana** (hora de Europe/Madrid), o desde el inicio
+         *     del periodo si este aún no ha empezado. El precio de los días ya pasados y el de hoy no cambian
+         *     nunca. Dos cambios el mismo día: vale el último. Solo el rol `ADMIN`. Si ya no queda ningún día del
+         *     periodo por delante (el periodo terminó o termina hoy), el cambio no es posible: `400 VALIDATION_ERROR`
+         *     con `NOT_ALLOWED` en `priceCents`. Un calendario archivado no se modifica
+         *     (`409 DINING_CALENDAR_ARCHIVED`).
+         *
+         *     Errores de campo (`400`): `priceCents` (`REQUIRED`, `INVALID_FORMAT` si no es un entero, `OUT_OF_RANGE` si no está entre 0 y
+         *     9999, `NOT_ALLOWED` si el periodo ya terminó).
+         */
+        put: operations["changeDiningPrice"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/dining/calendars/{id}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description Identificador del calendario del comedor. Un valor que no es un UUID se trata como un calendario
+                 *     inexistente (`404`), igual que el de otro colegio.
+                 */
+                id: components["parameters"]["DiningCalendarId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Archiva un calendario del comedor
+         * @description Archiva el calendario vigente: queda en solo lectura para siempre (no se desarchiva ni se borra) y el
+         *     colegio puede crear el siguiente. Solo el rol `ADMIN`. No lleva cuerpo. Archivar uno ya archivado
+         *     responde `409 DINING_CALENDAR_ARCHIVED`.
+         */
+        post: operations["archiveDiningCalendar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -3163,10 +3344,78 @@ export interface components {
             };
         };
         /**
+         * Format: date
+         * @description Fecha de calendario `AAAA-MM-DD`, sin hora ni zona horaria. El «hoy» de las reglas del comedor es el de
+         *     Europe/Madrid, fijo para todos los colegios.
+         * @example 2026-09-08
+         */
+        IsoDate: string;
+        /**
+         * @description Tramo de precio del comedor: el precio de un día es el del último tramo con `effectiveFrom` menor o
+         *     igual que ese día. Los tramos de hoy y anteriores no cambian nunca.
+         */
+        DiningPrice: {
+            effectiveFrom: components["schemas"]["IsoDate"];
+            /** @description Precio por persona y día, en céntimos de euro */
+            priceCents: number;
+        };
+        DiningCalendarSummary: {
+            /** Format: uuid */
+            id: string;
+            /** @description De 1 a 50 caracteres; único en el colegio (también frente a los archivados) */
+            name: string;
+            startDate: components["schemas"]["IsoDate"];
+            endDate: components["schemas"]["IsoDate"];
+            /**
+             * Format: date-time
+             * @description Momento en que se archivó, o `null` si es el vigente
+             */
+            archivedAt: string | null;
+        };
+        DiningCalendar: components["schemas"]["DiningCalendarSummary"] & {
+            /** @description Días laborables sin comedor, ordenados. Los fines de semana no se guardan */
+            closedDays: components["schemas"]["IsoDate"][];
+            /** @description Tramos de precio, del más antiguo al más reciente (siempre hay al menos uno) */
+            prices: components["schemas"]["DiningPrice"][];
+        };
+        CreateDiningCalendarRequest: {
+            name: string;
+            startDate: components["schemas"]["IsoDate"];
+            endDate: components["schemas"]["IsoDate"];
+            /** @description Precio inicial por persona y día, de 0 a 9999 céntimos */
+            priceCents: number;
+        };
+        UpdateDiningCalendarRequest: {
+            name?: string;
+            startDate?: components["schemas"]["IsoDate"];
+            endDate?: components["schemas"]["IsoDate"];
+        };
+        ReplaceDiningClosedDaysRequest: {
+            closedDays: components["schemas"]["IsoDate"][];
+        };
+        ChangeDiningPriceRequest: {
+            /** @description Nuevo precio por persona y día, de 0 a 9999 céntimos */
+            priceCents: number;
+        };
+        DiningCalendarListResponse: {
+            /** @constant */
+            success: true;
+            data: {
+                calendars: components["schemas"]["DiningCalendarSummary"][];
+            };
+        };
+        DiningCalendarResponse: {
+            /** @constant */
+            success: true;
+            data: {
+                calendar: components["schemas"]["DiningCalendar"];
+            };
+        };
+        /**
          * @description Código de error estable que el frontend traduce por i18n
          * @enum {string}
          */
-        ErrorCode: "NOT_FOUND" | "INVALID_JSON" | "PAYLOAD_TOO_LARGE" | "UNSUPPORTED_MEDIA_TYPE" | "INTERNAL_ERROR" | "REQUEST_TIMEOUT" | "DATABASE_UNAVAILABLE" | "VALIDATION_ERROR" | "EMAIL_ALREADY_REGISTERED" | "SCHOOL_ALREADY_REGISTERED" | "CAPTCHA_CHALLENGE_REQUIRED" | "CAPTCHA_FAILED" | "TOO_MANY_REQUESTS" | "INVALID_SESSION" | "ORIGIN_NOT_ALLOWED" | "CAPTCHA_UNAVAILABLE" | "INVALID_CREDENTIALS" | "ACCOUNT_SUSPENDED" | "FORBIDDEN" | "LAST_ADMIN_REQUIRED" | "CANNOT_SUSPEND_SELF" | "USER_NOT_ACTIVE" | "ACCESS_LINK_INVALID" | "COURSE_ALREADY_EXISTS" | "COURSE_CHANGED" | "CLASS_ALREADY_HAS_TUTOR" | "PROFESSOR_ALREADY_TUTOR" | "CALENDAR_ALREADY_EXISTS" | "SUBJECT_ALREADY_EXISTS" | "SUBJECT_CODE_ALREADY_EXISTS" | "COURSE_HAS_NO_CALENDAR" | "SCHEDULE_NOT_READY" | "GENERATION_IN_PROGRESS" | "GENERATION_NOT_CANCELLABLE" | "SCHEDULE_NOT_DRAFT";
+        ErrorCode: "NOT_FOUND" | "INVALID_JSON" | "PAYLOAD_TOO_LARGE" | "UNSUPPORTED_MEDIA_TYPE" | "INTERNAL_ERROR" | "REQUEST_TIMEOUT" | "DATABASE_UNAVAILABLE" | "VALIDATION_ERROR" | "EMAIL_ALREADY_REGISTERED" | "SCHOOL_ALREADY_REGISTERED" | "CAPTCHA_CHALLENGE_REQUIRED" | "CAPTCHA_FAILED" | "TOO_MANY_REQUESTS" | "INVALID_SESSION" | "ORIGIN_NOT_ALLOWED" | "CAPTCHA_UNAVAILABLE" | "INVALID_CREDENTIALS" | "ACCOUNT_SUSPENDED" | "FORBIDDEN" | "LAST_ADMIN_REQUIRED" | "CANNOT_SUSPEND_SELF" | "USER_NOT_ACTIVE" | "ACCESS_LINK_INVALID" | "COURSE_ALREADY_EXISTS" | "COURSE_CHANGED" | "CLASS_ALREADY_HAS_TUTOR" | "PROFESSOR_ALREADY_TUTOR" | "CALENDAR_ALREADY_EXISTS" | "SUBJECT_ALREADY_EXISTS" | "SUBJECT_CODE_ALREADY_EXISTS" | "COURSE_HAS_NO_CALENDAR" | "SCHEDULE_NOT_READY" | "GENERATION_IN_PROGRESS" | "GENERATION_NOT_CANCELLABLE" | "SCHEDULE_NOT_DRAFT" | "DINING_CALENDAR_ALREADY_EXISTS" | "DINING_CALENDAR_ALREADY_ACTIVE" | "DINING_CALENDAR_ARCHIVED";
         ErrorResponse: {
             /** @constant */
             success: false;
@@ -3184,8 +3433,9 @@ export interface components {
          *     se admite por el valor de otro (la beca de un alumno que no come en el comedor). `INVALID_RANGE`
          *     es un intervalo cuyo final no es posterior a su inicio, `TOO_LONG` uno que supera la duración
          *     máxima y `OVERLAP` uno que empieza antes de que acabe el anterior (los periodos de un
-         *     calendario). `OUT_OF_RANGE` es un número fuera de su intervalo (las sesiones semanales de una
-         *     asignatura en un curso, su máximo al día o su tamaño de bloque). `NOT_ALLOWED` también es una
+         *     calendario). `OUT_OF_RANGE` es un número o una fecha fuera de su intervalo (las sesiones semanales de una
+         *     asignatura en un curso, su máximo al día o su tamaño de bloque; un día sin comedor fuera del
+         *     periodo del calendario del comedor). `NOT_ALLOWED` también es una
          *     regla de reparto (`maxPerDay`, `blockSize`) para una asignatura que no se imparte en el curso.
          * @enum {string}
          */
@@ -3537,6 +3787,48 @@ export interface components {
                  *       "error": {
                  *         "code": "NOT_FOUND",
                  *         "message": "El profesor no existe"
+                 *       }
+                 *     }
+                 */
+                "application/json": components["schemas"]["ErrorResponse"];
+            };
+        };
+        /**
+         * @description El calendario del comedor no existe en el colegio de la persona que hace la petición: el
+         *     identificador es de otro colegio, no existe o no es un UUID. No se distingue el caso.
+         */
+        DiningCalendarNotFound: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "success": false,
+                 *       "error": {
+                 *         "code": "NOT_FOUND",
+                 *         "message": "El calendario del comedor no existe"
+                 *       }
+                 *     }
+                 */
+                "application/json": components["schemas"]["ErrorResponse"];
+            };
+        };
+        /**
+         * @description El calendario del comedor está archivado (`DINING_CALENDAR_ARCHIVED`): es de solo lectura y no
+         *     se modifica ni se archiva de nuevo. No cambia nada.
+         */
+        DiningCalendarArchived: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "success": false,
+                 *       "error": {
+                 *         "code": "DINING_CALENDAR_ARCHIVED",
+                 *         "message": "El calendario del comedor está archivado"
                  *       }
                  *     }
                  */
@@ -3974,6 +4266,11 @@ export interface components {
          *     inexistente (`404`), igual que la de otro colegio.
          */
         InvitationId: string;
+        /**
+         * @description Identificador del calendario del comedor. Un valor que no es un UUID se trata como un calendario
+         *     inexistente (`404`), igual que el de otro colegio.
+         */
+        DiningCalendarId: string;
     };
     requestBodies: never;
     headers: {
@@ -8530,6 +8827,460 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["SubjectNotFound"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    listDiningCalendars: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Calendarios del comedor (un array vacío si el colegio no tiene ninguno) */
+            200: {
+                headers: {
+                    "Cache-Control": components["headers"]["NoStore"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "success": true,
+                     *       "data": {
+                     *         "calendars": [
+                     *           {
+                     *             "id": "0192f5a0-0000-7000-8000-000000000d01",
+                     *             "name": "2026-2027",
+                     *             "startDate": "2026-09-08",
+                     *             "endDate": "2027-06-22",
+                     *             "archivedAt": null
+                     *           },
+                     *           {
+                     *             "id": "0192f5a0-0000-7000-8000-000000000d02",
+                     *             "name": "2025-2026",
+                     *             "startDate": "2025-09-08",
+                     *             "endDate": "2026-06-19",
+                     *             "archivedAt": "2026-07-01T08:00:00.000Z"
+                     *           }
+                     *         ]
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["DiningCalendarListResponse"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    createDiningCalendar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "name": "2026-2027",
+                 *       "startDate": "2026-09-08",
+                 *       "endDate": "2027-06-22",
+                 *       "priceCents": 650
+                 *     }
+                 */
+                "application/json": components["schemas"]["CreateDiningCalendarRequest"];
+            };
+        };
+        responses: {
+            /** @description Calendario creado, con su primer tramo de precio desde el inicio del periodo */
+            201: {
+                headers: {
+                    "Cache-Control": components["headers"]["NoStore"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "success": true,
+                     *       "data": {
+                     *         "calendar": {
+                     *           "id": "0192f5a0-0000-7000-8000-000000000d01",
+                     *           "name": "2026-2027",
+                     *           "startDate": "2026-09-08",
+                     *           "endDate": "2027-06-22",
+                     *           "archivedAt": null,
+                     *           "closedDays": [],
+                     *           "prices": [
+                     *             {
+                     *               "effectiveFrom": "2026-09-08",
+                     *               "priceCents": 650
+                     *             }
+                     *           ]
+                     *         }
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["DiningCalendarResponse"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            /**
+             * @description Ya existe un calendario del comedor con ese nombre en el colegio, vigente o archivado
+             *     (`DINING_CALENDAR_ALREADY_EXISTS`), o el colegio ya tiene uno vigente
+             *     (`DINING_CALENDAR_ALREADY_ACTIVE`). No se crea nada.
+             */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    getDiningCalendar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description Identificador del calendario del comedor. Un valor que no es un UUID se trata como un calendario
+                 *     inexistente (`404`), igual que el de otro colegio.
+                 */
+                id: components["parameters"]["DiningCalendarId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description El calendario del comedor */
+            200: {
+                headers: {
+                    "Cache-Control": components["headers"]["NoStore"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "success": true,
+                     *       "data": {
+                     *         "calendar": {
+                     *           "id": "0192f5a0-0000-7000-8000-000000000d01",
+                     *           "name": "2026-2027",
+                     *           "startDate": "2026-09-08",
+                     *           "endDate": "2027-06-22",
+                     *           "archivedAt": null,
+                     *           "closedDays": [
+                     *             "2026-10-12",
+                     *             "2026-12-24",
+                     *             "2026-12-28"
+                     *           ],
+                     *           "prices": [
+                     *             {
+                     *               "effectiveFrom": "2026-09-08",
+                     *               "priceCents": 650
+                     *             },
+                     *             {
+                     *               "effectiveFrom": "2027-01-12",
+                     *               "priceCents": 700
+                     *             }
+                     *           ]
+                     *         }
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["DiningCalendarResponse"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["DiningCalendarNotFound"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    updateDiningCalendar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description Identificador del calendario del comedor. Un valor que no es un UUID se trata como un calendario
+                 *     inexistente (`404`), igual que el de otro colegio.
+                 */
+                id: components["parameters"]["DiningCalendarId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "startDate": "2026-09-01"
+                 *     }
+                 */
+                "application/json": components["schemas"]["UpdateDiningCalendarRequest"];
+            };
+        };
+        responses: {
+            /** @description El calendario tal como quedó */
+            200: {
+                headers: {
+                    "Cache-Control": components["headers"]["NoStore"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "success": true,
+                     *       "data": {
+                     *         "calendar": {
+                     *           "id": "0192f5a0-0000-7000-8000-000000000d01",
+                     *           "name": "2026-2027",
+                     *           "startDate": "2026-09-01",
+                     *           "endDate": "2027-06-22",
+                     *           "archivedAt": null,
+                     *           "closedDays": [
+                     *             "2026-10-12"
+                     *           ],
+                     *           "prices": [
+                     *             {
+                     *               "effectiveFrom": "2026-09-01",
+                     *               "priceCents": 650
+                     *             }
+                     *           ]
+                     *         }
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["DiningCalendarResponse"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["DiningCalendarNotFound"];
+            /**
+             * @description El calendario está archivado (`DINING_CALENDAR_ARCHIVED`) o el nuevo nombre ya lo usa otro
+             *     calendario del comedor del colegio (`DINING_CALENDAR_ALREADY_EXISTS`). No cambia nada.
+             */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    replaceDiningClosedDays: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description Identificador del calendario del comedor. Un valor que no es un UUID se trata como un calendario
+                 *     inexistente (`404`), igual que el de otro colegio.
+                 */
+                id: components["parameters"]["DiningCalendarId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "closedDays": [
+                 *         "2026-10-12",
+                 *         "2026-12-24",
+                 *         "2026-12-24",
+                 *         "2026-12-26"
+                 *       ]
+                 *     }
+                 */
+                "application/json": components["schemas"]["ReplaceDiningClosedDaysRequest"];
+            };
+        };
+        responses: {
+            /** @description El calendario con sus días sin comedor ya normalizados (sin fines de semana ni repetidos) */
+            200: {
+                headers: {
+                    "Cache-Control": components["headers"]["NoStore"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "success": true,
+                     *       "data": {
+                     *         "calendar": {
+                     *           "id": "0192f5a0-0000-7000-8000-000000000d01",
+                     *           "name": "2026-2027",
+                     *           "startDate": "2026-09-08",
+                     *           "endDate": "2027-06-22",
+                     *           "archivedAt": null,
+                     *           "closedDays": [
+                     *             "2026-10-12",
+                     *             "2026-12-24"
+                     *           ],
+                     *           "prices": [
+                     *             {
+                     *               "effectiveFrom": "2026-09-08",
+                     *               "priceCents": 650
+                     *             }
+                     *           ]
+                     *         }
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["DiningCalendarResponse"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["DiningCalendarNotFound"];
+            409: components["responses"]["DiningCalendarArchived"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    changeDiningPrice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description Identificador del calendario del comedor. Un valor que no es un UUID se trata como un calendario
+                 *     inexistente (`404`), igual que el de otro colegio.
+                 */
+                id: components["parameters"]["DiningCalendarId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "priceCents": 700
+                 *     }
+                 */
+                "application/json": components["schemas"]["ChangeDiningPriceRequest"];
+            };
+        };
+        responses: {
+            /** @description El calendario con el nuevo tramo de precio */
+            200: {
+                headers: {
+                    "Cache-Control": components["headers"]["NoStore"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "success": true,
+                     *       "data": {
+                     *         "calendar": {
+                     *           "id": "0192f5a0-0000-7000-8000-000000000d01",
+                     *           "name": "2026-2027",
+                     *           "startDate": "2026-09-08",
+                     *           "endDate": "2027-06-22",
+                     *           "archivedAt": null,
+                     *           "closedDays": [],
+                     *           "prices": [
+                     *             {
+                     *               "effectiveFrom": "2026-09-08",
+                     *               "priceCents": 650
+                     *             },
+                     *             {
+                     *               "effectiveFrom": "2027-01-12",
+                     *               "priceCents": 700
+                     *             }
+                     *           ]
+                     *         }
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["DiningCalendarResponse"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["DiningCalendarNotFound"];
+            409: components["responses"]["DiningCalendarArchived"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    archiveDiningCalendar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description Identificador del calendario del comedor. Un valor que no es un UUID se trata como un calendario
+                 *     inexistente (`404`), igual que el de otro colegio.
+                 */
+                id: components["parameters"]["DiningCalendarId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description El calendario archivado, con `archivedAt` */
+            200: {
+                headers: {
+                    "Cache-Control": components["headers"]["NoStore"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "success": true,
+                     *       "data": {
+                     *         "calendar": {
+                     *           "id": "0192f5a0-0000-7000-8000-000000000d01",
+                     *           "name": "2026-2027",
+                     *           "startDate": "2026-09-08",
+                     *           "endDate": "2027-06-22",
+                     *           "archivedAt": "2027-07-01T08:00:00.000Z",
+                     *           "closedDays": [
+                     *             "2026-10-12"
+                     *           ],
+                     *           "prices": [
+                     *             {
+                     *               "effectiveFrom": "2026-09-08",
+                     *               "priceCents": 650
+                     *             }
+                     *           ]
+                     *         }
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["DiningCalendarResponse"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["DiningCalendarNotFound"];
+            409: components["responses"]["DiningCalendarArchived"];
             500: components["responses"]["InternalError"];
             503: components["responses"]["ServiceUnavailable"];
         };

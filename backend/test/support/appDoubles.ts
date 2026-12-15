@@ -53,6 +53,13 @@ export const defaultDependencies: Pick<
   | 'getCalendar'
   | 'updateCalendar'
   | 'deleteCalendar'
+  | 'createDiningCalendar'
+  | 'listDiningCalendars'
+  | 'getDiningCalendar'
+  | 'updateDiningCalendar'
+  | 'replaceDiningClosedDays'
+  | 'changeDiningPrice'
+  | 'archiveDiningCalendar'
   | 'createSubject'
   | 'listSubjects'
   | 'listConstraints'
@@ -205,6 +212,27 @@ export const defaultDependencies: Pick<
   },
   deleteCalendar: {
     execute: () => Promise.reject(new Error('deleteCalendar no debería llamarse')),
+  },
+  createDiningCalendar: {
+    execute: () => Promise.reject(new Error('createDiningCalendar no debería llamarse')),
+  },
+  listDiningCalendars: {
+    execute: () => Promise.reject(new Error('listDiningCalendars no debería llamarse')),
+  },
+  getDiningCalendar: {
+    execute: () => Promise.reject(new Error('getDiningCalendar no debería llamarse')),
+  },
+  updateDiningCalendar: {
+    execute: () => Promise.reject(new Error('updateDiningCalendar no debería llamarse')),
+  },
+  replaceDiningClosedDays: {
+    execute: () => Promise.reject(new Error('replaceDiningClosedDays no debería llamarse')),
+  },
+  changeDiningPrice: {
+    execute: () => Promise.reject(new Error('changeDiningPrice no debería llamarse')),
+  },
+  archiveDiningCalendar: {
+    execute: () => Promise.reject(new Error('archiveDiningCalendar no debería llamarse')),
   },
   createSubject: {
     execute: () => Promise.reject(new Error('createSubject no debería llamarse')),

@@ -12,12 +12,12 @@ export const MAX_CLASS_NAME = 10;
 export const MAX_CLASSES = 12;
 
 /** Curso: letras, dígitos, `º`, `ª`, `-`, `/` y espacios. */
-const COURSE_NAME_CHARACTERS = new RegExp(`^[${LETTERS}0-9ºª/ -]+$`);
+export const COURSE_NAME_CHARACTERS = new RegExp(`^[${LETTERS}0-9ºª/ -]+$`);
 /** Clase: letras, dígitos, `º`, `ª`, `-` y espacios. */
 const CLASS_NAME_CHARACTERS = new RegExp(`^[${LETTERS}0-9ºª -]+$`);
 
 /** Nombre obligatorio, limpio (NFC, sin espacios de más) y con su longitud y sus caracteres. */
-function nameField(max: number, characters: RegExp) {
+export function nameField(max: number, characters: RegExp) {
   return text()
     .transform(cleanName)
     .pipe(

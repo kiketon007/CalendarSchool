@@ -39,3 +39,9 @@ export const GENERATION_IN_PROGRESS_UNIQUE_INDEX = 'schedule_generations_in_prog
 
 /** Índice único parcial de `schedules`: un solo oficial vigente (sin sustituir) por colegio. */
 export const OFFICIAL_SCHEDULE_UNIQUE_INDEX = 'schedules_official_key';
+
+/** Índice único del nombre normalizado de un calendario del comedor dentro de su colegio (vigentes y archivados). */
+export const DINING_CALENDAR_NAME_UNIQUE_INDEX = 'dining_calendars_school_id_normalized_name_key';
+
+/** Índice único parcial de `dining_calendars`: un solo calendario del comedor vigente (sin archivar) por colegio. */
+export const DINING_CALENDAR_ACTIVE_UNIQUE_INDEX = 'dining_calendars_active_school_key';

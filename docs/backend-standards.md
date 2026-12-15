@@ -1464,3 +1464,10 @@ export const handler = async (
 };
 ```
 
+## Business dates and money
+
+- **Never read the system date to decide a day.** Use the `Clock` port (`domain/time/clock.ts`: `today()` as `YYYY-MM-DD` and `now()`); its production adapter (`createMadridClock`) always formats with `Europe/Madrid`, the same for every school, and tests inject a fixed one. The server runs in UTC, so midnight tests (23:30 UTC is 00:30 in Madrid) and both clock changes are mandatory.
+- **Dates without time are `IsoDate` (`YYYY-MM-DD`) in the domain and the API, and `@db.Date` in the database.** Prisma reads a `DATE` as a `Date` at UTC midnight: convert it only inside the repository, with the UTC getters, never with local time. Compare and sort `IsoDate` as plain strings.
+- **Money is an integer number of cents** (`INTEGER` with a `CHECK` range), never `Decimal` or floats: cents add up without rounding and need no conversion between layers.
+- **Immutable history by construction:** store price tiers (`effective_from`, price) instead of one value per day, and make the only writable row the one for tomorrow. A past value can then never change.
+- **State-based writes (`PUT`) for sets of rows edited as a whole** (the closed days of a dining calendar), normalised on the server (weekends dropped, duplicates kept once) and replaced in one transaction.
