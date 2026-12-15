@@ -16,11 +16,15 @@ TBD - created by archiving change us14-crear-alumno. Update Purpose after archiv
 - **THEN** termina sin diferencias y `api/schema.test.ts` fija las cinco operaciones y los cinco esquemas
 
 ### Requirement: Tabla de alumnos
-La migración `add_students` MUST crear la tabla `students` con `id` (UUID), `school_id` (clave ajena a `schools`, sin cascada, como `courses` y `professors`), `course_id` (nulo, clave ajena a `courses`, `ON DELETE SET NULL`), `class_id` (nulo, clave ajena a `classes`, `ON DELETE SET NULL`), `first_name` y `last_name` (`VARCHAR(100)`), `cafeteria` (`BOOLEAN NOT NULL`), `scholarship` (`BOOLEAN` nulo), `food_type` (`VARCHAR(255)` nulo), `observations` (`TEXT` nulo), `created_at` y `updated_at`, con índices por `school_id`, `course_id` y `class_id`. MUST impedir con restricciones `CHECK` una beca o un tipo de comida sin comedor y un alumno de comedor sin respuesta de beca. MUST NOT tener columnas de estado, borrado lógico ni email.
+La migración `add_students` MUST crear la tabla `students` con `id` (UUID), `school_id` (clave ajena a `schools`, sin cascada, como `courses` y `professors`), `course_id` (nulo, clave ajena a `courses`, `ON DELETE SET NULL`), `class_id` (nulo, clave ajena a `classes`, `ON DELETE SET NULL`), `first_name` y `last_name` (`VARCHAR(100)`), `cafeteria` (`BOOLEAN NOT NULL`), `scholarship` (`BOOLEAN` nulo), `food_type` (`VARCHAR(255)` nulo), `observations` (`TEXT` nulo), `created_at` y `updated_at`, con índices por `school_id`, `course_id` y `class_id`. MUST impedir con una restricción `CHECK` (`students_scholarship_check`) un alumno de comedor sin respuesta de beca. La migración `add_dining_attendance` MUST retirar `students_cafeteria_check`: un alumno sin comedor MAY conservar su beca y su tipo de comida. MUST NOT tener columnas de estado, borrado lógico ni email.
 
 #### Scenario: Restricción del comedor
-- **WHEN** se inserta directamente un alumno con `cafeteria = false` y `scholarship = true`, o con `cafeteria = true` y `scholarship` nulo
+- **WHEN** se inserta directamente un alumno con `cafeteria = true` y `scholarship` nulo
 - **THEN** la base de datos rechaza la fila
+
+#### Scenario: Sin comedor con beca guardada
+- **WHEN** se inserta directamente un alumno con `cafeteria = false`, `scholarship = true` y `food_type` «Sin gluten»
+- **THEN** la base de datos acepta la fila
 
 ### Requirement: Crear un alumno con POST /api/students
 `POST /api/students` MUST crear, en una única transacción, un alumno del colegio de la identidad y responder `201` con `success: true` y en `data.student` el `id` (UUIDv7 generado por la aplicación), `firstName` y `lastName` (recortados y con los espacios repetidos colapsados), `course` y `class` con su `id` y su nombre (`class: null` sin clase), `cafeteria`, `scholarship` (`null` sin comedor), `foodType` y `observations` (recortados, o `null` si faltan o quedan vacíos). MUST ignorar las propiedades desconocidas del cuerpo, también un `schoolId`. Si falla cualquier escritura, MUST NOT crearse el alumno.
@@ -55,11 +59,16 @@ La migración `add_students` MUST crear la tabla `students` con `id` (UUID), `sc
 - **THEN** el alumno se crea, y con 256 y 5001 la respuesta es `400` con `INVALID_LENGTH` en cada campo
 
 ### Requirement: Comedor, beca y tipo de comida
-Con `cafeteria: true`, `scholarship` MUST ser un booleano obligatorio (`REQUIRED` si falta o es `null`) y `foodType` es opcional. Con `cafeteria: false`, `scholarship` y `foodType` MUST faltar o ser `null`; si traen un valor, la respuesta MUST ser `400` con `NOT_ALLOWED` en ese campo. La beca es siempre de comedor.
+Con `cafeteria: true`, `scholarship` MUST ser un booleano obligatorio (`REQUIRED` si falta o es `null`) y `foodType` es opcional. Con `cafeteria: false`, `scholarship` y `foodType` del cuerpo MUST ignorarse sin error: en un alta quedan nulos y en una edición MUST conservarse los que el alumno tenía guardados, para que darse de baja del comedor no borre la beca ni el tipo de comida (US-COMEDOR-2, criterio 12). La beca es siempre de comedor: la interfaz MUST mostrarla solo con `cafeteria: true`.
 
-#### Scenario: Beca sin comedor
-- **WHEN** se envía `cafeteria: false` con `scholarship: false` y `foodType: "Sin gluten"`
-- **THEN** la respuesta es `400` con `scholarship: NOT_ALLOWED` y `foodType: NOT_ALLOWED`, y no se crea nada
+#### Scenario: Alta sin comedor con beca en el cuerpo
+- **WHEN** se envía un alta con `cafeteria: false`, `scholarship: false` y `foodType: "Sin gluten"`
+- **THEN** la respuesta es `201` con `scholarship: null` y `foodType: null`
+
+#### Scenario: Baja del comedor
+- **GIVEN** «Juan García» con comedor, beca y «Vegetariana»
+- **WHEN** se edita con `cafeteria: false` y sin `scholarship` ni `foodType`
+- **THEN** la respuesta es `200` con `cafeteria: false`, `scholarship: true` y `foodType: "Vegetariana"`, y sus asistencias del comedor siguen igual
 
 #### Scenario: Comedor sin respuesta de beca
 - **WHEN** se envía `cafeteria: true` sin `scholarship`
@@ -315,12 +324,12 @@ Los tests E2E MUST cubrir, contra el build servido con `vite preview` y un backe
 - **THEN** la respuesta es `404 NOT_FOUND`
 
 ### Requirement: Editar un alumno con PUT /api/students/{id}
-`PUT /api/students/{id}` MUST recibir el **estado final** del alumno con las mismas reglas de campos, de comedor y de curso y clase que el alta («Reglas de los campos del alumno», «Comedor, beca y tipo de comida», «Curso y clase del alumno»), validado con la misma tabla `test-fixtures/student-fields.json`: lo que falta o es `null` (`classId`, `foodType`, `observations`) queda vacío. Con un cuerpo válido MUST actualizar el alumno en una única transacción y responder `200` con `success: true`, `data.student` con la forma `Student` y `Cache-Control: no-store`. MUST ignorar las propiedades desconocidas del cuerpo, también `id` y `schoolId`. Un `id` que no es UUID, inexistente o de otro colegio MUST responder `404 NOT_FOUND`; los errores de validación, `400 VALIDATION_ERROR` en el orden del alta. Gana el último guardado: MUST NOT haber control de versión. Si falla cualquier escritura, el alumno MUST NOT cambiar.
+`PUT /api/students/{id}` MUST recibir el **estado final** del alumno con las mismas reglas de campos, de comedor y de curso y clase que el alta («Reglas de los campos del alumno», «Comedor, beca y tipo de comida», «Curso y clase del alumno»), validado con la misma tabla `test-fixtures/student-fields.json`: lo que falta o es `null` (`classId`, `foodType` con comedor, `observations`) queda vacío, salvo la beca y el tipo de comida con `cafeteria: false`, que se conservan. Con un cuerpo válido MUST actualizar el alumno en una única transacción y responder `200` con `success: true`, `data.student` con la forma `Student` y `Cache-Control: no-store`. MUST ignorar las propiedades desconocidas del cuerpo, también `id` y `schoolId`. Un `id` que no es UUID, inexistente o de otro colegio MUST responder `404 NOT_FOUND`; los errores de validación, `400 VALIDATION_ERROR` en el orden del alta. Gana el último guardado: MUST NOT haber control de versión. Si falla cualquier escritura, el alumno MUST NOT cambiar.
 
 #### Scenario: Cambiar nombre y comedor
 - **GIVEN** «Juan García» con comedor, beca y «Vegetariana»
 - **WHEN** se envía `{ "firstName": "Juanito", "lastName": "García", "courseId": "<su curso>", "classId": "<su clase>", "cafeteria": false }`
-- **THEN** la respuesta es `200` con «Juanito», `cafeteria: false`, `scholarship: null` y `foodType: null`, y la base de datos lo refleja
+- **THEN** la respuesta es `200` con «Juanito», `cafeteria: false`, `scholarship: true` y `foodType: "Vegetariana"`, y la base de datos lo refleja
 
 #### Scenario: Estado final
 - **GIVEN** un alumno con clase «A» y observaciones
@@ -328,8 +337,8 @@ Los tests E2E MUST cubrir, contra el build servido con `vite preview` y un backe
 - **THEN** el alumno queda sin clase y con `observations: null`
 
 #### Scenario: Validación
-- **WHEN** se envía `{ "firstName": "", "lastName": "García", "courseId": "<curso>", "cafeteria": false, "scholarship": true }`
-- **THEN** la respuesta es `400` con `firstName: REQUIRED` y `scholarship: NOT_ALLOWED`, y el alumno no cambia
+- **WHEN** se envía `{ "firstName": "", "lastName": "García", "courseId": "<curso>", "cafeteria": true }`
+- **THEN** la respuesta es `400` con `firstName: REQUIRED` y `scholarship: REQUIRED`, y el alumno no cambia
 
 #### Scenario: Último guardado gana
 - **WHEN** se envían dos `PUT` seguidos del mismo alumno con nombres distintos
@@ -368,13 +377,18 @@ Una edición correcta MUST registrar `STUDENT_UPDATED` con `school_id`, `actor_i
 - **THEN** se registra `STUDENT_UPDATE_REJECTED` con `reason: "not_found"`
 
 ### Requirement: Página de edición de un alumno
-`/alumnos/:id/editar` MUST colgar de `AuthenticatedLayout` sin restricción de rol, pedir el alumno (`GET /api/students/{id}`) y los cursos una sola vez (también con `StrictMode`) y mostrar un `role="status"` mientras carga. Con un `404` MUST mostrar «Este alumno no existe o ya no está disponible» con un enlace a «Alumnos»; con otro fallo al cargar el alumno, un `role="alert"` con «Reintentar». MUST usar el `StudentForm` del alta, con el título «Editar alumno» (sin el nombre en el título del documento), precargado con todos los datos del alumno y con «Guardar» deshabilitado mientras los valores que se enviarían (nombre y apellidos recortados y colapsados, vacíos como `null`, beca y tipo de comida descartados con «No») sean iguales a los cargados. Un alumno sin curso MUST mostrar bajo «Curso», ligado por `aria-describedby`, «Este alumno no tiene curso. Elige uno para guardar.», y el curso MUST seguir siendo obligatorio. MUST enviar un único `PUT` aunque se pulse dos veces y mostrar «Guardando…». Con el `200` MUST navegar con `replace` a `/alumnos` seguido de la búsqueda recibida en `listSearch` y con `{ studentUpdated: «Nombre Apellidos» }` en el estado. Un `400` MUST marcar sus campos como en el alta (también `courseId` o `classId` `NOT_FOUND`, que vuelven a pedir los cursos); un `404` al guardar MUST mostrar «Este alumno no existe o ya no está disponible»; cualquier otro fallo, «No se pudo guardar el alumno. Inténtalo de nuevo» con `role="alert"` y lo escrito conservado. «Cancelar» MUST volver a `/alumnos` con la misma búsqueda sin preguntar ni guardar. Si los cursos no cargan, MUST comportarse como el alta (aviso, «Reintentar» y sin poder enviar).
+`/alumnos/:id/editar` MUST colgar de `AuthenticatedLayout` sin restricción de rol, pedir el alumno (`GET /api/students/{id}`) y los cursos una sola vez (también con `StrictMode`) y mostrar un `role="status"` mientras carga. Con un `404` MUST mostrar «Este alumno no existe o ya no está disponible» con un enlace a «Alumnos»; con otro fallo al cargar el alumno, un `role="alert"` con «Reintentar». MUST usar el `StudentForm` del alta, con el título «Editar alumno» (sin el nombre en el título del documento), precargado con todos los datos del alumno (también la beca y el tipo de comida guardados de un alumno sin comedor, que se ven al elegir «Sí») y con «Guardar» deshabilitado mientras los valores que se enviarían (nombre y apellidos recortados y colapsados, vacíos como `null`, beca y tipo de comida descartados con «No») sean iguales a los cargados. Un alumno sin curso MUST mostrar bajo «Curso», ligado por `aria-describedby`, «Este alumno no tiene curso. Elige uno para guardar.», y el curso MUST seguir siendo obligatorio. MUST enviar un único `PUT` aunque se pulse dos veces y mostrar «Guardando…». Con el `200` MUST navegar con `replace` a `/alumnos` seguido de la búsqueda recibida en `listSearch` y con `{ studentUpdated: «Nombre Apellidos» }` en el estado. Un `400` MUST marcar sus campos como en el alta (también `courseId` o `classId` `NOT_FOUND`, que vuelven a pedir los cursos); un `404` al guardar MUST mostrar «Este alumno no existe o ya no está disponible»; cualquier otro fallo, «No se pudo guardar el alumno. Inténtalo de nuevo» con `role="alert"` y lo escrito conservado. «Cancelar» MUST volver a `/alumnos` con la misma búsqueda sin preguntar ni guardar. Si los cursos no cargan, MUST comportarse como el alta (aviso, «Reintentar» y sin poder enviar).
 
 #### Scenario: Precarga sin cambios
 - **GIVEN** «Juan García» en «1º Primaria» A con comedor, beca y «Vegetariana»
 - **WHEN** se abre su edición
 - **THEN** todos los campos muestran sus valores y «Guardar» está deshabilitado
 - **AND** si se añade un espacio al final del nombre, o se cambia y se deshace, «Guardar» sigue deshabilitado
+
+#### Scenario: Vuelta al comedor
+- **GIVEN** un alumno sin comedor que conserva la beca y «Vegetariana»
+- **WHEN** se abre su edición y se elige «Sí» en el comedor
+- **THEN** la beca aparece marcada y el tipo de comida dice «Vegetariana»
 
 #### Scenario: Guardar y volver con los filtros
 - **GIVEN** que se llegó con `{ listSearch: "?comedor=si&pagina=2" }`
@@ -416,13 +430,18 @@ Los tests E2E MUST cubrir, contra el build servido con `vite preview` y un backe
 - **THEN** pasan los casos de edición de `students.cy.ts`
 
 ### Requirement: Borrar un alumno con DELETE /api/students/{id}
-`DELETE /api/students/{id}` MUST borrar de verdad la fila del alumno del colegio de la identidad (sin papelera ni estado) en una transacción que bloquea antes esa fila (`SELECT … FOR UPDATE` filtrando por `id` y colegio) y MUST responder `200` con `{ deleted: { id } }` y `Cache-Control: no-store`. Un alumno de otro colegio, inexistente, ya borrado o con un `id` que no es un UUID MUST responder `404 NOT_FOUND` sin distinguir el caso y sin borrar nada. El borrado MUST NOT modificar el curso, la clase ni otros alumnos. El borrado MUST bloquear solo la fila del alumno (no su curso): una edición (`PUT`) o un segundo borrado simultáneos del mismo alumno MUST esperar y, si el borrado confirma primero, responder `404`; el borrado simultáneo de su curso MUST terminar sin interbloqueo. Si el borrado falla, MUST NOT quedar nada a medias.
+`DELETE /api/students/{id}` MUST borrar de verdad la fila del alumno del colegio de la identidad (sin papelera ni estado) en una transacción que bloquea antes esa fila (`SELECT … FOR UPDATE` filtrando por `id` y colegio) y MUST responder `200` con `{ deleted: { id } }` y `Cache-Control: no-store`. Un alumno de otro colegio, inexistente, ya borrado o con un `id` que no es un UUID MUST responder `404 NOT_FOUND` sin distinguir el caso y sin borrar nada. El borrado MUST NOT modificar el curso, la clase, otros alumnos ni sus asistencias del comedor, que se conservan con su identificador y la clase del día, sin nombre ni apellidos (US-COMEDOR-2, criterio 14). El borrado MUST bloquear solo la fila del alumno (no su curso): una edición (`PUT`) o un segundo borrado simultáneos del mismo alumno MUST esperar y, si el borrado confirma primero, responder `404`; el borrado simultáneo de su curso MUST terminar sin interbloqueo. Si el borrado falla, MUST NOT quedar nada a medias.
 
 #### Scenario: Borrado
 - **GIVEN** «Ana García» en «1º Primaria» A con comedor y observaciones
 - **WHEN** se llama a `DELETE /api/students/<id de Ana>`
 - **THEN** la respuesta es `200` con `{ deleted: { id: <id de Ana> } }` y `Cache-Control: no-store`
 - **AND** `GET /api/students` ya no la trae, `GET /api/students/<id de Ana>` responde `404` y el curso, la clase y los demás alumnos siguen igual
+
+#### Scenario: Borrado con asistencias
+- **GIVEN** «Ana García» con asistencias del comedor registradas en «1º A»
+- **WHEN** se borra
+- **THEN** sus filas de `dining_attendances` siguen con su identificador en las listas de «1º A» y no aparece su nombre en ninguna parte
 
 #### Scenario: Identificador no válido o ya borrado
 - **WHEN** se llama con `id` `abc`, con el `id` de un alumno inexistente o con el de un alumno ya borrado
