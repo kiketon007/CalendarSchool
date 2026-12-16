@@ -266,6 +266,7 @@ describe('PrismaDiningReportRepository', () => {
       expect(lists).toHaveLength(40 * 180);
       expect(lists.every(({ attendees }) => attendees === 23)).toBe(true);
       expect(elapsed).toBeLessThan(1000);
-    });
+      // La siembra de 180.000 filas puede tardar más de los 5 s por defecto en el CI; el límite de 1 s es solo el de la consulta.
+    }, 60_000);
   });
 });
