@@ -56,8 +56,9 @@ function head(label: string, number = false): string {
 
 /**
  * El documento HTML del informe: autónomo (un único `<style>`, sin scripts ni recursos externos), con las mismas
- * cifras que la pantalla (totales, días y clases, y el desglose por clase de un solo día) y preparado para imprimir
- * en una hoja A4. Se construye como texto, con todo escapado.
+ * cifras que la pantalla y preparado para imprimir en una hoja A4. Se construye como texto, con todo escapado. Un
+ * informe de un solo día (`from` igual a `to`) lleva el desglose «Clases del día» y no la tabla «Clases» (la
+ * repetiría), y sin días de comedor solo dice que no los hay; los demás rangos llevan días y clases.
  */
 export function diningReportFile(report: DiningReport, t: TFunction, locale: string): ExportedFile {
   const { totals } = report;
@@ -93,13 +94,24 @@ export function diningReportFile(report: DiningReport, t: TFunction, locale: str
   );
   const classes = `<table><caption>${escapeHtml(t('dining.report.tables.classesTitle'))}</caption><thead><tr>${head(t('dining.report.tables.class'))}${head(t('dining.report.tables.attendees'), true)}${head(t('dining.report.tables.cost'), true)}</tr></thead><tbody>${classRows.join('')}</tbody></table>`;
 
-  const breakdown = report.days.length === 1 ? (report.days[0]?.classes ?? null) : null;
+  const isSingleDay = report.from === report.to;
+  const breakdown = isSingleDay ? (report.days[0]?.classes ?? null) : null;
   const dayClassRow = (row: DiningReportDayClass) =>
     `<tr>${cell(t('dining.report.tables.classOption', { course: row.courseName, class: row.className, interpolation: { escapeValue: false } }))}${cell(row.listed ? t('dining.report.day.listed') : t('dining.report.day.notListed'))}${cell(String(row.attendees), true)}${cell(euros(row.costCents), true)}</tr>`;
   const perClass =
     breakdown === null
       ? ''
       : `<table><caption>${escapeHtml(t('dining.report.day.title'))}</caption><thead><tr>${head(t('dining.report.tables.class'))}${head(t('dining.report.tables.status'))}${head(t('dining.report.tables.attendees'), true)}${head(t('dining.report.tables.cost'), true)}</tr></thead><tbody>${breakdown.map(dayClassRow).join('')}</tbody></table>`;
+
+  const noDays = `<p>${escapeHtml(t('dining.report.tables.noDays'))}</p>`;
+  let tables: string;
+  if (!isSingleDay) {
+    tables = `${days}\n${classes}`;
+  } else if (report.days.length === 0) {
+    tables = noDays;
+  } else {
+    tables = `${perClass}\n${days}`;
+  }
 
   const content = `<!doctype html>
 <html lang="${escapeHtml(locale)}">
@@ -114,9 +126,7 @@ export function diningReportFile(report: DiningReport, t: TFunction, locale: str
 <p>${escapeHtml(t('dining.report.periodOf', { from: date(report.from), to: date(report.to) }))}</p>
 <div class="totals"><div>${escapeHtml(t('dining.report.cards.attendees'))}<strong>${String(totals.attendees)}</strong></div><div>${escapeHtml(t('dining.report.cards.cost'))}<strong>${escapeHtml(euros(totals.costCents))}</strong></div></div>
 ${notes.map((note) => `<p class="note">${escapeHtml(note)}</p>`).join('\n')}
-${perClass}
-${days}
-${classes}
+${tables}
 </body>
 </html>
 `;
