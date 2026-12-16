@@ -80,6 +80,6 @@
 
 ## 14. Despliegue y comprobación en producción
 
-- [ ] 14.1 Abrir la PR con los grupos 0–13 y, tras integrarla la persona usuaria, verificar el despliegue automático, que la migración `add_dining_list_names` se aplica y el smoke test
-- [ ] 14.2 Comprobar en producción con `curl` que `/comedor/calendarios/<uuid>/informe` sirve la SPA con la CSP, que el bundle contiene los textos nuevos y que `GET /api/dining/calendars/<uuid>/report` sin token responde `401`, y que la persona usuaria, con un navegador real, consulta el informe de un día, un mes y el calendario, lo exporta como `ADMIN` y ve el total de hoy como `MEMBER`, en escritorio y en el móvil
-- [ ] 14.3 Documentar el resultado en `reports/YYYY-MM-DD-step-14-production.md`
+- [x] 14.1 Abrir la PR con los grupos 0–13 y, tras integrarla la persona usuaria, verificar el despliegue automático, que la migración `add_dining_list_names` se aplica y el smoke test
+- [x] 14.2 Comprobar en producción con `curl` que `/comedor/calendarios/<uuid>/informe` sirve la SPA con la CSP, que el bundle contiene los textos nuevos y que `GET /api/dining/calendars/<uuid>/report` sin token responde `401`, y que la persona usuaria, con un navegador real, consulta el informe de un día, un mes y el calendario, lo exporta como `ADMIN` y ve el total de hoy como `MEMBER`, en escritorio y en el móvil
+- [x] 14.3 Documentar el resultado en `reports/YYYY-MM-DD-step-14-production.md`
