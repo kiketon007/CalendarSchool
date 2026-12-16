@@ -235,6 +235,49 @@ describe('dining reports', () => {
     });
   });
 
+  it('exports a day without repeating the «Classes» table', () => {
+    const admin = uniqueAdmin();
+    registerViaApi(admin);
+    seedSchool(admin, ({ calendarId, listed }) => {
+      cy.visit(`/comedor/calendarios/${calendarId}/informe?vista=dia&fecha=${listed}`);
+      attendees().should('have.text', '3');
+
+      cy.task('deleteDownloads');
+      cy.contains('button', report.export.button).click();
+      cy.readFile(
+        `${Cypress.config('downloadsFolder')}/informe-comedor-curso-${runId}-${String(sequence)}-${listed}.html`,
+      ).then((html: string) => {
+        expect(html).to.contain(`<caption>${report.day.title}</caption>`);
+        expect(html).to.contain(`<caption>${report.tables.daysTitle}</caption>`);
+        expect(html).to.contain('19,50');
+        expect(html).to.not.contain(`<caption>${report.tables.classesTitle}</caption>`);
+      });
+    });
+  });
+
+  it('exports a day without dining with the text of the screen and no tables', () => {
+    const admin = uniqueAdmin();
+    registerViaApi(admin);
+    seedSchool(admin, ({ calendarId, today }) => {
+      // El primer sábado anterior a hoy, dentro del periodo del calendario.
+      let saturday = addDays(today, -1);
+      while (new Date(`${saturday}T00:00:00Z`).getUTCDay() !== 6) {
+        saturday = addDays(saturday, -1);
+      }
+      cy.visit(`/comedor/calendarios/${calendarId}/informe?vista=dia&fecha=${saturday}`);
+      cy.contains(report.tables.noDays).should('be.visible');
+
+      cy.task('deleteDownloads');
+      cy.contains('button', report.export.button).click();
+      cy.readFile(
+        `${Cypress.config('downloadsFolder')}/informe-comedor-curso-${runId}-${String(sequence)}-${saturday}.html`,
+      ).then((html: string) => {
+        expect(html).to.contain(report.tables.noDays);
+        expect(html).to.not.contain('<table');
+      });
+    });
+  });
+
   it('lets a member see the total of today and not open the report', () => {
     const admin = uniqueAdmin();
     registerViaApi(admin);

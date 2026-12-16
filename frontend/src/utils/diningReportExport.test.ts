@@ -80,6 +80,161 @@ describe('diningReportFile', () => {
     expect(content).toContain('Sin lista');
   });
 
+  describe('a report of one day', () => {
+    const CLASSES_TABLE = '<caption>Clases</caption>';
+    const DAY_CLASSES_TABLE = '<caption>Clases del día</caption>';
+    const DAYS_TABLE = '<caption>Días de comedor</caption>';
+    const NO_DAYS = 'No hay días de comedor en este periodo.';
+
+    function dayReport(
+      status: 'COMPLETE' | 'NO_LIST' | 'PENDING',
+      attendees: number,
+      costCents: number,
+      classes: { listed: boolean; attendees: number; costCents: number }[],
+    ) {
+      const base = reportOf();
+      return {
+        ...base,
+        from: '2026-11-09',
+        to: '2026-11-09',
+        days: [
+          {
+            date: '2026-11-09',
+            status,
+            attendees,
+            priceCents: 650,
+            costCents,
+            classes: classes.map((row, index) => ({
+              classId: `class-${index}`,
+              className: index === 0 ? 'A' : 'B',
+              courseName: '1º Primaria',
+              ...row,
+            })),
+          },
+        ],
+        totals: {
+          attendees,
+          costCents,
+          daysWithoutList: status === 'NO_LIST' ? 1 : 0,
+          incompleteDays: 0,
+          pendingDays: status === 'PENDING' ? 1 : 0,
+        },
+      };
+    }
+
+    it('does not repeat the «Classes» table, and keeps the figures and the day tables', () => {
+      const report = dayReport('COMPLETE', 18, 11700, [
+        { listed: true, attendees: 10, costCents: 6500 },
+        { listed: true, attendees: 8, costCents: 5200 },
+      ]);
+
+      const { content } = diningReportFile(report, t, 'es');
+
+      expect(content).not.toContain(CLASSES_TABLE);
+      expect(content).toContain(DAY_CLASSES_TABLE);
+      expect(content).toContain(DAYS_TABLE);
+      expect(content).toContain('18');
+      expect(content).toContain('117,00');
+      expect(content).toContain('Completo');
+      expect(content).toContain('1º Primaria · A');
+      expect(content).toContain('65,00');
+      expect(content).toContain('52,00');
+    });
+
+    it.each([
+      ['a past day without any list', 'NO_LIST', 'Sin lista'],
+      ['a pending day', 'PENDING', 'Pendiente'],
+    ] as const)('is exported without «Classes» for %s', (_name, status, label) => {
+      const report = dayReport(status, 0, 0, [{ listed: false, attendees: 0, costCents: 0 }]);
+
+      const { content } = diningReportFile(report, t, 'es');
+
+      expect(content).not.toContain(CLASSES_TABLE);
+      expect(content).toContain(DAY_CLASSES_TABLE);
+      expect(content).toContain(label);
+      expect(content).toContain('0,00');
+    });
+
+    it('says there are no canteen days, with no empty tables, for a day without canteen', () => {
+      const base = reportOf();
+      const report = {
+        ...base,
+        from: '2026-11-14',
+        to: '2026-11-14',
+        days: [],
+        classes: [],
+        totals: {
+          attendees: 0,
+          costCents: 0,
+          daysWithoutList: 0,
+          incompleteDays: 0,
+          pendingDays: 0,
+        },
+      };
+
+      const { content } = diningReportFile(report, t, 'es');
+
+      expect(content).toContain(NO_DAYS);
+      expect(content).toContain('0,00');
+      expect(content).not.toContain(DAYS_TABLE);
+      expect(content).not.toContain(DAY_CLASSES_TABLE);
+      expect(content).not.toContain(CLASSES_TABLE);
+      expect(content).not.toContain('<table');
+    });
+
+    it('says it in English for a day without canteen', async () => {
+      await i18n.changeLanguage('en');
+      const base = reportOf();
+
+      const { content } = diningReportFile(
+        {
+          ...base,
+          from: '2026-11-14',
+          to: '2026-11-14',
+          days: [],
+          classes: [],
+          totals: {
+            attendees: 0,
+            costCents: 0,
+            daysWithoutList: 0,
+            incompleteDays: 0,
+            pendingDays: 0,
+          },
+        },
+        t,
+        'en',
+      );
+
+      expect(content).toContain(t('dining.report.tables.noDays'));
+      expect(content).not.toContain('<table');
+    });
+  });
+
+  it('keeps the «Classes» table for a range of several days, even with a single canteen day', () => {
+    const base = reportOf();
+    const report = { ...base, days: [base.days[0] as (typeof base.days)[number]] };
+
+    const { content } = diningReportFile(report, t, 'es');
+
+    expect(content).toContain('<caption>Clases</caption>');
+    expect(content).toContain('<caption>Días de comedor</caption>');
+  });
+
+  it('keeps the «Classes» table and an empty days table for a range of several days without canteen days', () => {
+    const base = reportOf();
+    const report = {
+      ...base,
+      days: [],
+      classes: [],
+      totals: { attendees: 0, costCents: 0, daysWithoutList: 0, incompleteDays: 0, pendingDays: 0 },
+    };
+
+    const { content } = diningReportFile(report, t, 'es');
+
+    expect(content).toContain('<caption>Clases</caption>');
+    expect(content).toContain('<caption>Días de comedor</caption>');
+  });
+
   it('escapes every text it writes', () => {
     const base = reportOf();
     const report = {

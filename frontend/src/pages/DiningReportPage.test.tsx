@@ -334,6 +334,40 @@ describe('DiningReportPage', () => {
       expect(file?.fileName).toBe('informe-comedor-2026-2027-2026-11-01_2026-11-30.html');
       expect(file?.mimeType).toBe('text/html;charset=utf-8');
       expect(file?.content).toContain('Recuentos y coste del comedor · 2026-2027');
+      expect(file?.content).toContain(`<caption>${texts.tables.classesTitle}</caption>`);
+    });
+
+    it('downloads the day with its classes of the day and without the «Classes» table', async () => {
+      const user = userEvent.setup();
+      renderPage('?vista=dia&fecha=2026-11-10');
+      await screen.findByText(texts.status.INCOMPLETE);
+
+      await user.click(screen.getByRole('button', { name: texts.export.button }));
+
+      const file = vi.mocked(downloadFile).mock.calls[0]?.[0];
+      expect(file?.fileName).toBe('informe-comedor-2026-2027-2026-11-10.html');
+      expect(file?.content).toContain(`<caption>${texts.day.title}</caption>`);
+      expect(file?.content).not.toContain(`<caption>${texts.tables.classesTitle}</caption>`);
+    });
+
+    it('downloads a day without dining with the same text as the screen and no tables', async () => {
+      get.mockImplementation((_fetch, _id, range) =>
+        Promise.resolve({
+          status: 'loaded',
+          report: range
+            ? { ...rangeOf(range.from, range.to), days: [] }
+            : rangeOf('2026-09-08', '2027-06-22'),
+        }),
+      );
+      const user = userEvent.setup();
+      renderPage('?vista=dia&fecha=2026-11-11');
+      await screen.findByText(texts.tables.noDays);
+
+      await user.click(screen.getByRole('button', { name: texts.export.button }));
+
+      const file = vi.mocked(downloadFile).mock.calls[0]?.[0];
+      expect(file?.content).toContain(texts.tables.noDays);
+      expect(file?.content).not.toContain('<table');
     });
   });
 
