@@ -703,9 +703,17 @@ export function DiningCalendarPage() {
               end: formatIsoDate(calendar.endDate, language),
             })}
             actions={
-              <Badge bg={archived ? 'secondary' : 'success'} className="fs-6">
-                {archived ? t('dining.status.archived') : t('dining.status.active')}
-              </Badge>
+              <div className="d-flex flex-wrap align-items-center gap-2">
+                <Link
+                  className="btn btn-outline-primary btn-sm"
+                  to={`/comedor/calendarios/${calendar.id}/informe`}
+                >
+                  {t('dining.report.link')}
+                </Link>
+                <Badge bg={archived ? 'secondary' : 'success'} className="fs-6">
+                  {archived ? t('dining.status.archived') : t('dining.status.active')}
+                </Badge>
+              </div>
             }
           />
 

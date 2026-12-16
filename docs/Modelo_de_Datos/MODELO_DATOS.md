@@ -59,6 +59,7 @@ El diagrama entidad-relación está en [`MODELO_DATOS_DIAGRAMA.md`](./MODELO_DAT
 | `schedules.engine` y `schedule_generations.engine` (valor `ORTOOLS`) | `ScheduleEngine` | `20261109205641_schedule_engine_ortools` | US-ALGO-ORTOOLS |
 | `dining_calendars`, `dining_closed_days`, `dining_prices` | `DiningCalendar`, `DiningClosedDay`, `DiningPrice` | `20261214120000_add_dining_calendars` | US-COMEDOR-1 |
 | `dining_attendance_lists`, `dining_attendances` (y se retira `students_cafeteria_check`) | `DiningAttendanceList`, `DiningAttendance` | `20261215131504_add_dining_attendance` | US-COMEDOR-2 |
+| `dining_attendance_lists.class_name` y `course_name` | `DiningAttendanceList` | `20261216081230_add_dining_list_names` | US-COMEDOR-3 |
 | `schedule_generations.engine` (columna) | `ScheduleGeneration` | `20261110093415_schedule_generation_engine` | US-ALGO-ORTOOLS |
 
 `20261006201558_init` es la migración inicial vacía. US08, US-SUBJECT_b/c, US19, US20, US-PROF-SUMMARY y las historias de ver el horario no tienen migración: reutilizan tablas existentes.
@@ -512,6 +513,8 @@ La lista de asistencia de una clase en un día (US-COMEDOR-2). Existe en cuanto 
 | `school_id` | UUID | NOT NULL, FK → `schools.id` | |
 | `calendar_id` | UUID | NOT NULL, FK → `dining_calendars.id` | El calendario en cuyo periodo cae el día |
 | `class_id` | UUID | NOT NULL, **sin FK** | La clase del día en que se pasó lista |
+| `class_name` | VARCHAR(10) | NOT NULL | El nombre de la clase el día en que se creó la lista; no cambia después (US-COMEDOR-3) |
+| `course_name` | VARCHAR(100) | NOT NULL | El nombre de su curso ese día |
 | `date` | DATE | NOT NULL | Día laborable |
 | `created_by`, `updated_by` | UUID | NOT NULL, FK → `users.id` | Quién la creó y quién la guardó por última vez |
 | `created_at`, `updated_at` | TIMESTAMPTZ | NOT NULL | |

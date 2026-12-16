@@ -2001,7 +2001,9 @@
         "classPlaceholder": "Elige una clase",
         "submit": "Pasar lista",
         "noClasses": "Todavía no hay clases en el colegio.",
-        "goToCourses": "Ir a Cursos"
+        "goToCourses": "Ir a Cursos",
+        "attendees_one": "Hoy ha comido {{count}} alumno",
+        "attendees_other": "Hoy han comido {{count}} alumnos"
       },
       "reasons": {
         "WEEKEND": "es fin de semana",
@@ -2050,6 +2052,68 @@
         "body": "Tienes cambios sin guardar en la lista. ¿Quieres salir sin guardarlos?",
         "stay": "Seguir en la lista",
         "leave": "Salir sin guardar"
+      }
+    },
+    "report": {
+      "eyebrow": "Comedor",
+      "title": "Recuentos y coste",
+      "link": "Recuentos y coste",
+      "back": "Volver al calendario",
+      "loading": "Cargando el informe…",
+      "loadError": "No se ha podido cargar el informe. Inténtalo de nuevo.",
+      "retry": "Reintentar",
+      "notFound": "Este calendario del comedor no existe o ya no está disponible.",
+      "forbidden": "Solo los administradores pueden ver los recuentos y el coste.",
+      "invalidRange": "El periodo pedido no es válido. Elige otro.",
+      "tabs": {
+        "label": "Periodo del informe",
+        "day": "Día",
+        "month": "Mes",
+        "calendar": "Calendario"
+      },
+      "dayLabel": "Día",
+      "monthLabel": "Mes",
+      "periodOf": "Del {{from}} al {{to}}",
+      "cards": {
+        "attendees": "Asistentes",
+        "cost": "Coste registrado",
+        "upToToday": "Cifras hasta hoy",
+        "daysWithoutList_one": "{{count}} día de comedor pasado sin lista no suma",
+        "daysWithoutList_other": "{{count}} días de comedor pasados sin lista no suman",
+        "incompleteDays_one": "{{count}} día incompleto: falta la lista de alguna clase",
+        "incompleteDays_other": "{{count}} días incompletos: falta la lista de alguna clase",
+        "pendingDays_one": "{{count}} día pendiente",
+        "pendingDays_other": "{{count}} días pendientes"
+      },
+      "status": {
+        "PENDING": "Pendiente",
+        "NO_LIST": "Sin lista",
+        "INCOMPLETE": "Incompleto",
+        "COMPLETE": "Completo"
+      },
+      "day": {
+        "title": "Clases del día",
+        "listed": "Con lista",
+        "notListed": "Sin lista"
+      },
+      "tables": {
+        "daysTitle": "Días de comedor",
+        "classesTitle": "Clases",
+        "noDays": "No hay días de comedor en este periodo.",
+        "noClasses": "No hay clases con listas en este periodo.",
+        "date": "Fecha",
+        "status": "Estado",
+        "attendees": "Asistentes",
+        "price": "Precio",
+        "cost": "Coste",
+        "class": "Clase",
+        "classOption": "{{course}} · {{class}}"
+      },
+      "export": {
+        "button": "Exportar a HTML",
+        "docTitle": "Recuentos y coste del comedor · {{calendar}}",
+        "note": "El coste registrado solo suma los días con lista y se calcula con el precio de cada día.",
+        "archived": "Calendario archivado"
       }
     }
   }

@@ -1,6 +1,6 @@
 import { rmSync } from 'node:fs';
 import { defineConfig } from 'cypress';
-import { createUser, setUserStatus } from '../scripts/e2eData.mjs';
+import { backdateClasses, createUser, setUserStatus } from '../scripts/e2eData.mjs';
 
 // E2E contra el build servido con `vite preview` (puerto 4173), que hace de proxy de `/api`
 // hacia el backend de E2E. El script scripts/e2e.mjs arranca ambos antes de ejecutar Cypress.
@@ -53,6 +53,18 @@ export default defineConfig({
             throw new Error('Falta E2E_DATABASE_URL: ejecuta el E2E con `npm run test:e2e`');
           }
           return createUser(connectionString, user);
+        },
+        /**
+         * Fija la fecha de creación de las clases del colegio de `schoolEmail`, para preparar un curso
+         * «antiguo» (el informe del comedor solo espera una clase desde el día de su creación). Como
+         * `setUserStatus`, solo actúa sobre bases `*_test`. Devuelve cuántas clases cambió.
+         */
+        backdateClasses({ schoolEmail, createdAt }: { schoolEmail: string; createdAt: string }) {
+          const connectionString = process.env.E2E_DATABASE_URL;
+          if (!connectionString) {
+            throw new Error('Falta E2E_DATABASE_URL: ejecuta el E2E con `npm run test:e2e`');
+          }
+          return backdateClasses(connectionString, schoolEmail, createdAt);
         },
       });
     },

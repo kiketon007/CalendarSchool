@@ -744,6 +744,10 @@ model DiningAttendanceList {
   calendarId  String             @map("calendar_id") @db.Uuid
   /// La clase del día en que se pasó lista; sin clave ajena a propósito.
   classId     String             @map("class_id") @db.Uuid
+  /// El nombre de la clase y del curso el día en que se creó la lista: el informe los muestra aunque después se
+  /// renombre la clase o se borre su curso (US-COMEDOR-3).
+  className   String             @map("class_name") @db.VarChar(10)
+  courseName  String             @map("course_name") @db.VarChar(100)
   date        DateTime           @db.Date
   createdBy   String             @map("created_by") @db.Uuid
   updatedBy   String             @map("updated_by") @db.Uuid

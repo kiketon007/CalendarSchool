@@ -43,10 +43,19 @@ beforeEach(() => {
 });
 
 describe('GetDiningToday', () => {
+  const countAttendees = vi.fn<DiningAttendanceRepository['countAttendees']>();
+
+  beforeEach(() => {
+    countAttendees.mockReset();
+    countAttendees.mockResolvedValue(0);
+  });
+
   async function today(calendars: InMemoryDiningRepository) {
-    return new GetDiningToday({ diningCalendarRepository: calendars, clock }).execute({
-      schoolId: 'school-1',
-    });
+    return new GetDiningToday({
+      diningCalendarRepository: calendars,
+      diningAttendanceRepository: { countAttendees },
+      clock,
+    }).execute({ schoolId: 'school-1' });
   }
 
   async function activeCalendar(repository: InMemoryDiningRepository, closedDays: string[] = []) {
@@ -63,13 +72,15 @@ describe('GetDiningToday', () => {
     }
   }
 
-  it('says OPEN on a school day of the active calendar and returns nothing else of it', async () => {
+  it('says OPEN on a school day of the active calendar with the attendees of today and nothing else of it', async () => {
     const repository = new InMemoryDiningRepository();
     await activeCalendar(repository);
+    countAttendees.mockResolvedValue(18);
 
     const result = await today(repository);
 
-    expect(result).toEqual({ date: TODAY, status: 'OPEN' });
+    expect(result).toEqual({ date: TODAY, status: 'OPEN', attendees: 18 });
+    expect(countAttendees).toHaveBeenCalledWith('school-1', TODAY);
   });
 
   it('says CLOSED when today is marked without dining', async () => {
@@ -79,10 +90,11 @@ describe('GetDiningToday', () => {
     expect((await today(repository)).status).toBe('CLOSED');
   });
 
-  it('says NO_ACTIVE_CALENDAR for a school without an active calendar', async () => {
+  it('says NO_ACTIVE_CALENDAR with 0 attendees for a school without an active calendar', async () => {
     expect(await today(new InMemoryDiningRepository())).toEqual({
       date: TODAY,
       status: 'NO_ACTIVE_CALENDAR',
+      attendees: 0,
     });
   });
 });

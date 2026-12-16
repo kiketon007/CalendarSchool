@@ -55,7 +55,7 @@ describe('dining attendance routes', () => {
     useCases = {
       getDiningToday: vi
         .fn<AppDependencies['getDiningToday']['execute']>()
-        .mockResolvedValue({ date: DAY, status: 'OPEN' }),
+        .mockResolvedValue({ date: DAY, status: 'OPEN', attendees: 18 }),
       getDiningAttendance: vi
         .fn<AppDependencies['getDiningAttendance']['execute']>()
         .mockResolvedValue(PANEL),
@@ -151,7 +151,7 @@ describe('dining attendance routes', () => {
 
     expect(response.body).toEqual({
       success: true,
-      data: { today: { date: DAY, status: 'OPEN' } },
+      data: { today: { date: DAY, status: 'OPEN', attendees: 18 } },
     });
     expect(useCases.getDiningToday).toHaveBeenCalledWith({ schoolId: SCHOOL_ID });
   });

@@ -115,6 +115,12 @@ export function DiningAttendanceSection() {
                 })}
           </p>
 
+          {state.today.status === 'OPEN' && (
+            <p className="mb-0 fw-bold" data-testid="dining-today-attendees">
+              {t('dining.attendance.section.attendees', { count: state.today.attendees })}
+            </p>
+          )}
+
           {withClasses.length === 0 ? (
             <div>
               <p className="mb-2">{t('dining.attendance.section.noClasses')}</p>

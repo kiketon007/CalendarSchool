@@ -32,7 +32,10 @@ describe('DiningAttendanceSection', () => {
     refresh = vi.spyOn(sessionService, 'refresh');
     signInAs('MEMBER');
     today = vi.spyOn(diningAttendanceService, 'today');
-    today.mockResolvedValue({ status: 'loaded', today: { date: '2026-11-10', status: 'OPEN' } });
+    today.mockResolvedValue({
+      status: 'loaded',
+      today: { date: '2026-11-10', status: 'OPEN', attendees: 0 },
+    });
     list = vi.spyOn(coursesService, 'list');
     list.mockResolvedValue({ status: 'loaded', courses });
   });
@@ -71,6 +74,36 @@ describe('DiningAttendanceSection', () => {
     expect(screen.queryByRole('group', { name: '2º Primaria' })).not.toBeInTheDocument();
   });
 
+  it('tells how many students have eaten today, only on a day with canteen', async () => {
+    today.mockResolvedValue({
+      status: 'loaded',
+      today: { date: '2026-11-10', status: 'OPEN', attendees: 18 },
+    });
+    const { unmount } = renderSection();
+    expect(await screen.findByTestId('dining-today-attendees')).toHaveTextContent(
+      'Hoy han comido 18 alumnos',
+    );
+    unmount();
+
+    today.mockResolvedValue({
+      status: 'loaded',
+      today: { date: '2026-11-10', status: 'OPEN', attendees: 1 },
+    });
+    const second = renderSection();
+    expect(await screen.findByTestId('dining-today-attendees')).toHaveTextContent(
+      'Hoy ha comido 1 alumno',
+    );
+    second.unmount();
+
+    today.mockResolvedValue({
+      status: 'loaded',
+      today: { date: '2026-11-07', status: 'WEEKEND', attendees: 0 },
+    });
+    renderSection();
+    await screen.findByTestId('dining-today-status');
+    expect(screen.queryByTestId('dining-today-attendees')).not.toBeInTheDocument();
+  });
+
   it('takes the chosen class to its panel', async () => {
     const user = userEvent.setup();
     renderSection();
@@ -94,7 +127,10 @@ describe('DiningAttendanceSection', () => {
     ['OUTSIDE_PERIOD', 'queda fuera del periodo del calendario'],
     ['NO_ACTIVE_CALENDAR', 'no hay un calendario del comedor vigente'],
   ] as const)('says why there is no canteen today (%s)', async (status, reason) => {
-    today.mockResolvedValue({ status: 'loaded', today: { date: '2026-11-07', status } });
+    today.mockResolvedValue({
+      status: 'loaded',
+      today: { date: '2026-11-07', status, attendees: 0 },
+    });
     renderSection();
 
     expect(await screen.findByTestId('dining-today-status')).toHaveTextContent(
@@ -104,7 +140,10 @@ describe('DiningAttendanceSection', () => {
 
   it('does not let a member open the panel when there is no canteen, but lets an administrator', async () => {
     const user = userEvent.setup();
-    today.mockResolvedValue({ status: 'loaded', today: { date: '2026-11-07', status: 'WEEKEND' } });
+    today.mockResolvedValue({
+      status: 'loaded',
+      today: { date: '2026-11-07', status: 'WEEKEND', attendees: 0 },
+    });
     const { unmount } = renderSection();
     await screen.findByTestId('dining-today-status');
     await user.selectOptions(

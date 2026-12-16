@@ -29,7 +29,10 @@ describe('DiningAttendancePage', () => {
     refresh = vi.spyOn(sessionService, 'refresh');
     signInAs('MEMBER');
     today = vi.spyOn(diningAttendanceService, 'today');
-    today.mockResolvedValue({ status: 'loaded', today: { date: TODAY, status: 'OPEN' } });
+    today.mockResolvedValue({
+      status: 'loaded',
+      today: { date: TODAY, status: 'OPEN', attendees: 0 },
+    });
     getPanel = vi.spyOn(diningAttendanceService, 'getPanel');
     getPanel.mockResolvedValue({ status: 'loaded', attendance: attendanceOf() });
     save = vi.spyOn(diningAttendanceService, 'save');

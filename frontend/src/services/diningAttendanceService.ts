@@ -118,8 +118,16 @@ async function interpretToday(response: Response): Promise<DiningTodayOutcome> {
   const body = await readJson(response);
   if (response.status === 200) {
     const today = isRecord(body) && isRecord(body.data) ? body.data.today : undefined;
-    return isRecord(today) && isIsoDate(today.date) && isStatus(today.status)
-      ? { status: 'loaded', today: { date: today.date, status: today.status } }
+    return isRecord(today) &&
+      isIsoDate(today.date) &&
+      isStatus(today.status) &&
+      typeof today.attendees === 'number' &&
+      Number.isInteger(today.attendees) &&
+      today.attendees >= 0
+      ? {
+          status: 'loaded',
+          today: { date: today.date, status: today.status, attendees: today.attendees },
+        }
       : { status: 'unavailable' };
   }
   return commonFailure(response, errorCodeOf(body));

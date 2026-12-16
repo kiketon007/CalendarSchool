@@ -46,17 +46,17 @@ const sentBody = (init: RequestInit | undefined): unknown =>
 
 describe('diningAttendanceService.today', () => {
   it('asks for GET /api/dining/today and returns the day and its status', async () => {
-    const client = clientReturning(ok({ today: { date: DAY, status: 'WEEKEND' } }));
+    const client = clientReturning(ok({ today: { date: DAY, status: 'WEEKEND', attendees: 0 } }));
 
     await expect(diningAttendanceService.today(client)).resolves.toEqual({
       status: 'loaded',
-      today: { date: DAY, status: 'WEEKEND' },
+      today: { date: DAY, status: 'WEEKEND', attendees: 0 },
     });
     expect(client.mock.calls[0]?.[0]).toBe('/api/dining/today');
   });
 
   it.each<[unknown, string]>([
-    [{ today: { date: DAY, status: 'MAÑANA' } }, 'an unknown status'],
+    [{ today: { date: DAY, status: 'MAÑANA', attendees: 0 } }, 'an unknown status'],
     [{ today: { date: 'hoy', status: 'OPEN' } }, 'a date that is not a date'],
     [{}, 'no day'],
   ])('does not accept %j (%s)', async (data) => {

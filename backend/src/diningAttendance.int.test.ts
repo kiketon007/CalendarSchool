@@ -189,7 +189,10 @@ describe('dining attendance API', () => {
     const today = await memberHttp.today();
     expect(today.status).toBe(200);
     expect(today.headers['cache-control']).toBe('no-store');
-    expect(today.body).toEqual({ success: true, data: { today: { date: TODAY, status: 'OPEN' } } });
+    expect(today.body).toEqual({
+      success: true,
+      data: { today: { date: TODAY, status: 'OPEN', attendees: 0 } },
+    });
 
     const opened = panelOf(await memberHttp.panel(world.classA));
     expect(opened).toMatchObject({ status: 'OPEN', listSaved: false });
@@ -213,6 +216,8 @@ describe('dining attendance API', () => {
       [world.ana, false],
     ]);
     expect(await testPrisma.diningAttendanceList.count()).toBe(1);
+    // El total de hoy de la sección «Pasar lista»: solo Luis consta como asistente.
+    expect((await memberHttp.today()).body).toMatchObject({ data: { today: { attendees: 1 } } });
   });
 
   it('saves an empty list when nothing is marked', async () => {

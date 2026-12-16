@@ -59,6 +59,8 @@ import { ArchiveDiningCalendar } from './application/dining/archiveDiningCalenda
 import { PrismaDiningCalendarRepository } from './infrastructure/prisma/prismaDiningCalendarRepository.js';
 import { PrismaDiningAttendanceRepository } from './infrastructure/prisma/prismaDiningAttendanceRepository.js';
 import { GetDiningToday } from './application/dining/getDiningToday.js';
+import { GetDiningReport } from './application/dining/getDiningReport.js';
+import { PrismaDiningReportRepository } from './infrastructure/prisma/prismaDiningReportRepository.js';
 import { GetDiningAttendance } from './application/dining/getDiningAttendance.js';
 import { SaveDiningAttendance } from './application/dining/saveDiningAttendance.js';
 import { createMadridClock } from './infrastructure/time/madridClock.js';
@@ -384,7 +386,16 @@ export function composeApp(
     replaceDiningClosedDays: new ReplaceDiningClosedDays({ diningCalendarRepository, logger }),
     changeDiningPrice: new ChangeDiningPrice({ diningCalendarRepository, clock, logger }),
     archiveDiningCalendar: new ArchiveDiningCalendar({ diningCalendarRepository, clock, logger }),
-    getDiningToday: new GetDiningToday({ diningCalendarRepository, clock }),
+    getDiningReport: new GetDiningReport({
+      diningCalendarRepository,
+      diningReportRepository: new PrismaDiningReportRepository(prisma),
+      clock,
+    }),
+    getDiningToday: new GetDiningToday({
+      diningCalendarRepository,
+      diningAttendanceRepository,
+      clock,
+    }),
     getDiningAttendance: new GetDiningAttendance({ diningAttendanceRepository, clock }),
     saveDiningAttendance: new SaveDiningAttendance({ diningAttendanceRepository, clock, logger }),
     createSubject: new CreateSubject({ subjectRepository, idGenerator, logger }),

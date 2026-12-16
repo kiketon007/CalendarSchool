@@ -1,0 +1,393 @@
+import request from 'supertest';
+import { describe, expect, it } from 'vitest';
+import { TEST_APP_ORIGIN } from '../test/support/appDoubles.js';
+import { realApp } from '../test/support/realApp.js';
+import { testPrisma } from '../test/support/testPrisma.js';
+
+const PASSWORD = 'Secreta123!';
+const DINING = '/api/dining';
+/** Hoy en Madrid para estos tests: el jueves 12 de noviembre de 2026. */
+const NOW = new Date('2026-11-12T09:00:00Z');
+const TODAY = '2026-11-12';
+const date = (text: string) => new Date(`${text}T00:00:00.000Z`);
+
+type Harness = ReturnType<typeof realApp>;
+
+function cookieOf(response: request.Response): string {
+  const [setCookie] = response.headers['set-cookie'] as unknown as string[];
+  return (setCookie ?? '').split(';')[0] ?? '';
+}
+
+async function adminOf(harness: Harness, schoolName: string, email: string) {
+  const registered = await request(harness.app)
+    .post('/api/auth/register')
+    .send({
+      schoolName,
+      municipalityCode: '46250',
+      firstName: 'José María',
+      lastName: 'García-López',
+      email,
+      password: PASSWORD,
+      privacyPolicyAccepted: true,
+      captcha: { version: 'v3', token: 'token-provisional' },
+    });
+  expect(registered.status).toBe(201);
+  const data = (registered.body as { data: { school: { id: string } } }).data;
+  const refreshed = await request(harness.app)
+    .post('/api/auth/refresh')
+    .set('Origin', TEST_APP_ORIGIN)
+    .set('Cookie', cookieOf(registered));
+  expect(refreshed.status).toBe(200);
+  const accessToken = (refreshed.body as { data: { session: { accessToken: string } } }).data
+    .session.accessToken;
+  return { accessToken, schoolId: data.school.id };
+}
+
+async function memberOf(harness: Harness, schoolId: string) {
+  const member = await testPrisma.user.create({
+    data: {
+      id: crypto.randomUUID(),
+      schoolId,
+      email: `miembro.${crypto.randomUUID()}@example.com`,
+      passwordHash: '$2b$12$'.padEnd(60, 'x'),
+      firstName: 'Miembro',
+      lastName: 'Colegio',
+      role: 'MEMBER',
+      status: 'ACTIVE',
+    },
+  });
+  const refresh = await testPrisma.refreshToken.create({
+    data: {
+      id: crypto.randomUUID(),
+      userId: member.id,
+      tokenHash: crypto.randomUUID().replaceAll('-', '').padEnd(64, '0'),
+      expiresAt: new Date(Date.now() + 60 * 60 * 1000),
+    },
+  });
+  return harness.tokenIssuer.issueAccessToken({
+    userId: member.id,
+    schoolId,
+    role: 'MEMBER',
+    sessionId: refresh.id,
+  });
+}
+
+/** «1º Primaria» con A (Ana con beca, Luis y Pablo sin comedor) y B (Zoe), creadas antes de septiembre. */
+async function seedClasses(schoolId: string) {
+  const courseId = crypto.randomUUID();
+  const classA = crypto.randomUUID();
+  const classB = crypto.randomUUID();
+  await testPrisma.course.create({
+    data: {
+      id: courseId,
+      schoolId,
+      name: '1º Primaria',
+      normalizedName: '1º primaria',
+      classes: {
+        create: [
+          {
+            id: classA,
+            name: 'A',
+            normalizedName: 'a',
+            createdAt: new Date('2026-08-01T00:00:00Z'),
+          },
+          {
+            id: classB,
+            name: 'B',
+            normalizedName: 'b',
+            createdAt: new Date('2026-08-01T00:00:00Z'),
+          },
+        ],
+      },
+    },
+  });
+  const student = async (
+    firstName: string,
+    lastName: string,
+    classId: string,
+    cafeteria: boolean,
+    scholarship: boolean | null,
+  ) => {
+    const id = crypto.randomUUID();
+    await testPrisma.student.create({
+      data: { id, schoolId, courseId, classId, firstName, lastName, cafeteria, scholarship },
+    });
+    return id;
+  };
+  return {
+    courseId,
+    classA,
+    classB,
+    ana: await student('Ana', 'Zapata', classA, true, true),
+    luis: await student('Luis', 'Abad', classA, true, false),
+    pablo: await student('Pablo', 'Mora', classA, false, null),
+    zoe: await student('Zoe', 'López', classB, true, false),
+  };
+}
+
+interface ReportBody {
+  calendar: { id: string; name: string; archivedAt: string | null };
+  from: string;
+  to: string;
+  upToToday: boolean;
+  days: {
+    date: string;
+    status: string;
+    attendees: number;
+    priceCents: number;
+    costCents: number;
+    classes: { className: string; listed: boolean; attendees: number; costCents: number }[] | null;
+  }[];
+  classes: {
+    classId: string;
+    className: string;
+    courseName: string;
+    attendees: number;
+    costCents: number;
+  }[];
+  totals: {
+    attendees: number;
+    costCents: number;
+    daysWithoutList: number;
+    incompleteDays: number;
+    pendingDays: number;
+  };
+}
+
+const reportOf = (response: request.Response) =>
+  (response.body as { data: { report: ReportBody } }).data.report;
+
+function client(harness: Harness, token: string) {
+  const auth = { Authorization: `Bearer ${token}` };
+  return {
+    auth,
+    today: () => request(harness.app).get(`${DINING}/today`).set(auth),
+    save: (classId: string, day: string, studentIds: string[]) =>
+      request(harness.app)
+        .put(`${DINING}/attendance/classes/${classId}/days/${day}`)
+        .set(auth)
+        .send({ changes: studentIds.map((studentId) => ({ studentId, attended: true })) }),
+    report: (calendarId: string, query = '') =>
+      request(harness.app).get(`${DINING}/calendars/${calendarId}/report${query}`).set(auth),
+    archive: (calendarId: string) =>
+      request(harness.app)
+        .post(`${DINING}/calendars/${calendarId}/archive`)
+        .set(auth)
+        .send({ confirmDaysWithoutList: true }),
+  };
+}
+
+async function setup() {
+  const harness = realApp({ now: () => NOW });
+  const admin = await adminOf(harness, 'CEIP Uno', 'uno@example.com');
+  const world = await seedClasses(admin.schoolId);
+  const adminHttp = client(harness, admin.accessToken);
+  const memberHttp = client(harness, await memberOf(harness, admin.schoolId));
+  const created = await request(harness.app)
+    .post(`${DINING}/calendars`)
+    .set(adminHttp.auth)
+    .send({ name: '2026-2027', startDate: '2026-09-01', endDate: '2027-06-30', priceCents: 650 });
+  expect(created.status).toBe(201);
+  const calendarId = (created.body as { data: { calendar: { id: string } } }).data.calendar.id;
+  // Un segundo tramo de precio desde el 10 de noviembre.
+  await testPrisma.diningPrice.create({
+    data: { calendarId, effectiveFrom: date('2026-11-10'), priceCents: 700 },
+  });
+  return { harness, admin, world, adminHttp, memberHttp, calendarId };
+}
+
+describe('dining report API', () => {
+  it('reports a day with its classes, adding the students added by hand and pricing with the day price', async () => {
+    const { adminHttp, world, calendarId } = await setup();
+    await adminHttp.save(world.classA, '2026-11-09', [world.ana, world.luis, world.pablo]);
+    await adminHttp.save(world.classB, '2026-11-09', [world.zoe]);
+
+    const response = await adminHttp.report(calendarId, '?from=2026-11-09&to=2026-11-09');
+
+    expect(response.status).toBe(200);
+    expect(response.headers['cache-control']).toBe('no-store');
+    const report = reportOf(response);
+    expect(report).toMatchObject({ from: '2026-11-09', to: '2026-11-09', upToToday: false });
+    expect(report.days).toHaveLength(1);
+    expect(report.days[0]).toMatchObject({
+      status: 'COMPLETE',
+      attendees: 4,
+      priceCents: 650,
+      costCents: 2600,
+    });
+    expect(
+      report.days[0]?.classes?.map(({ className, attendees }) => [className, attendees]),
+    ).toEqual([
+      ['A', 3],
+      ['B', 1],
+    ]);
+  });
+
+  it('reports a month with complete, incomplete, without list and pending days, and the registered cost', async () => {
+    const { adminHttp, memberHttp, world, calendarId } = await setup();
+    await adminHttp.save(world.classA, '2026-11-09', [world.ana]);
+    await adminHttp.save(world.classB, '2026-11-09', [world.zoe]);
+    await adminHttp.save(world.classA, '2026-11-10', [world.ana, world.luis]);
+    await memberHttp.save(world.classA, TODAY, [world.ana]);
+
+    const report = reportOf(await adminHttp.report(calendarId, '?from=2026-11-09&to=2026-11-13'));
+
+    expect(report.days.map(({ date: day, status }) => [day, status])).toEqual([
+      ['2026-11-09', 'COMPLETE'],
+      ['2026-11-10', 'INCOMPLETE'],
+      ['2026-11-11', 'NO_LIST'],
+      ['2026-11-12', 'PENDING'],
+      ['2026-11-13', 'PENDING'],
+    ]);
+    expect(report.upToToday).toBe(true);
+    // 2 el lunes a 6,50; 2 el martes a 7,00; 1 hoy a 7,00.
+    expect(report.totals).toEqual({
+      attendees: 5,
+      costCents: 2 * 650 + 2 * 700 + 700,
+      daysWithoutList: 1,
+      incompleteDays: 1,
+      pendingDays: 2,
+    });
+    expect(report.days.every(({ classes }) => classes === null)).toBe(true);
+  });
+
+  it('reports the whole calendar when there is no range, with the sum by class', async () => {
+    const { adminHttp, world, calendarId } = await setup();
+    await adminHttp.save(world.classA, '2026-11-09', [world.ana, world.luis]);
+    await adminHttp.save(world.classA, '2026-11-10', [world.ana]);
+
+    const report = reportOf(await adminHttp.report(calendarId));
+
+    expect(report).toMatchObject({ from: '2026-09-01', to: '2027-06-30', upToToday: true });
+    expect(report.classes.find(({ classId }) => classId === world.classA)).toMatchObject({
+      className: 'A',
+      courseName: '1º Primaria',
+      attendees: 3,
+      costCents: 2 * 650 + 700,
+    });
+    expect(report.totals.attendees).toBe(3);
+  });
+
+  it('shows the correction of a past day with the price of that day', async () => {
+    const { adminHttp, world, calendarId } = await setup();
+    await adminHttp.save(world.classA, '2026-11-10', [world.ana]);
+    expect(
+      reportOf(await adminHttp.report(calendarId, '?from=2026-11-10&to=2026-11-10')).totals,
+    ).toMatchObject({
+      attendees: 1,
+      costCents: 700,
+    });
+
+    await adminHttp.save(world.classA, '2026-11-10', [world.luis]);
+
+    expect(
+      reportOf(await adminHttp.report(calendarId, '?from=2026-11-10&to=2026-11-10')).totals,
+    ).toMatchObject({
+      attendees: 2,
+      costCents: 1400,
+    });
+  });
+
+  it('keeps the count and the class of an attendance when the student is deleted, changes class or the class is renamed', async () => {
+    const { adminHttp, world, calendarId } = await setup();
+    await adminHttp.save(world.classA, '2026-11-09', [world.ana, world.luis]);
+    await testPrisma.student.delete({ where: { id: world.ana } });
+    await testPrisma.student.update({ where: { id: world.luis }, data: { classId: world.classB } });
+    await testPrisma.schoolClass.update({ where: { id: world.classA }, data: { name: 'A1' } });
+    await testPrisma.course.update({
+      where: { id: world.courseId },
+      data: { name: '1º Educación Primaria' },
+    });
+
+    const report = reportOf(await adminHttp.report(calendarId, '?from=2026-11-09&to=2026-11-09'));
+
+    expect(report.totals.attendees).toBe(2);
+    const classA = report.days[0]?.classes?.find(({ listed }) => listed);
+    expect(classA).toMatchObject({ className: 'A', attendees: 2 });
+    expect(report.classes.find(({ classId }) => classId === world.classA)).toMatchObject({
+      className: 'A',
+      courseName: '1º Primaria',
+      attendees: 2,
+    });
+  });
+
+  it('keeps the class of a deleted course with the saved names', async () => {
+    const { adminHttp, world, calendarId } = await setup();
+    await adminHttp.save(world.classA, '2026-11-09', [world.ana]);
+    await testPrisma.course.delete({ where: { id: world.courseId } });
+
+    const report = reportOf(await adminHttp.report(calendarId, '?from=2026-11-09&to=2026-11-09'));
+
+    expect(report.days[0]?.classes).toEqual([
+      expect.objectContaining({
+        className: 'A',
+        courseName: '1º Primaria',
+        attendees: 1,
+        listed: true,
+      }),
+    ]);
+  });
+
+  it('gives an archived calendar the same figures, in read only', async () => {
+    const { adminHttp, world, calendarId } = await setup();
+    await adminHttp.save(world.classA, '2026-11-10', [world.ana, world.luis]);
+    const before = reportOf(await adminHttp.report(calendarId));
+
+    const archived = await adminHttp.archive(calendarId);
+    expect(archived.status).toBe(200);
+    const after = reportOf(await adminHttp.report(calendarId));
+
+    expect(after.calendar.archivedAt).toEqual(expect.any(String));
+    expect(after.totals).toEqual(before.totals);
+    expect(after.days).toEqual(before.days);
+  });
+
+  it('forbids a member from every report, also of an archived calendar, and tells them only the total of today', async () => {
+    const { adminHttp, memberHttp, world, calendarId } = await setup();
+    await adminHttp.save(world.classA, TODAY, [world.ana, world.luis]);
+    await adminHttp.save(world.classB, TODAY, [world.zoe]);
+
+    expect((await memberHttp.report(calendarId)).status).toBe(403);
+    await adminHttp.archive(calendarId);
+    expect((await memberHttp.report(calendarId, '?from=2026-11-09&to=2026-11-09')).status).toBe(
+      403,
+    );
+    const today = await memberHttp.today();
+    expect(today.body).toEqual({
+      success: true,
+      data: { today: { date: TODAY, status: 'NO_ACTIVE_CALENDAR', attendees: 3 } },
+    });
+  });
+
+  it('answers 400 for a bad range, 404 for another school or an id that is not a UUID, and 401 without a token', async () => {
+    const { harness, adminHttp, calendarId } = await setup();
+    const other = await adminOf(harness, 'CEIP Dos', 'dos@example.com');
+    const otherHttp = client(harness, other.accessToken);
+
+    const missing = await adminHttp.report(calendarId, '?from=2026-11-09');
+    expect(missing.status).toBe(400);
+    expect(missing.body).toMatchObject({ error: { details: [{ field: 'to', code: 'REQUIRED' }] } });
+    const reversed = await adminHttp.report(calendarId, '?from=2026-11-10&to=2026-11-09');
+    expect(reversed.body).toMatchObject({
+      error: { details: [{ field: 'to', code: 'INVALID_RANGE' }] },
+    });
+    const outside = await adminHttp.report(calendarId, '?from=2026-08-01&to=2026-11-09');
+    expect(outside.body).toMatchObject({
+      error: { details: [{ field: 'from', code: 'OUT_OF_RANGE' }] },
+    });
+    expect((await otherHttp.report(calendarId)).status).toBe(404);
+    expect((await adminHttp.report('no-es-uuid')).status).toBe(404);
+    expect(
+      (await request(harness.app).get(`${DINING}/calendars/${calendarId}/report`)).status,
+    ).toBe(401);
+  });
+
+  it('logs nothing about students when reporting', async () => {
+    const { harness, adminHttp, world, calendarId } = await setup();
+    await adminHttp.save(world.classA, '2026-11-09', [world.ana]);
+
+    await adminHttp.report(calendarId);
+
+    expect(harness.logOutput()).not.toMatch(/Ana|Zapata|Luis|Abad/u);
+  });
+});

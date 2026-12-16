@@ -101,11 +101,14 @@ export class PrismaDiningAttendanceRepository implements DiningAttendanceReposit
         // La lista se crea o se sella: dos guardados simultáneos se serializan en esta fila.
         const [list] = await transaction.$queryRaw<{ id: string; created: boolean }[]>`
           INSERT INTO dining_attendance_lists
-            (id, school_id, calendar_id, class_id, date, created_by, updated_by, created_at, updated_at)
+            (id, school_id, calendar_id, class_id, class_name, course_name, date, created_by, updated_by,
+             created_at, updated_at)
           VALUES
             (${this.newId()}::uuid, ${schoolId}::uuid, ${calendar.id}::uuid, ${classId}::uuid,
-             ${toDate(date)}::date, ${actorId}::uuid, ${actorId}::uuid, now(), now())
+             ${schoolClass.name}, ${schoolClass.course.name}, ${toDate(date)}::date, ${actorId}::uuid,
+             ${actorId}::uuid, now(), now())
           ON CONFLICT (school_id, class_id, date)
+          -- Los nombres de la clase y del curso son los del día en que se creó la lista: no se tocan.
           DO UPDATE SET updated_by = EXCLUDED.updated_by, updated_at = now()
           RETURNING id, (xmax = 0) AS created`;
         if (list === undefined) {
@@ -153,6 +156,14 @@ export class PrismaDiningAttendanceRepository implements DiningAttendanceReposit
 
         const panel = await this.buildPanel(transaction, schoolId, schoolClass, date, today);
         return { panel, listCreated: list.created };
+      }),
+    );
+  }
+
+  async countAttendees(schoolId: string, date: IsoDate): Promise<number> {
+    return translateDatabaseErrors(() =>
+      this.prisma.diningAttendance.count({
+        where: { attended: true, list: { schoolId, date: toDate(date) } },
       }),
     );
   }
