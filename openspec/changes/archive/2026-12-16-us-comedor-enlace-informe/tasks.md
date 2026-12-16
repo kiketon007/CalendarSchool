@@ -49,6 +49,6 @@
 
 ## 8. Despliegue y comprobación en producción
 
-- [ ] 8.1 Abrir la PR con los grupos 0–7 y, tras integrarla la persona usuaria, verificar el despliegue automático y el smoke test
-- [ ] 8.2 Comprobar en producción con `curl` que `/comedor` sirve la SPA con la CSP y que el bundle contiene el texto nuevo, y que la persona usuaria, con un navegador real, pulsa «Recuentos y coste» en `/comedor` como `ADMIN` en escritorio y en el móvil
-- [ ] 8.3 Documentar el resultado en `reports/YYYY-MM-DD-step-8-production.md`
+- [x] 8.1 Abrir la PR con los grupos 0–7 y, tras integrarla la persona usuaria, verificar el despliegue automático y el smoke test
+- [x] 8.2 Comprobar en producción con `curl` que `/comedor` sirve la SPA con la CSP y que el bundle contiene el texto nuevo, y que la persona usuaria, con un navegador real, pulsa «Recuentos y coste» en `/comedor` como `ADMIN` en escritorio y en el móvil
+- [x] 8.3 Documentar el resultado en `reports/2026-12-16-step-8-production.md`
