@@ -248,6 +248,52 @@ describe('dining reports', () => {
     });
   });
 
+  it('opens the report of the active calendar from the dining page with its default view', () => {
+    const admin = uniqueAdmin();
+    registerViaApi(admin);
+    seedSchool(admin, ({ calendarId }) => {
+      cy.visit('/comedor');
+      cy.get('[aria-labelledby="dining-active-title"]')
+        .contains('a', report.link)
+        .should('have.attr', 'href', `/comedor/calendarios/${calendarId}/informe`)
+        .click();
+
+      cy.location('pathname').should('equal', `/comedor/calendarios/${calendarId}/informe`);
+      cy.location('search').should('equal', '');
+      cy.get('[data-testid="dining-report-attendees"]').should('exist');
+    });
+  });
+
+  it('does not offer the report link to a member on the dining page', () => {
+    const admin = uniqueAdmin();
+    registerViaApi(admin);
+    seedSchool(admin, () => {
+      signInAsMember(admin);
+
+      cy.visit('/comedor');
+      cy.get('[data-testid="dining-today-attendees"]').should('exist');
+      cy.contains('a', report.link).should('not.exist');
+    });
+  });
+
+  it('keeps both buttons of the active calendar at least 44 px tall at 360 px without horizontal scrolling', () => {
+    cy.viewport(360, 740);
+    const admin = uniqueAdmin();
+    registerViaApi(admin);
+    seedSchool(admin, () => {
+      cy.visit('/comedor');
+      const block = () => cy.get('[aria-labelledby="dining-active-title"]');
+      block().contains('a', report.link).should('be.visible');
+      block().contains('a', texts.list.view).should('be.visible');
+      block()
+        .find('a.btn')
+        .each(($link) => {
+          expect($link[0]?.getBoundingClientRect().height).to.be.at.least(44);
+        });
+      expectNoHorizontalScroll();
+    });
+  });
+
   it('draws the report at 360 px as cards without horizontal scrolling', () => {
     cy.viewport(360, 740);
     const admin = uniqueAdmin();

@@ -62,6 +62,11 @@ span.cs-dining-day {
   line-height: 1;
 }
 
+// Acciones del calendario vigente en `/comedor` (US-COMEDOR-4): área táctil de al menos 44 px.
+.cs-dining-action {
+  min-height: 2.75rem;
+}
+
 // Asistencia del comedor (US-COMEDOR-2): una fila por alumno, con la casilla grande para pulsarla con el
 // dedo. La beca se distingue por el fondo y además por la insignia «Beca»: el color nunca es la única pista.
 .cs-attendance-row {

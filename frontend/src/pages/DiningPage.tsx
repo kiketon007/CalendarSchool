@@ -7,6 +7,7 @@ import Spinner from 'react-bootstrap/Spinner';
 import { useTranslation } from 'react-i18next';
 import { Link, useLocation } from 'react-router';
 import { DiningAttendanceSection } from '../components/DiningAttendanceSection';
+import { ChartColumnIcon } from '../components/icons/ChartColumnIcon';
 import { ListSection } from '../components/ListSection';
 import { PageHeader } from '../components/PageHeader';
 import {
@@ -54,7 +55,7 @@ function currentPrice(prices: readonly DiningPrice[]): number | null {
  * Comedor (US-COMEDOR-1 y 2): cuelga de `AuthenticatedLayout` sin `RequireRole`, así que la ven los dos roles, que
  * tienen la sección «Pasar lista» (`DiningAttendanceSection`). Un `ADMIN` pide la lista de calendarios una sola
  * vez (también con `StrictMode`), con «Reintentar» si falla, y ve el calendario vigente (nombre, periodo, precio
- * de hoy y un enlace para verlo) o, sin ninguno, «Crear calendario del comedor», y debajo los archivados. Un
+ * de hoy, un enlace para verlo y otro a su informe «Recuentos y coste», US-COMEDOR-4) o, sin ninguno, «Crear calendario del comedor», y debajo los archivados. Un
  * `MEMBER` ve la sección y el texto de que únicamente los administradores configuran el calendario, sin pedir
  * nada de él al servidor. El aviso de crear o archivar llega en el estado de la navegación y se lee con una
  * guarda de tipo.
@@ -209,13 +210,26 @@ export function DiningPage() {
                     </p>
                   )}
                 </div>
-                <Link
-                  className="btn btn-primary"
-                  to={`/comedor/calendarios/${active.id}`}
-                  aria-label={t('dining.list.viewNamed', { name: active.name })}
-                >
-                  {t('dining.list.view')}
-                </Link>
+                <div className="d-flex flex-wrap gap-2">
+                  <Link
+                    className="btn btn-primary cs-dining-action d-inline-flex align-items-center justify-content-center"
+                    to={`/comedor/calendarios/${active.id}`}
+                    aria-label={t('dining.list.viewNamed', { name: active.name })}
+                  >
+                    {t('dining.list.view')}
+                  </Link>
+                  <Link
+                    className="btn btn-outline-primary cs-dining-action d-inline-flex align-items-center justify-content-center gap-2"
+                    to={`/comedor/calendarios/${active.id}/informe`}
+                    aria-label={t('dining.report.linkNamed', {
+                      name: active.name,
+                      interpolation: { escapeValue: false },
+                    })}
+                  >
+                    <ChartColumnIcon width={16} height={16} />
+                    {t('dining.report.link')}
+                  </Link>
+                </div>
               </div>
             ) : (
               <div>

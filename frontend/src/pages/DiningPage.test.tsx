@@ -109,6 +109,62 @@ describe('DiningPage', () => {
     expect(screen.queryByText(texts.list.empty)).not.toBeInTheDocument();
   });
 
+  it('links the active calendar to its report with the calendar name in the accessible name', async () => {
+    list.mockResolvedValue({
+      status: 'loaded',
+      calendars: [summaryOf(activeCalendar), summaryOf(archivedCalendar)],
+    });
+    renderPage();
+
+    const link = await screen.findByRole('link', { name: 'Recuentos y coste de 2026-2027' });
+
+    expect(link).toHaveAttribute('href', `/comedor/calendarios/${ACTIVE_ID}/informe`);
+    expect(link).toHaveTextContent(texts.report.link);
+    expect(link.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
+  });
+
+  it('does not link the archived calendars to their report', async () => {
+    list.mockResolvedValue({
+      status: 'loaded',
+      calendars: [summaryOf(activeCalendar), summaryOf(archivedCalendar)],
+    });
+    renderPage();
+
+    await screen.findByRole('link', { name: 'Recuentos y coste de 2026-2027' });
+
+    expect(screen.getAllByRole('link', { name: /Recuentos y coste/u })).toHaveLength(1);
+    expect(
+      screen.queryByRole('link', { name: 'Recuentos y coste de 2025-2026' }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('does not offer the report without an active calendar', async () => {
+    list.mockResolvedValue({ status: 'loaded', calendars: [summaryOf(archivedCalendar)] });
+    renderPage();
+
+    expect(await screen.findByText(texts.list.empty)).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Recuentos y coste/u })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: texts.list.create })).toBeInTheDocument();
+  });
+
+  it('does not offer the report to a member', async () => {
+    signInAs('MEMBER');
+    renderPage();
+
+    expect(await screen.findByText(texts.memberOnly)).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Recuentos y coste/u })).not.toBeInTheDocument();
+  });
+
+  it('keeps the report link in English with the calendar name', async () => {
+    await i18n.changeLanguage('en');
+    list.mockResolvedValue({ status: 'loaded', calendars: [summaryOf(activeCalendar)] });
+    renderPage();
+
+    expect(
+      await screen.findByRole('link', { name: 'Counts and cost of 2026-2027' }),
+    ).toBeInTheDocument();
+  });
+
   it('still shows the active calendar when its price cannot be read', async () => {
     list.mockResolvedValue({ status: 'loaded', calendars: [summaryOf(activeCalendar)] });
     get.mockResolvedValue({ status: 'unavailable' });
