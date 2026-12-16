@@ -6014,7 +6014,7 @@ Tres historias con la misma forma: **_a** Cursos y Calendarios; **_b** Profesore
 
 ## Módulo: Gestión del comedor
 
-Tres historias, a implementar en este orden: 1 → 2 → 3.
+Ocho historias. Las tres primeras, a implementar en este orden: 1 → 2 → 3 (implementadas). Las cinco ampliaciones, 4 a 8, salen del uso real de las tres primeras y son independientes entre sí (la 5 y la 7 tocan la exportación del informe: si se hacen a la vez, la 5 primero).
 
 ## Contexto
 
@@ -6307,6 +6307,306 @@ Como administrador del colegio, quiero ver el recuento de asistentes al comedor 
 
 ---
 
+### US-COMEDOR-4: Enlace a «Recuentos y coste» en el calendario vigente de `/comedor`
+
+#### Historia de usuario
+
+Como administrador del colegio, quiero un enlace a «Recuentos y coste» dentro del bloque del calendario vigente de la pantalla `/comedor`, para llegar al informe sin tener que abrir antes el calendario.
+
+#### Criterios de aceptación
+
+1. **Enlace en el calendario vigente**
+   - Dado que soy administrador y el colegio tiene vigente el calendario «2026-2027»,
+   - Cuando abro `/comedor`,
+   - Entonces el bloque de ese calendario, el que lleva el nombre, el periodo y el precio de hoy, tiene un enlace «Recuentos y coste» que lleva a `/comedor/calendarios/<id>/informe` de ese mismo calendario, con la vista por defecto del informe.
+
+2. **El enlace dice a qué calendario se refiere**
+   - Dado que veo el enlace «Recuentos y coste» en el calendario vigente,
+   - Cuando lo recorro con un lector de pantalla o con el teclado,
+   - Entonces su nombre accesible contiene el texto visible y el nombre del calendario («Recuentos y coste de 2026-2027»), y se alcanza con la tecla Tab y se activa con Intro. [Asumido: mismo patrón que los enlaces «Editar {nombre}» de los demás listados]
+
+3. **Solo en el calendario vigente**
+   - Dado que el colegio tiene un calendario vigente y otros archivados,
+   - Cuando miro `/comedor`,
+   - Entonces el enlace aparece en el bloque del vigente y no se añade a los archivados, que siguen llegando a su informe desde su propia pantalla («Recuentos y coste» de `DiningCalendarPage`, US-COMEDOR-3). [Asumido: se limita a lo pedido, el calendario vigente]
+
+4. **Sin calendario vigente**
+   - Dado que el colegio no tiene calendario vigente,
+   - Cuando abro `/comedor`,
+   - Entonces no hay bloque de calendario vigente ni enlace, y se mantiene el texto y la acción de crear el calendario.
+
+5. **El `MEMBER` no lo ve**
+   - Dado que soy un usuario `MEMBER`,
+   - Cuando abro `/comedor`,
+   - Entonces no veo el enlace ni el bloque del calendario (solo el texto de que lo configuran los administradores y la sección de pasar lista), y si abro a mano la dirección del informe vuelvo a `/onboarding`; la API sigue respondiendo `403`.
+
+6. **Pantallas estrechas**
+   - Dado que abro `/comedor` a 360 px de ancho,
+   - Cuando miro el bloque del calendario vigente,
+   - Entonces el enlace es visible y se puede pulsar, con un área táctil de al menos 44 px de alto, sin desplazamiento horizontal de la página y sin tapar ni descolocar los demás datos del bloque. [Asumido: 44 px, como las casillas de la lista de asistencia]
+
+**Requisitos no funcionales:** sin endpoints, contrato ni migraciones; el texto sale de i18n (`es` y `en`; se reutiliza la clave `dining.report.link`); el enlace no depende del color (texto subrayado o con icono) y mantiene el contraste AA.
+
+---
+
+### US-COMEDOR-5: El HTML exportado del informe de un día no repite la tabla «Clases»
+
+#### Historia de usuario
+
+Como administrador del colegio, quiero que el documento HTML que exporto desde la pestaña «Día» de «Recuentos y coste» no incluya la tabla «Clases», para que el papel no repita lo que ya dice la tabla «Clases del día».
+
+#### Criterios de aceptación
+
+1. **El documento de un día no lleva la tabla «Clases»**
+   - Dado que soy administrador y estoy en la pestaña «Día» del informe de un día con lista de «1º A» (10 asistentes) y «1º B» (8),
+   - Cuando pulso «Exportar a HTML»,
+   - Entonces el documento no contiene ninguna tabla titulada «Clases»; conserva el título, las cifras de asistentes y de coste, los avisos, la tabla «Días de comedor» con ese día y la tabla «Clases del día» con cada clase, su estado, sus asistentes y su coste.
+
+2. **Las cifras del documento no cambian**
+   - Dado que el mismo día tiene 18 asistentes y 117,00 € de coste,
+   - Cuando comparo el documento exportado antes y después del cambio,
+   - Entonces los asistentes, el coste, los estados y los importes por clase son los mismos; solo falta la tabla «Clases».
+
+3. **Los documentos de «Mes» y «Calendario» no cambian**
+   - Dado que estoy en la pestaña «Mes» o en la pestaña «Calendario»,
+   - Cuando exporto a HTML,
+   - Entonces el documento sigue incluyendo la tabla «Clases» con el total de cada clase en ese periodo, porque ahí sí aporta el resumen por clase que no se ve en otro sitio. [Asumido: el cambio solo afecta a la pestaña «Día»; en los demás periodos la tabla no repite nada]
+
+4. **La pantalla no cambia**
+   - Dado que estoy en la pestaña «Día»,
+   - Cuando miro el informe en pantalla,
+   - Entonces veo exactamente lo mismo que antes; el cambio es solo del documento exportado. [Asumido: la petición habla de la exportación]
+
+5. **Un día sin lista sigue exportándose**
+   - Dado que el día elegido es un día de comedor pasado sin ninguna lista, o un día pendiente,
+   - Cuando exporto a HTML,
+   - Entonces el documento se genera con sus cifras a cero o con el estado «Sin lista» o «Pendiente», sin tabla «Clases», y sin errores.
+
+6. **Seguridad del documento**
+   - Dado que exporto el informe de un día,
+   - Cuando abro el fichero,
+   - Entonces sigue siendo un documento autónomo, A4, sin scripts, sin recursos externos y sin botones, con todo el texto escapado.
+
+**Requisitos no funcionales:** el cambio es de `utils/diningReportExport` en el navegador; sin cambios de API; el test de la exportación se actualiza (el de US-COMEDOR-3 exige hoy las dos tablas). Impacto en lo existente: el criterio 11 de US-COMEDOR-3 («los mismos recuentos y costes de pantalla») se mantiene en las cifras, pero ya no en la presencia de la tabla «Clases» en el documento de un día.
+
+---
+
+### US-COMEDOR-6: Ver y exportar los alumnos de cada clase en «Clases del día»
+
+#### Historia de usuario
+
+Como administrador del colegio, quiero expandir cada clase del listado «Clases del día» de «Recuentos y coste» para ver qué alumnos han comido ese día, y exportar esa clase a un documento HTML imprimible en A4, para comprobar y entregar la lista nominal de cada clase.
+
+#### Criterios de aceptación
+
+1. **Expandir una clase con lista**
+   - Dado que soy administrador, estoy en la pestaña «Día» y «1º A» tiene lista con 10 asistentes,
+   - Cuando expando «1º A» en «Clases del día»,
+   - Entonces veo los 10 alumnos que constan como asistentes ese día, por orden alfabético de apellidos y nombre, con el total «10 asistentes»; la clase vuelve a plegarse al pulsar de nuevo, y todas están plegadas al entrar o cambiar de día.
+
+2. **Qué se ve de cada alumno**
+   - Dado que la clase está expandida,
+   - Cuando miro cada fila,
+   - Entonces veo de cada alumno «Apellidos, Nombre», el tipo de comida y las observaciones (vacíos si no tiene) y, si tiene beca, la marca «Beca» con texto o icono accesible y no solo con color; los alumnos añadidos a mano ese día llevan la marca «Añadido», también con texto. Estos datos solo se muestran a un administrador y son los que constan hoy en la ficha del alumno, no los de ese día. [Asumido: se reutilizan «Beca» y «Añadido» de la lista de asistencia (US-COMEDOR-2); el panel de pasar lista de US-COMEDOR-2 sigue sin mostrar el tipo de comida ni las observaciones]
+
+3. **Clase sin lista o con lista vacía**
+   - Dado que «1º B» no tiene lista y «1º C» la guardó con 0 asistentes,
+   - Cuando miro «Clases del día»,
+   - Entonces «1º B» muestra «Sin lista» y no se puede expandir ni exportar, y «1º C» se expande y dice «Ningún alumno ha comido» sin tabla de alumnos; en los dos casos, sin error.
+
+4. **Alumno borrado o que cambió de clase**
+   - Dado que Ana asistió el lunes a «1º A» y después se borró su ficha, y Luis asistió a «1º A» y el martes pasó a «1º B»,
+   - Cuando expando «1º A» del lunes,
+   - Entonces Luis aparece en «1º A» (la clase guardada en su registro de ese día) y la asistencia de Ana sigue contando en el total, pero como su ficha ya no existe se ve «Alumno borrado», sin nombre, tipo de comida, observaciones ni beca, y cuenta en la lista y en el total. [Asumido: el texto «Alumno borrado»; el registro de asistencia no conserva ningún dato del alumno, US-COMEDOR-1, contexto]
+
+5. **Solo el administrador ve los nombres**
+   - Dado que soy un usuario `MEMBER`, o no tengo sesión, o la clase pertenece a otro calendario o a otro colegio,
+   - Cuando pido los alumnos de una clase de un día,
+   - Entonces la API responde `403`, `401` o `404` respectivamente, sin revelar si existe, y el `MEMBER` sigue sin ver ninguna página del informe.
+
+6. **Carga y errores al expandir**
+   - Dado que expando una clase,
+   - Cuando los alumnos se están pidiendo, o la petición falla,
+   - Entonces veo «Cargando…» con `role="status"`, o un aviso con «Reintentar» que no afecta al resto del informe, y no se vuelve a pedir una clase ya cargada mientras no cambie el día. [Asumido: los alumnos se piden al expandir y no con el informe, para no cargar todos los nombres del colegio de golpe]
+
+7. **Varias clases a la vez y accesibilidad**
+   - Dado que el día tiene varias clases,
+   - Cuando expando más de una,
+   - Entonces pueden estar abiertas a la vez; cada botón de expandir tiene `aria-expanded` y `aria-controls`, su nombre incluye la clase («Ver alumnos de 1º Primaria A») y funciona con el teclado.
+
+8. **Exportar una clase expandida**
+   - Dado que «1º A» está expandida con sus 10 alumnos,
+   - Cuando pulso «Exportar» dentro de esa clase,
+   - Entonces se descarga un HTML autónomo para imprimir en A4, solo de esa clase, con el nombre del colegio o del calendario, el curso y la clase, la fecha, el total de asistentes y la tabla de alumnos en el mismo orden, con el tipo de comida, las observaciones y la marca «Beca» que veo en pantalla; sin menús, sin botones, sin scripts ni recursos externos, y con todos los textos escapados. [Asumido: el nombre del fichero lleva la clase y la fecha, p. ej. `lista-comedor-1o-primaria-a-2026-12-14.html`]
+
+9. **El documento conserva el nombre de entonces**
+   - Dado que la clase se renombró a «1º Primaria A» después del día consultado,
+   - Cuando la expando o la exporto,
+   - Entonces se ve con el nombre de la clase y del curso del día en que se pasó lista, como el resto del informe.
+
+10. **Alcance del documento**
+    - Dado que tengo expandidas dos clases,
+    - Cuando exporto una,
+    - Entonces el documento contiene solo esa clase, y no hay botón de exportar en una clase plegada, sin lista o sin asistentes.
+
+11. **Calendario archivado y días pasados**
+    - Dado que consulto un día de un calendario archivado o un día pasado corregido,
+    - Cuando expando o exporto una clase,
+    - Entonces veo los alumnos tal como constan hoy en su lista, en solo lectura.
+
+12. **Pantallas estrechas**
+    - Dado que abro el informe a 360 px,
+    - Cuando expando una clase,
+    - Entonces los alumnos se ven en una lista legible sin desplazamiento horizontal, y los botones de expandir y exportar miden al menos 44 px de alto.
+
+13. **Tiempo de respuesta**
+    - Dado que una clase tiene 30 alumnos con asistencia,
+    - Cuando se piden sus alumnos,
+    - Entonces la respuesta tarda menos de 1 segundo. [Asumido: mismo umbral que US-COMEDOR-3]
+
+**Requisitos no funcionales:** el contrato añade una operación de lectura solo `ADMIN` para los alumnos de una lista, con sus datos de comedor (`docs/api-spec.yml` primero); sin migraciones previstas, porque la asistencia ya guarda al alumno, `attended` y `added`, y el resto se lee de la ficha; ni los nombres, ni el tipo de comida, ni las observaciones, ni la beca se escriben en el log, y la respuesta lleva `no-store`; las observaciones largas se parten en varias líneas, también en el A4; textos en i18n; contraste AA. Son datos de menores y pueden ser de salud (dietas especiales): solo los ve el `ADMIN`, y el documento exportado los lleva, por lo que su custodia posterior queda bajo la responsabilidad del colegio y conviene reflejarlo en la política de privacidad y en `docs/PRD_CalendarSchool.md`. [Asumido]
+
+---
+
+### US-COMEDOR-7: Agrupar los días de comedor por meses en la pestaña «Calendario»
+
+#### Historia de usuario
+
+Como administrador del colegio, quiero ver el listado «Días de comedor» de la pestaña «Calendario» agrupado por meses, con los totales de cada mes, y poder expandir cada mes para ver sus días, y exportar el informe del calendario por meses, para tener una visión resumida del curso sin recorrer cientos de filas.
+
+#### Criterios de aceptación
+
+1. **Meses con sus totales**
+   - Dado que soy administrador y consulto la pestaña «Calendario» del calendario «2026-2027» (septiembre a junio),
+   - Cuando miro «Días de comedor»,
+   - Entonces veo una fila por mes natural, en orden cronológico, con el nombre del mes y el año («Septiembre 2026»), los asistentes, el coste registrado y el número de días de comedor del mes, y no se muestran los días hasta expandir un mes.
+
+2. **Expandir un mes**
+   - Dado que «Octubre 2026» está plegado,
+   - Cuando lo expando,
+   - Entonces veo debajo sus días de comedor, con fecha, estado, asistentes, precio y coste (los mismos datos y estados de hoy), en orden por fecha, y los días sin comedor no aparecen; puedo plegarlo y tener varios meses abiertos a la vez. Todos empiezan plegados.
+
+3. **Los totales cuadran**
+   - Dado que el calendario tiene 10 meses con datos,
+   - Cuando sumo los meses,
+   - Entonces los asistentes y el coste de los meses suman los totales del calendario que se ven arriba, y los de cada mes suman los de sus días; los importes se calculan en céntimos y se muestran en euros con coma decimal.
+
+4. **Avisos por mes**
+   - Dado que «Noviembre 2026» tiene 3 días pasados sin lista, 1 incompleto y «Diciembre 2026» está en curso con días pendientes,
+   - Cuando miro sus filas,
+   - Entonces cada mes dice cuántos días sin lista (que no suman), incompletos y pendientes tiene, con texto y no solo con color; el mes en curso indica que las cifras llegan «hasta hoy»; y un mes con todos sus días pendientes (futuro) se muestra con 0 asistentes y «Pendiente». [Asumido: las mismas palabras que las tarjetas del informe]
+
+5. **Meses parciales y sin comedor**
+   - Dado que el periodo empieza el 15 de septiembre y termina el 20 de junio, y que agosto no está en el periodo,
+   - Cuando miro la lista,
+   - Entonces el primer y el último mes cuentan solo los días del periodo, y no aparece ningún mes sin días de comedor (por ejemplo, uno con todos sus días festivos). [Asumido: los meses sin días de comedor se omiten]
+
+6. **Exportar por meses**
+   - Dado que estoy en la pestaña «Calendario»,
+   - Cuando pulso «Exportar a HTML»,
+   - Entonces el documento A4 muestra una tabla de meses, con las mismas cifras de cada mes y los totales del calendario, y no lleva el listado de los días de cada mes, estén expandidos o no. Conserva el título, las tarjetas de totales, los avisos y la tabla «Clases». [Asumido: «solo por la agrupación de los meses» significa sin filas de días; la tabla «Clases» se mantiene como en US-COMEDOR-5, criterio 3]
+
+7. **Las pestañas «Día» y «Mes» no cambian**
+   - Dado que cambio a la pestaña «Mes» o a «Día»,
+   - Cuando miro «Días de comedor» y exporto,
+   - Entonces la pestaña «Mes» sigue listando los días del mes sin agrupar y su documento los sigue llevando; la agrupación y la exportación por meses son solo de la pestaña «Calendario».
+
+8. **Calendario archivado**
+   - Dado que consulto un calendario archivado,
+   - Cuando miro la pestaña «Calendario»,
+   - Entonces veo los mismos meses y totales, en solo lectura, y la exportación los lleva con la nota «Calendario archivado».
+
+9. **Pantallas estrechas y accesibilidad**
+   - Dado que abro la pestaña a 360 px,
+   - Cuando miro y expando un mes,
+   - Entonces cada mes es una tarjeta con sus cifras y sus días se ven debajo como tarjetas, sin desplazamiento horizontal; el botón de cada mes tiene `aria-expanded` y `aria-controls`, su nombre incluye el mes («Ver los días de octubre 2026») y se maneja con el teclado.
+
+10. **Estado en la dirección**
+    - Dado que tengo expandidos algunos meses,
+    - Cuando recargo la página o cambio de pestaña y vuelvo,
+    - Entonces el informe sigue en la misma vista (`?vista=calendario`); los meses abiertos no se guardan en la dirección y vuelven a estar plegados. [Asumido: el estado de expansión no se recuerda]
+
+11. **Tiempo de respuesta**
+    - Dado que un colegio de 1.000 alumnos tiene el calendario completo con todas sus listas,
+    - Cuando abro la pestaña «Calendario»,
+    - Entonces el informe se pide una sola vez, sin peticiones por mes, y responde en menos de 1 segundo, como hoy. [Asumido: la agrupación se calcula en el navegador con los días que ya trae el informe]
+
+**Requisitos no funcionales:** sin endpoints nuevos ni migraciones; la agrupación se calcula con los datos del informe actual; textos en i18n; contraste AA; el color nunca es la única pista. Impacto: se cambia la presentación del criterio 2 de US-COMEDOR-3 y el criterio 11 (documento) solo para la pestaña «Calendario».
+
+---
+
+### US-COMEDOR-8: Clase por defecto de cada usuario para pasar lista
+
+#### Historia de usuario
+
+Como administrador del colegio, quiero asignar a cada usuario una clase por defecto en su ficha, para que al abrir `/comedor` ya tenga elegida la clase a la que pasa lista habitualmente, sin impedirle elegir cualquier otra.
+
+#### Criterios de aceptación
+
+1. **Asignar la clase por defecto**
+   - Dado que soy administrador y miro la ficha de Marta (usuaria `MEMBER`) en «Usuarios»,
+   - Cuando elijo la clase «1º Primaria A» como su clase por defecto y guardo,
+   - Entonces queda guardada para Marta; el selector ofrece las clases del colegio agrupadas por curso, y la opción «Sin clase por defecto»; y puedo cambiarla o quitarla cuando quiera.
+
+2. **Verla en el listado**
+   - Dado que Marta tiene la clase «1º Primaria A» por defecto,
+   - Cuando miro el listado de usuarios,
+   - Entonces su fila dice «1º Primaria A», y «Sin clase por defecto» si no tiene. [Asumido: se muestra en el listado para comprobarla sin abrir la ficha]
+
+3. **Clase preseleccionada en `/comedor`**
+   - Dado que Marta tiene «1º Primaria A» por defecto y hoy es día de comedor,
+   - Cuando abre `/comedor`,
+   - Entonces en «Pasar lista» el selector «Clase» muestra «1º Primaria A» ya elegida, y «Pasar lista» la lleva al panel de esa clase; no se pasa lista automáticamente ni se cambia de pantalla por sí solo.
+
+4. **Elegir otra clase a mano**
+   - Dado que Marta tiene una clase por defecto,
+   - Cuando elige otra clase en el selector,
+   - Entonces puede pasar lista a esa otra clase sin restricción, y la elección no cambia su clase por defecto ni se guarda; la próxima vez que abra `/comedor`, vuelve a ver la de su ficha.
+
+5. **Sin clase por defecto**
+   - Dado que un usuario no tiene clase por defecto,
+   - Cuando abre `/comedor`,
+   - Entonces el selector muestra «Elige una clase» como hasta ahora y tiene que elegirla a mano.
+
+6. **Se aplica a los dos roles**
+   - Dado que el administrador también tiene una clase por defecto en su propia ficha,
+   - Cuando abre `/comedor`,
+   - Entonces ve esa clase preseleccionada igual que un `MEMBER`.
+
+7. **Solo el administrador la asigna**
+   - Dado que soy un usuario `MEMBER`,
+   - Cuando intento cambiar mi clase por defecto o la de otro usuario,
+   - Entonces no veo la opción y, si lo intento por la API, responde `403` y no se modifica nada. [Asumido: el `MEMBER` no edita su propia clase, porque «Usuarios» es solo del administrador]
+
+8. **Validar la clase**
+   - Dado que asigno una clase,
+   - Cuando la clase no existe, es de otro colegio o el `id` no es válido,
+   - Entonces se rechaza con un error de validación en ese campo y no se modifica nada; el usuario que no es del colegio responde `404`.
+
+9. **Si la clase desaparece**
+   - Dado que Marta tiene «1º Primaria A» por defecto,
+   - Cuando se borra esa clase o su curso,
+   - Entonces Marta se queda sin clase por defecto, sin error, y tiene que elegirla a mano; y si la clase solo se renombra, sigue preseleccionada con su nombre nuevo.
+
+10. **Varios usuarios, una misma clase**
+    - Dado que Marta y Pablo tienen la misma clase por defecto,
+    - Cuando los dos abren `/comedor`,
+    - Entonces los dos la ven preseleccionada; no se exige que una clase tenga un solo usuario. [Asumido]
+
+11. **Estado de la cuenta y de la sesión**
+    - Dado que el usuario está suspendido, o la sesión no es válida,
+    - Cuando se consulta o se asigna su clase por defecto,
+    - Entonces un usuario suspendido conserva su clase (se aplicará cuando se reactive) y la API responde `401` sin sesión. [Asumido]
+
+12. **Sin datos personales en el registro**
+    - Dado que se asigna o se quita una clase por defecto,
+    - Cuando miro el registro de eventos,
+    - Entonces consta el cambio con el colegio, el administrador, el usuario y el identificador de la clase, sin nombres ni emails.
+
+**Requisitos no funcionales:** el contrato (`docs/api-spec.yml`) añade la clase por defecto a las respuestas de usuario y a la edición de usuario, y el modelo de datos lo guarda en el usuario sin perder el historial al borrar la clase (migración revisada y documentada en `MODELO_DATOS.md`); `/comedor` obtiene la clase por defecto con los datos de la sesión o del propio usuario, sin una petición nueva por pantalla; el desplegable es accesible (etiqueta, grupos por curso) y los textos van por i18n.
+
+---
+
 ## Resumen de Historias por Módulo
 
 | Módulo | Historias | CAs | Status |
@@ -6319,7 +6619,7 @@ Como administrador del colegio, quiero ver el recuento de asistentes al comedor 
 | **Configuración de Horarios** | US-BASE (US-BASE_b, US-BASE_c), US-SUBJECT (US-SUBJECT_b, US-SUBJECT_c, US-SUBJECT_d), US19 (US19_b, US19_c, US19_d), US20 | 73+ | US-BASE, US-BASE_b y US-BASE_c implementadas; US-SUBJECT (crear y ver), US-SUBJECT_b (editar e inactivar) y US-SUBJECT_c (borrar) implementadas; US19 (carga horaria por curso), US19_b (reglas de máximo al día y bloques) US19_c (franjas prohibidas) y US19_d (franjas preferidas) implementadas; US20 (listado de reglas de reparto) implementada; US-SUBJECT_d (las inactivas no cuentan en la carga), mejora para después del MVP sin enriquecer |
 | **Disponibilidad de Profesores** | US-PROF-AVAIL, US-PROF-ASSIGN (US-PROF-ASSIGN_b), US-PROF-SUMMARY (US-PROF-SUMMARY_b) | 48+ | US-PROF-AVAIL (disponibilidad horaria de un profesor), US-PROF-ASSIGN (profesor por asignatura y clase), US-PROF-ASSIGN_b (avisos de asignaciones que se pierden), US-PROF-SUMMARY (resumen de carga frente a 23 h lectivas) y US-PROF-SUMMARY_b (detalle de un profesor en el resumen) implementadas |
 | **Generación de Horarios (Fase 2)** | US-ALGO-CHECK, US-ALGO-RUN, US-ALGO-VIEW, US-ALGO-VIEW_b, US-ALGO-RUN_b, US-ALGO-CONFIRM, US-ALGO-CONFIRM_b, US-ALGO-ORTOOLS (mejora) | 25+ | Especificadas (8 US); implementadas 7: US-ALGO-CHECK, US-ALGO-RUN (motor y ejecución), US-ALGO-VIEW, US-ALGO-VIEW_b, US-ALGO-CONFIRM, US-ALGO-CONFIRM_b (horarios anteriores) y US-ALGO-RUN_b (mejora con las preferencias). US-ALGO-ORTOOLS está implementada en dos cambios (`us-algo-ortools-motor` y `us-algo-ortools-despliegue`, integrados y desplegados): un segundo motor con OR-Tools, que cada despliegue elige con la variable `SCHEDULE_ENGINE` del entorno `prod` de GitHub; por defecto, el motor actual. El motor por defecto es de TypeScript, en segundo plano con la base de datos (exploración del 2026-11-02) |
-| **Gestión del comedor** | US-COMEDOR-1 (calendario del comedor), US-COMEDOR-2, US-COMEDOR-3 | 49 | US-COMEDOR-1, 2 y 3 implementadas (`us-comedor-calendario`, `us-comedor-asistencia` y `us-comedor-informes`) |
+| **Gestión del comedor** | US-COMEDOR-1 (calendario del comedor), US-COMEDOR-2, US-COMEDOR-3, US-COMEDOR-4 a 8 | 97 | US-COMEDOR-1, 2 y 3 implementadas (`us-comedor-calendario`, `us-comedor-asistencia` y `us-comedor-informes`); US-COMEDOR-4 (enlace a «Recuentos y coste» en `/comedor`), 5 (sin tabla «Clases» en el HTML del día), 6 (alumnos de cada clase del día, con exportación), 7 (días agrupados por meses) y 8 (clase por defecto de cada usuario) especificadas y enriquecidas el 2026-12-16 |
 | **Interfaz de usuario** | US-UI-THEME, US-UI-SHELL, US-UI-LISTS_a, US-UI-LISTS_b, US-UI-LISTS_c, US-UI-HOME, US-UI-REST | 35+ | Historias técnicas para integrar el diseño de la maqueta (Bootstrap con tema); enriquecidas el 2026-11-06; implementadas 7: US-UI-THEME (tema en Sass, `PageHeader` y clases `cs-`), US-UI-SHELL (barra lateral, cabecera y menú de usuario), US-UI-LISTS_a (`/cursos` y `/calendarios`, con `ListSection`), US-UI-LISTS_b (`/profesores`, `/profesores/resumen` y `/alumnos`) US-UI-LISTS_c (`/asignaturas` y `/reglas`) US-UI-HOME (la portada, con banner y siete secciones enlazadas) y US-UI-REST_a (`/horarios`, con insignia de estado y tarjetas de cifras). Orden: THEME → SHELL → LISTS → HOME → REST |
 
 **Total Criterios de Aceptación (MVP):** 281+ CAs  
