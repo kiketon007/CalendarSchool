@@ -2058,6 +2058,7 @@
       "eyebrow": "Canteen",
       "title": "Counts and cost",
       "link": "Counts and cost",
+      "linkNamed": "Counts and cost of {{name}}",
       "back": "Back to the calendar",
       "loading": "Loading the report…",
       "loadError": "Could not load the report. Please try again.",
