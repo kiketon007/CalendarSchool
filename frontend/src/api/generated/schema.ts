@@ -1958,6 +1958,51 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/dining/calendars/{id}/report": {
+        parameters: {
+            query?: {
+                /** @description Primer día del rango (`AAAA-MM-DD`). Va con `to`: los dos o ninguno. */
+                from?: components["schemas"]["IsoDate"];
+                /** @description Último día del rango (`AAAA-MM-DD`), no anterior a `from`. */
+                to?: components["schemas"]["IsoDate"];
+            };
+            header?: never;
+            path: {
+                /**
+                 * @description Identificador del calendario del comedor. Un valor que no es un UUID se trata como un calendario
+                 *     inexistente (`404`), igual que el de otro colegio.
+                 */
+                id: components["parameters"]["DiningCalendarId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Recuentos y coste del comedor de un calendario
+         * @description Recuentos de asistentes y coste del comedor de un calendario del colegio, vigente o archivado, en solo
+         *     lectura. **Solo el rol `ADMIN`**: un `MEMBER` recibe `403` (el total de hoy lo da `GET /api/dining/today`).
+         *     Con `from` y `to` cubre ese rango (un día, un mes natural recortado al periodo…); sin ninguno, el periodo
+         *     completo. Los errores del rango (`400`, en este orden): `from` o `to` (`REQUIRED` si falta uno de los dos,
+         *     `INVALID_FORMAT` si no es una fecha real `AAAA-MM-DD`), `to` (`INVALID_RANGE` si es anterior a `from`) y
+         *     `from` o `to` (`OUT_OF_RANGE` si queda fuera del periodo del calendario).
+         *
+         *     `days` trae un elemento por día de comedor del rango (laborable y no marcado sin comedor; los fines de
+         *     semana y los días sin comedor no aparecen). El estado de cada día es `PENDING` (hoy y los futuros; hoy suma
+         *     lo que lleve), `NO_LIST` (pasado, ninguna lista), `INCOMPLETE` (pasado, falta la lista de alguna clase
+         *     esperada) o `COMPLETE`. Se esperan las clases que existían ese día y las que tienen lista ese día. El
+         *     coste de un día es sus asistentes por el precio grabado de ese día, en céntimos; los días `NO_LIST` no
+         *     suman. Cada asistencia cuenta en la clase y con los nombres de clase y curso guardados en su lista, aunque
+         *     el alumno se haya borrado o cambiado de clase. En un rango de un solo día, `days[0].classes` desglosa las
+         *     clases esperadas o con lista.
+         */
+        get: operations["getDiningReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/dining/today": {
         parameters: {
             query?: never;
@@ -1971,7 +2016,7 @@ export interface paths {
          *     los roles `ADMIN` y `MEMBER`. Un `MEMBER` no puede consultar el calendario, así que esto es lo único
          *     que sabe: **nunca** devuelve el calendario, sus días marcados ni ningún precio. El estado es
          *     `OPEN`, `WEEKEND`, `CLOSED` (día sin comedor), `OUTSIDE_PERIOD` o `NO_ACTIVE_CALENDAR` (hoy
-         *     nunca es `FUTURE`).
+         *     nunca es `FUTURE`). `attendees` es el total de asistentes de hoy en todas las clases, sin desglose.
          */
         get: operations["getDiningToday"];
         put?: never;
@@ -3516,9 +3561,74 @@ export interface components {
          * @enum {string}
          */
         DiningDayStatus: "OPEN" | "WEEKEND" | "CLOSED" | "FUTURE" | "OUTSIDE_PERIOD" | "NO_ACTIVE_CALENDAR";
+        /**
+         * @description Estado de un día de comedor en el informe: `PENDING` (hoy o futuro), `NO_LIST` (pasado, sin ninguna
+         *     lista), `INCOMPLETE` (pasado, falta la lista de alguna clase esperada) o `COMPLETE`
+         * @enum {string}
+         */
+        DiningReportDayStatus: "PENDING" | "NO_LIST" | "INCOMPLETE" | "COMPLETE";
+        DiningReportDayClass: {
+            /** Format: uuid */
+            classId: string;
+            /** @description El nombre guardado en la lista o, si la clase no tiene lista ese día, el actual */
+            className: string;
+            courseName: string;
+            /** @description Si la clase tiene lista ese día (una con 0 asistentes cuenta) */
+            listed: boolean;
+            attendees: number;
+            costCents: number;
+        };
+        DiningReportDay: {
+            date: components["schemas"]["IsoDate"];
+            status: components["schemas"]["DiningReportDayStatus"];
+            attendees: number;
+            /** @description Precio por persona de ese día, en céntimos */
+            priceCents: number;
+            costCents: number;
+            /** @description El desglose por clase, solo cuando el rango es un solo día; `null` en los demás */
+            classes: null | components["schemas"]["DiningReportDayClass"][];
+        };
+        DiningReportClass: {
+            /** Format: uuid */
+            classId: string;
+            /** @description El nombre guardado en sus listas del rango (el de la última) o, sin listas, el actual */
+            className: string;
+            courseName: string;
+            attendees: number;
+            costCents: number;
+        };
+        DiningReportTotals: {
+            attendees: number;
+            /** @description Coste registrado: no incluye los días sin lista */
+            costCents: number;
+            /** @description Días pasados `NO_LIST`, que no suman */
+            daysWithoutList: number;
+            incompleteDays: number;
+            pendingDays: number;
+        };
+        DiningReport: {
+            calendar: components["schemas"]["DiningCalendarSummary"];
+            from: components["schemas"]["IsoDate"];
+            to: components["schemas"]["IsoDate"];
+            today: components["schemas"]["IsoDate"];
+            /** @description El rango incluye hoy: las cifras llegan «hasta hoy» */
+            upToToday: boolean;
+            days: components["schemas"]["DiningReportDay"][];
+            classes: components["schemas"]["DiningReportClass"][];
+            totals: components["schemas"]["DiningReportTotals"];
+        };
+        DiningReportResponse: {
+            /** @constant */
+            success: true;
+            data: {
+                report: components["schemas"]["DiningReport"];
+            };
+        };
         DiningToday: {
             date: components["schemas"]["IsoDate"];
             status: components["schemas"]["DiningDayStatus"];
+            /** @description Asistentes de hoy en las listas de todas las clases del colegio (0 si no hay ninguna) */
+            attendees: number;
         };
         DiningTodayResponse: {
             /** @constant */
@@ -9538,6 +9648,98 @@ export interface operations {
             503: components["responses"]["ServiceUnavailable"];
         };
     };
+    getDiningReport: {
+        parameters: {
+            query?: {
+                /** @description Primer día del rango (`AAAA-MM-DD`). Va con `to`: los dos o ninguno. */
+                from?: components["schemas"]["IsoDate"];
+                /** @description Último día del rango (`AAAA-MM-DD`), no anterior a `from`. */
+                to?: components["schemas"]["IsoDate"];
+            };
+            header?: never;
+            path: {
+                /**
+                 * @description Identificador del calendario del comedor. Un valor que no es un UUID se trata como un calendario
+                 *     inexistente (`404`), igual que el de otro colegio.
+                 */
+                id: components["parameters"]["DiningCalendarId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description El informe del rango */
+            200: {
+                headers: {
+                    "Cache-Control": components["headers"]["NoStore"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "success": true,
+                     *       "data": {
+                     *         "report": {
+                     *           "calendar": {
+                     *             "id": "0192f5a0-0000-7000-8000-000000000d01",
+                     *             "name": "2026-2027",
+                     *             "startDate": "2026-09-08",
+                     *             "endDate": "2027-06-22",
+                     *             "archivedAt": null
+                     *           },
+                     *           "from": "2026-11-09",
+                     *           "to": "2026-11-10",
+                     *           "today": "2026-12-15",
+                     *           "upToToday": false,
+                     *           "days": [
+                     *             {
+                     *               "date": "2026-11-09",
+                     *               "status": "COMPLETE",
+                     *               "attendees": 18,
+                     *               "priceCents": 650,
+                     *               "costCents": 11700,
+                     *               "classes": null
+                     *             },
+                     *             {
+                     *               "date": "2026-11-10",
+                     *               "status": "NO_LIST",
+                     *               "attendees": 0,
+                     *               "priceCents": 650,
+                     *               "costCents": 0,
+                     *               "classes": null
+                     *             }
+                     *           ],
+                     *           "classes": [
+                     *             {
+                     *               "classId": "0192f5a0-0000-7000-8000-0000000000e1",
+                     *               "className": "A",
+                     *               "courseName": "1º Primaria",
+                     *               "attendees": 10,
+                     *               "costCents": 6500
+                     *             }
+                     *           ],
+                     *           "totals": {
+                     *             "attendees": 18,
+                     *             "costCents": 11700,
+                     *             "daysWithoutList": 1,
+                     *             "incompleteDays": 0,
+                     *             "pendingDays": 0
+                     *           }
+                     *         }
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["DiningReportResponse"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["DiningCalendarNotFound"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
     getDiningToday: {
         parameters: {
             query?: never;
@@ -9560,7 +9762,8 @@ export interface operations {
                      *       "data": {
                      *         "today": {
                      *           "date": "2026-11-10",
-                     *           "status": "OPEN"
+                     *           "status": "OPEN",
+                     *           "attendees": 18
                      *         }
                      *       }
                      *     }

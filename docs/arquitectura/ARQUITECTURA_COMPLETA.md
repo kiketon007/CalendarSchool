@@ -64,7 +64,7 @@
 | Segundo motor de generación con OR-Tools (CP-SAT, Python): `OrToolsSolver` tras el mismo puerto `ScheduleSolver`, `solver-ortools/` con un contrato JSON versionado, `SCHEDULE_ENGINE` para elegirlo por despliegue, el motor de backtracking como alternativa si falla y `schedules.engine` / `schedule_generations.engine` para saber cuál lo encontró; en AWS es una Lambda de Python con imagen de contenedor (`ScheduleOrToolsFunction`) que solo puede invocar el worker | ✅ | US-ALGO-ORTOOLS (`us-algo-ortools-motor`, `us-algo-ortools-despliegue`) |
 | Aulas, otras exportaciones (PDF, Excel) y detección de conflictos sobre horarios editados | 🎯 | Por definir |
 | Gestión de comedor: calendario del curso, días sin comedor, precio por tramos y asistencia diaria por clase (US-COMEDOR-1 y 2) | ✅ | `/api/dining/*`, `dining_*` |
-| Gestión de comedor: recuentos e informe de coste (US-COMEDOR-3) | 🎯 | Por definir |
+| Gestión de comedor: recuentos e informe de coste, con exportación a HTML (US-COMEDOR-3) | ✅ | `/api/dining/calendars/{id}/report` |
 | Cola de trabajos, caché, notificaciones por email y exportaciones PDF/Excel | 🎯 | Cuando lo justifique una historia |
 
 ### 0.2 Lo construido
@@ -2667,6 +2667,6 @@ Esta arquitectura incorpora Aurora Multi-AZ, ElastiCache y X-Ray, y se plantea p
 CalendarSchool tiene hoy un **producto funcional y desplegado**: registro, sesiones revocables al instante, usuarios e invitaciones, la estructura del colegio (cursos, clases, profesores, alumnos, calendarios, asignaturas y sus reglas de reparto) y la **generación de horarios** con dos motores intercambiables, borrador, confirmación del horario oficial y consulta de los anteriores, sobre un monolito modular en capas, un contrato OpenAPI como fuente de verdad y un despliegue serverless en AWS con CI/CD y copias.
 
 ✅ **Implementado:** autenticación y usuarios, estructura del colegio, generación y confirmación de horarios (backtracking y OR-Tools), aislamiento por colegio, límite de intentos, reCAPTCHA, CSP estricta, consentimiento y minimización de datos, tests unitarios, de integración y E2E, y despliegue por OIDC.  
-🎯 **Pendiente (objetivo):** los recuentos y el informe de coste del comedor, cola de trabajos con Redis, caché, notificaciones por correo, exportaciones PDF/Excel, la auditoría en base de datos y la monitorización avanzada.
+🎯 **Pendiente (objetivo):** cola de trabajos con Redis, caché, notificaciones por correo, exportaciones PDF/Excel, la auditoría en base de datos y la monitorización avanzada.
 
 El diseño actual es compatible con el objetivo: la capa de datos se aísla tras los repositorios, la configuración llega siempre desde fuera y cada historia añade sus tablas de forma incremental.

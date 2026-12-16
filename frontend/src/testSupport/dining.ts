@@ -1,6 +1,7 @@
 import type { Course } from '../services/coursesService';
 import type { DiningAttendance } from '../services/diningAttendanceService';
 import type { DiningCalendar, DiningCalendarSummary } from '../services/diningCalendarsService';
+import type { DiningReport } from '../services/diningReportsService';
 import type { SessionData } from '../services/sessionService';
 
 /** Una sesión autenticada del rol dado, para montar las páginas dentro de `SessionProvider`. */
@@ -114,6 +115,89 @@ export function attendanceOf(overrides: Partial<DiningAttendance> = {}): DiningA
       },
     ],
     addableStudents: [{ id: PABLO_ID, firstName: 'Pablo', lastName: 'Mora' }],
+    ...overrides,
+  };
+}
+
+/** Un informe de «1º Primaria · A» y «B» del 9 al 13 de noviembre de 2026 (hoy es el 12), con un día sin lista. */
+export function reportOf(overrides: Partial<DiningReport> = {}): DiningReport {
+  return {
+    calendar: {
+      id: ACTIVE_ID,
+      name: '2026-2027',
+      startDate: '2026-09-08',
+      endDate: '2027-06-22',
+      archivedAt: null,
+    },
+    from: '2026-11-09',
+    to: '2026-11-13',
+    today: '2026-11-12',
+    upToToday: true,
+    days: [
+      {
+        date: '2026-11-09',
+        status: 'COMPLETE',
+        attendees: 18,
+        priceCents: 650,
+        costCents: 11700,
+        classes: null,
+      },
+      {
+        date: '2026-11-10',
+        status: 'INCOMPLETE',
+        attendees: 5,
+        priceCents: 700,
+        costCents: 3500,
+        classes: null,
+      },
+      {
+        date: '2026-11-11',
+        status: 'NO_LIST',
+        attendees: 0,
+        priceCents: 700,
+        costCents: 0,
+        classes: null,
+      },
+      {
+        date: '2026-11-12',
+        status: 'PENDING',
+        attendees: 4,
+        priceCents: 700,
+        costCents: 2800,
+        classes: null,
+      },
+      {
+        date: '2026-11-13',
+        status: 'PENDING',
+        attendees: 0,
+        priceCents: 700,
+        costCents: 0,
+        classes: null,
+      },
+    ],
+    classes: [
+      {
+        classId: CLASS_A_ID,
+        className: 'A',
+        courseName: '1º Primaria',
+        attendees: 17,
+        costCents: 11300,
+      },
+      {
+        classId: CLASS_B_ID,
+        className: 'B',
+        courseName: '1º Primaria',
+        attendees: 10,
+        costCents: 6700,
+      },
+    ],
+    totals: {
+      attendees: 27,
+      costCents: 18000,
+      daysWithoutList: 1,
+      incompleteDays: 1,
+      pendingDays: 2,
+    },
     ...overrides,
   };
 }

@@ -2001,7 +2001,9 @@
         "classPlaceholder": "Choose a class",
         "submit": "Take attendance",
         "noClasses": "The school has no classes yet.",
-        "goToCourses": "Go to Courses"
+        "goToCourses": "Go to Courses",
+        "attendees_one": "Today {{count}} student has eaten",
+        "attendees_other": "Today {{count}} students have eaten"
       },
       "reasons": {
         "WEEKEND": "it is a weekend",
@@ -2050,6 +2052,68 @@
         "body": "You have unsaved changes in the list. Leave without saving them?",
         "stay": "Stay on the list",
         "leave": "Leave without saving"
+      }
+    },
+    "report": {
+      "eyebrow": "Canteen",
+      "title": "Counts and cost",
+      "link": "Counts and cost",
+      "back": "Back to the calendar",
+      "loading": "Loading the report…",
+      "loadError": "Could not load the report. Please try again.",
+      "retry": "Retry",
+      "notFound": "This canteen calendar does not exist or is no longer available.",
+      "forbidden": "Only administrators can see the counts and the cost.",
+      "invalidRange": "The requested period is not valid. Choose another one.",
+      "tabs": {
+        "label": "Report period",
+        "day": "Day",
+        "month": "Month",
+        "calendar": "Calendar"
+      },
+      "dayLabel": "Day",
+      "monthLabel": "Month",
+      "periodOf": "From {{from}} to {{to}}",
+      "cards": {
+        "attendees": "Attendees",
+        "cost": "Registered cost",
+        "upToToday": "Figures up to today",
+        "daysWithoutList_one": "{{count}} past canteen day without a list does not add up",
+        "daysWithoutList_other": "{{count}} past canteen days without a list do not add up",
+        "incompleteDays_one": "{{count}} incomplete day: some class has no list",
+        "incompleteDays_other": "{{count}} incomplete days: some class has no list",
+        "pendingDays_one": "{{count}} pending day",
+        "pendingDays_other": "{{count}} pending days"
+      },
+      "status": {
+        "PENDING": "Pending",
+        "NO_LIST": "No list",
+        "INCOMPLETE": "Incomplete",
+        "COMPLETE": "Complete"
+      },
+      "day": {
+        "title": "Classes of the day",
+        "listed": "With list",
+        "notListed": "No list"
+      },
+      "tables": {
+        "daysTitle": "Canteen days",
+        "classesTitle": "Classes",
+        "noDays": "There are no canteen days in this period.",
+        "noClasses": "There are no classes with lists in this period.",
+        "date": "Date",
+        "status": "Status",
+        "attendees": "Attendees",
+        "price": "Price",
+        "cost": "Cost",
+        "class": "Class",
+        "classOption": "{{course}} · {{class}}"
+      },
+      "export": {
+        "button": "Export to HTML",
+        "docTitle": "Canteen counts and cost · {{calendar}}",
+        "note": "The registered cost only adds up the days with a list and uses the price of each day.",
+        "archived": "Archived calendar"
       }
     }
   }

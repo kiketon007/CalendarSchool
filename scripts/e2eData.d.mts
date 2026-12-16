@@ -20,3 +20,9 @@ export declare function createUser(
   },
   schema?: string,
 ): Promise<string>;
+export declare function backdateClasses(
+  connectionString: string,
+  schoolEmail: string,
+  createdAt: string,
+  schema?: string,
+): Promise<number>;

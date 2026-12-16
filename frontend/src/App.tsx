@@ -12,6 +12,7 @@ import { EditCalendarPage } from './pages/EditCalendarPage';
 import { CreateCoursePage } from './pages/CreateCoursePage';
 import { CreateDiningCalendarPage } from './pages/CreateDiningCalendarPage';
 import { DiningAttendancePage } from './pages/DiningAttendancePage';
+import { DiningReportPage } from './pages/DiningReportPage';
 import { DiningCalendarPage } from './pages/DiningCalendarPage';
 import { DiningPage } from './pages/DiningPage';
 import { EditCoursePage } from './pages/EditCoursePage';
@@ -99,6 +100,7 @@ export function App() {
           <Route path="/asignaturas/:id/editar" element={<EditSubjectPage />} />
           <Route path="/comedor/calendarios/nuevo" element={<CreateDiningCalendarPage />} />
           <Route path="/comedor/calendarios/:id" element={<DiningCalendarPage />} />
+          <Route path="/comedor/calendarios/:id/informe" element={<DiningReportPage />} />
           <Route path="/usuarios" element={<UsersPage />} />
         </Route>
       </Route>

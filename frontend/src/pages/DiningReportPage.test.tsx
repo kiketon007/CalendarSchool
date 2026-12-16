@@ -1,0 +1,383 @@
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { StrictMode } from 'react';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
+import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
+import es from '../i18n/es.json';
+import i18n from '../i18n/i18n';
+import { diningReportsService, type DiningReport } from '../services/diningReportsService';
+import { sessionService } from '../services/sessionService';
+import { SessionProvider } from '../session/SessionProvider';
+import { ACTIVE_ID, CLASS_A_ID, reportOf, sessionOf } from '../testSupport/dining';
+import { installMatchMedia, type MatchMediaControl } from '../testSupport/matchMedia';
+import { wcagViolations } from '../testSupport/wcag';
+import { downloadFile } from '../utils/download';
+import { DiningReportPage } from './DiningReportPage';
+
+vi.mock('../utils/download', () => ({ downloadFile: vi.fn() }));
+
+const texts = es.dining.report;
+
+/** El informe de un rango: los mismos días del informe de ejemplo que caen dentro. */
+function rangeOf(from: string, to: string, overrides: Partial<DiningReport> = {}): DiningReport {
+  const base = reportOf();
+  const days = base.days
+    .filter((day) => day.date >= from && day.date <= to)
+    .map((day) =>
+      from === to
+        ? {
+            ...day,
+            classes: [
+              {
+                classId: CLASS_A_ID,
+                className: 'A',
+                courseName: '1º Primaria',
+                listed: day.status !== 'NO_LIST',
+                attendees: day.attendees,
+                costCents: day.costCents,
+              },
+              {
+                classId: 'class-b',
+                className: 'B',
+                courseName: '1º Primaria',
+                listed: false,
+                attendees: 0,
+                costCents: 0,
+              },
+            ],
+          }
+        : day,
+    );
+  return {
+    ...base,
+    from,
+    to,
+    days,
+    upToToday: from <= base.today && base.today <= to,
+    ...overrides,
+  };
+}
+
+function Where() {
+  const location = useLocation();
+  return <output data-testid="where">{`${location.pathname}${location.search}`}</output>;
+}
+
+describe('DiningReportPage', () => {
+  let refresh: MockInstance<typeof sessionService.refresh>;
+  let get: MockInstance<typeof diningReportsService.get>;
+  let media: MatchMediaControl;
+
+  beforeEach(() => {
+    media = installMatchMedia(1280);
+    refresh = vi.spyOn(sessionService, 'refresh');
+    refresh.mockResolvedValue({ status: 'authenticated', data: sessionOf('ADMIN') });
+    get = vi.spyOn(diningReportsService, 'get');
+    // Sin rango, el calendario completo; con rango, ese rango.
+    get.mockImplementation((_fetch, _id, range) =>
+      Promise.resolve({
+        status: 'loaded',
+        report: range
+          ? rangeOf(range.from, range.to)
+          : rangeOf('2026-09-08', '2027-06-22', { upToToday: true }),
+      }),
+    );
+    vi.mocked(downloadFile).mockReset();
+  });
+
+  afterEach(async () => {
+    media.restore();
+    refresh.mockRestore();
+    get.mockRestore();
+    await i18n.changeLanguage('es');
+  });
+
+  function renderPage(search = '', strict = false) {
+    const tree = (
+      <MemoryRouter initialEntries={[`/comedor/calendarios/${ACTIVE_ID}/informe${search}`]}>
+        <SessionProvider>
+          <Routes>
+            <Route
+              path="/comedor/calendarios/:id/informe"
+              element={
+                <>
+                  <DiningReportPage />
+                  <Where />
+                </>
+              }
+            />
+            <Route path="*" element={<Where />} />
+          </Routes>
+        </SessionProvider>
+      </MemoryRouter>
+    );
+    return render(strict ? <StrictMode>{tree}</StrictMode> : tree);
+  }
+
+  const where = () => screen.getByTestId('where').textContent;
+
+  describe('the day tab', () => {
+    it('opens on today by default, asks for the calendar and for that day, and shows its classes with and without list', async () => {
+      renderPage();
+
+      expect(
+        await screen.findByRole('heading', { name: new RegExp(texts.day.title, 'u') }),
+      ).toBeInTheDocument();
+      expect(get).toHaveBeenNthCalledWith(1, expect.any(Function), ACTIVE_ID);
+      expect(get).toHaveBeenNthCalledWith(2, expect.any(Function), ACTIVE_ID, {
+        from: '2026-11-12',
+        to: '2026-11-12',
+      });
+      expect(screen.getByLabelText(texts.dayLabel)).toHaveValue('2026-11-12');
+      const items = screen
+        .getAllByRole('listitem')
+        .filter((li) => li.textContent?.includes('1º Primaria'));
+      expect(items).toHaveLength(2);
+      expect(within(items[0] as HTMLElement).getByText(texts.day.listed)).toBeInTheDocument();
+      expect(within(items[1] as HTMLElement).getByText(texts.day.notListed)).toBeInTheDocument();
+      expect(screen.getByText(texts.status.PENDING)).toBeInTheDocument();
+    });
+
+    it('asks for the day of the address and for another one when the date changes', async () => {
+      renderPage('?vista=dia&fecha=2026-11-10');
+      expect(await screen.findByLabelText(texts.dayLabel)).toHaveValue('2026-11-10');
+      await waitFor(() => {
+        expect(get).toHaveBeenLastCalledWith(expect.any(Function), ACTIVE_ID, {
+          from: '2026-11-10',
+          to: '2026-11-10',
+        });
+      });
+      expect(await screen.findByText(texts.status.INCOMPLETE)).toBeInTheDocument();
+
+      const day = screen.getByLabelText(texts.dayLabel);
+      fireEvent.change(day, { target: { value: '2026-11-09' } });
+
+      await waitFor(() => {
+        expect(where()).toContain('fecha=2026-11-09');
+      });
+      await waitFor(() => {
+        expect(get).toHaveBeenLastCalledWith(expect.any(Function), ACTIVE_ID, {
+          from: '2026-11-09',
+          to: '2026-11-09',
+        });
+      });
+    });
+
+    it('ignores a date of the address that is outside the period', async () => {
+      renderPage('?vista=dia&fecha=2030-01-01');
+
+      expect(await screen.findByLabelText(texts.dayLabel)).toHaveValue('2026-11-12');
+    });
+
+    it('says there is no dining that day when the report has no days', async () => {
+      get.mockImplementation((_fetch, _id, range) =>
+        Promise.resolve({
+          status: 'loaded',
+          report: range
+            ? { ...rangeOf(range.from, range.to), days: [] }
+            : rangeOf('2026-09-08', '2027-06-22'),
+        }),
+      );
+      renderPage('?vista=dia&fecha=2026-11-11');
+
+      expect(await screen.findByText(texts.tables.noDays)).toBeInTheDocument();
+    });
+  });
+
+  describe('the month tab', () => {
+    it('shows the month with its days, their status as text, the classes, the registered cost and the warnings', async () => {
+      renderPage('?vista=mes&mes=2026-11');
+
+      expect(
+        await screen.findByRole('table', { name: texts.tables.daysTitle }),
+      ).toBeInTheDocument();
+      await waitFor(() => {
+        expect(get).toHaveBeenLastCalledWith(expect.any(Function), ACTIVE_ID, {
+          from: '2026-11-01',
+          to: '2026-11-30',
+        });
+      });
+      const days = screen.getByRole('table', { name: texts.tables.daysTitle });
+      for (const status of ['COMPLETE', 'INCOMPLETE', 'NO_LIST', 'PENDING'] as const) {
+        expect(within(days).getAllByText(texts.status[status]).length).toBeGreaterThan(0);
+      }
+      expect(screen.getByRole('table', { name: texts.tables.classesTitle })).toBeInTheDocument();
+      expect(screen.getByTestId('dining-report-attendees')).toHaveTextContent('27');
+      expect(screen.getByTestId('dining-report-cost')).toHaveTextContent('180,00');
+      const notes = screen.getByTestId('dining-report-notes');
+      expect(notes).toHaveTextContent('Cifras hasta hoy');
+      expect(notes).toHaveTextContent('1 día de comedor pasado sin lista no suma');
+      expect(notes).toHaveTextContent('1 día incompleto');
+      expect(notes).toHaveTextContent('2 días pendientes');
+    });
+
+    it('lists the months of the period and clips the first one to the start of the period', async () => {
+      const user = userEvent.setup();
+      renderPage('?vista=mes');
+      const select = await screen.findByLabelText(texts.monthLabel);
+
+      expect(within(select).getAllByRole('option')).toHaveLength(10);
+      expect(select).toHaveValue('2026-11');
+      await user.selectOptions(select, '2026-09');
+
+      await waitFor(() => {
+        expect(get).toHaveBeenLastCalledWith(expect.any(Function), ACTIVE_ID, {
+          from: '2026-09-08',
+          to: '2026-09-30',
+        });
+      });
+      expect(where()).toContain('mes=2026-09');
+    });
+  });
+
+  describe('the calendar tab', () => {
+    it('shows the whole period with the request it already made', async () => {
+      renderPage('?vista=calendario');
+
+      expect(
+        await screen.findByRole('table', { name: texts.tables.daysTitle }),
+      ).toBeInTheDocument();
+      expect(get).toHaveBeenCalledTimes(1);
+      expect(screen.getAllByText(/Del 8 sept.* 2026 al 22 jun.* 2027/u).length).toBeGreaterThan(0);
+    });
+
+    it('tells an archived calendar the same as an active one', async () => {
+      get.mockResolvedValue({
+        status: 'loaded',
+        report: {
+          ...reportOf(),
+          calendar: { ...reportOf().calendar, archivedAt: '2027-07-01T08:00:00.000Z' },
+        },
+      });
+      renderPage('?vista=calendario');
+
+      expect(
+        await screen.findByRole('table', { name: texts.tables.daysTitle }),
+      ).toBeInTheDocument();
+      expect(screen.getByTestId('dining-report-cost')).toHaveTextContent('180,00');
+    });
+  });
+
+  describe('the tabs', () => {
+    it('marks the open tab as the current one and changes the address when another is chosen', async () => {
+      const user = userEvent.setup();
+      renderPage();
+      await screen.findByLabelText(texts.dayLabel);
+
+      const nav = screen.getByRole('navigation', { name: texts.tabs.label });
+      expect(within(nav).getByRole('link', { name: texts.tabs.day })).toHaveAttribute(
+        'aria-current',
+        'page',
+      );
+      await user.click(within(nav).getByRole('link', { name: texts.tabs.month }));
+
+      expect(await screen.findByLabelText(texts.monthLabel)).toBeInTheDocument();
+      expect(where()).toContain('vista=mes');
+      expect(within(nav).getByRole('link', { name: texts.tabs.month })).toHaveAttribute(
+        'aria-current',
+        'page',
+      );
+    });
+
+    it('asks for the calendar once and for each range once, even with StrictMode', async () => {
+      renderPage('?vista=dia', true);
+      await screen.findByLabelText(texts.dayLabel);
+      await waitFor(() => {
+        expect(get).toHaveBeenCalledTimes(2);
+      });
+    });
+  });
+
+  describe('failures', () => {
+    it('offers to retry when the report cannot be loaded', async () => {
+      const user = userEvent.setup();
+      get.mockResolvedValueOnce({ status: 'unavailable' });
+      renderPage();
+
+      expect(await screen.findByRole('alert')).toHaveTextContent(texts.loadError);
+      await user.click(screen.getByRole('button', { name: texts.retry }));
+
+      expect(await screen.findByLabelText(texts.dayLabel)).toBeInTheDocument();
+    });
+
+    it('says the calendar does not exist', async () => {
+      get.mockResolvedValue({ status: 'notFound' });
+      renderPage();
+
+      expect(await screen.findByRole('alert')).toHaveTextContent(texts.notFound);
+    });
+
+    it('says the range is not valid when the server rejects it', async () => {
+      get.mockImplementation((_fetch, _id, range) =>
+        Promise.resolve(
+          range
+            ? { status: 'validationError', details: [{ field: 'to', code: 'INVALID_RANGE' }] }
+            : { status: 'loaded', report: reportOf() },
+        ),
+      );
+      renderPage();
+
+      expect(await screen.findByRole('alert')).toHaveTextContent(texts.invalidRange);
+    });
+  });
+
+  describe('export', () => {
+    it('downloads the HTML with the report that is open', async () => {
+      const user = userEvent.setup();
+      renderPage('?vista=mes&mes=2026-11');
+      await screen.findByRole('table', { name: texts.tables.daysTitle });
+
+      await user.click(screen.getByRole('button', { name: texts.export.button }));
+
+      expect(downloadFile).toHaveBeenCalledTimes(1);
+      const file = vi.mocked(downloadFile).mock.calls[0]?.[0];
+      expect(file?.fileName).toBe('informe-comedor-2026-2027-2026-11-01_2026-11-30.html');
+      expect(file?.mimeType).toBe('text/html;charset=utf-8');
+      expect(file?.content).toContain('Recuentos y coste del comedor · 2026-2027');
+    });
+  });
+
+  describe('at 360 px', () => {
+    it('shows the days and the classes as cards, not tables', async () => {
+      media.setWidth(360);
+      renderPage('?vista=mes&mes=2026-11');
+
+      expect(await screen.findByRole('list', { name: texts.tables.daysTitle })).toBeInTheDocument();
+      expect(screen.queryByRole('table')).not.toBeInTheDocument();
+      expect(screen.getByRole('list', { name: texts.tables.classesTitle })).toBeInTheDocument();
+      expect(screen.getAllByRole('heading', { level: 3 }).length).toBeGreaterThan(0);
+    });
+  });
+
+  describe('texts and accessibility', () => {
+    it('shows the texts in English', async () => {
+      await i18n.changeLanguage('en');
+      renderPage('?vista=mes&mes=2026-11');
+
+      expect(await screen.findByRole('button', { name: 'Export to HTML' })).toBeInTheDocument();
+      expect(screen.getByTestId('dining-report-cost')).toHaveTextContent('€180.00');
+    });
+
+    it.each([
+      ['day', '?vista=dia'],
+      ['month', '?vista=mes&mes=2026-11'],
+      ['calendar', '?vista=calendario'],
+    ])('has no accessibility violations in the %s tab', async (_name, search) => {
+      const { container } = renderPage(search);
+      await screen.findByRole('button', { name: texts.export.button });
+      await waitFor(() => {
+        expect(screen.queryByText(texts.loading)).not.toBeInTheDocument();
+      });
+
+      expect(await wcagViolations(container)).toEqual([]);
+    });
+
+    it('has no accessibility violations at 360 px', async () => {
+      media.setWidth(360);
+      const { container } = renderPage('?vista=mes&mes=2026-11');
+      await screen.findByRole('list', { name: texts.tables.daysTitle });
+
+      expect(await wcagViolations(container)).toEqual([]);
+    });
+  });
+});

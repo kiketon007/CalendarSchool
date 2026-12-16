@@ -31,4 +31,7 @@ export interface DiningAttendanceRepository {
     actorId: string;
     save: AttendanceSave;
   }): Promise<{ panel: DiningAttendancePanel; listCreated: boolean }>;
+
+  /** Asistentes (`attended`) de las listas de todas las clases del colegio en `date`; 0 si no hay ninguna. */
+  countAttendees(schoolId: string, date: IsoDate): Promise<number>;
 }

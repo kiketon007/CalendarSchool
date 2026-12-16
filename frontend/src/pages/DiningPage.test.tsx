@@ -43,7 +43,10 @@ describe('DiningPage', () => {
     get.mockResolvedValue({ status: 'loaded', calendar: activeCalendar });
     // La sección «Pasar lista» pide el estado de hoy y los cursos, nunca el calendario.
     today = vi.spyOn(diningAttendanceService, 'today');
-    today.mockResolvedValue({ status: 'loaded', today: { date: '2026-11-10', status: 'OPEN' } });
+    today.mockResolvedValue({
+      status: 'loaded',
+      today: { date: '2026-11-10', status: 'OPEN', attendees: 0 },
+    });
     courseList = vi.spyOn(coursesService, 'list');
     courseList.mockResolvedValue({ status: 'loaded', courses });
   });

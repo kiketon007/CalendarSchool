@@ -135,6 +135,8 @@ erDiagram
         uuid school_id FK
         uuid calendar_id FK
         uuid class_id "sin FK: conserva la clase del dia"
+        varchar class_name "nombre del dia de la lista"
+        varchar course_name "nombre del curso ese dia"
         date date "UNIQUE con school_id y class_id"
     }
     dining_attendances {

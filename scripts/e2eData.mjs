@@ -141,3 +141,36 @@ export async function createUser(
     await client.end();
   }
 }
+
+/**
+ * Pone la fecha de creación de las clases del colegio del usuario cuyo email se indica, para preparar en el E2E
+ * un curso «antiguo»: el informe del comedor solo espera una clase los días posteriores a su creación y el E2E
+ * las crea hoy. Solo actúa sobre una base de test, con la misma salvaguarda que `cleanE2eData`. Devuelve
+ * cuántas clases cambió.
+ */
+export async function backdateClasses(connectionString, schoolEmail, createdAt, schema = 'public') {
+  assertTestDatabaseUrl(connectionString);
+  if (!SCHEMA_NAME.test(schema)) {
+    throw new Error(`Salvaguarda del E2E: el nombre de esquema "${schema}" no es válido`);
+  }
+  if (Number.isNaN(Date.parse(createdAt))) {
+    throw new Error(`Salvaguarda del E2E: la fecha "${createdAt}" no es válida`);
+  }
+
+  const client = new pg.Client({ connectionString });
+  await client.connect();
+  try {
+    const result = await client.query(
+      `UPDATE "${schema}"."classes" SET created_at = $1::timestamptz
+       WHERE course_id IN (
+         SELECT c.id FROM "${schema}"."courses" c
+         JOIN "${schema}"."users" u ON u.school_id = c.school_id
+         WHERE u.email = $2
+       )`,
+      [createdAt, schoolEmail],
+    );
+    return result.rowCount ?? 0;
+  } finally {
+    await client.end();
+  }
+}

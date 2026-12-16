@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { testPrisma } from '../../../test/support/testPrisma.js';
 
@@ -21,6 +22,8 @@ function list(overrides: Record<string, unknown> = {}) {
     schoolId: SCHOOL_ID,
     calendarId: CALENDAR_ID,
     classId: CLASS_ID,
+    className: 'A',
+    courseName: '1º Primaria',
     date: date('2026-11-10'),
     createdBy: USER_ID,
     updatedBy: USER_ID,
@@ -130,6 +133,80 @@ describe('dining attendance schema', () => {
     await testPrisma.diningAttendanceList.create({ data: list() });
 
     expect(await testPrisma.diningAttendanceList.count({ where: { classId: CLASS_ID } })).toBe(1);
+  });
+
+  describe('the names of the class and the course saved in the list', () => {
+    it('requires both names', async () => {
+      await expect(
+        testPrisma.$executeRaw`INSERT INTO dining_attendance_lists
+          (id, school_id, calendar_id, class_id, date, created_by, updated_by, created_at, updated_at)
+          VALUES (${id()}::uuid, ${SCHOOL_ID}::uuid, ${CALENDAR_ID}::uuid, ${CLASS_ID}::uuid, '2026-11-10',
+                  ${USER_ID}::uuid, ${USER_ID}::uuid, now(), now())`,
+      ).rejects.toThrow(/class_name|null value/u);
+    });
+
+    it('fills the lists that existed before the migration: the names of their class and course, or a mark when the class is gone', async () => {
+      const COURSE_ID = '0192f5a0-0000-7000-8000-000000000c0a';
+      const MISSING_CLASS_ID = '0192f5a0-0000-7000-8000-00000000dead';
+      await testPrisma.course.create({
+        data: {
+          id: COURSE_ID,
+          schoolId: SCHOOL_ID,
+          name: '1º Primaria',
+          normalizedName: '1º primaria',
+          classes: { create: { id: CLASS_ID, name: 'A', normalizedName: 'a' } },
+        },
+      });
+      const migration = readFileSync(
+        new URL(
+          '../../../prisma/migrations/20261216081230_add_dining_list_names/migration.sql',
+          import.meta.url,
+        ),
+        'utf-8',
+      );
+      // Las dos actualizaciones del relleno: las sentencias que empiezan por UPDATE, sin sus comentarios.
+      const withoutComments = migration
+        .split(String.fromCharCode(10))
+        .filter((line) => !line.trim().startsWith('--'))
+        .join(String.fromCharCode(10));
+      const fills = withoutComments
+        .split(';')
+        .map((statement) => statement.trim())
+        .filter((statement) => statement.startsWith('UPDATE'));
+      expect(fills).toHaveLength(2);
+
+      await testPrisma.$executeRawUnsafe(
+        'ALTER TABLE dining_attendance_lists ALTER COLUMN class_name DROP NOT NULL, ALTER COLUMN course_name DROP NOT NULL',
+      );
+      try {
+        const withClass = id();
+        const orphan = id();
+        for (const [listId, classId, day] of [
+          [withClass, CLASS_ID, '2026-11-10'],
+          [orphan, MISSING_CLASS_ID, '2026-11-11'],
+        ] as const) {
+          await testPrisma.$executeRaw`INSERT INTO dining_attendance_lists
+            (id, school_id, calendar_id, class_id, date, created_by, updated_by, created_at, updated_at)
+            VALUES (${listId}::uuid, ${SCHOOL_ID}::uuid, ${CALENDAR_ID}::uuid, ${classId}::uuid, ${day}::date,
+                    ${USER_ID}::uuid, ${USER_ID}::uuid, now(), now())`;
+        }
+
+        for (const fill of fills) {
+          await testPrisma.$executeRawUnsafe(fill);
+        }
+
+        const rows = await testPrisma.diningAttendanceList.findMany({ orderBy: { date: 'asc' } });
+        expect(rows.map(({ className, courseName }) => [className, courseName])).toEqual([
+          ['A', '1º Primaria'],
+          ['(borrada)', '(clase borrada)'],
+        ]);
+      } finally {
+        await testPrisma.diningAttendanceList.deleteMany();
+        await testPrisma.$executeRawUnsafe(
+          'ALTER TABLE dining_attendance_lists ALTER COLUMN class_name SET NOT NULL, ALTER COLUMN course_name SET NOT NULL',
+        );
+      }
+    });
   });
 
   describe('students without dining', () => {

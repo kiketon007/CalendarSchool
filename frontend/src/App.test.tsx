@@ -7,6 +7,7 @@ import es from './i18n/es.json';
 import './i18n/i18n';
 import { calendarsService } from './services/calendarsService';
 import { diningAttendanceService } from './services/diningAttendanceService';
+import { diningReportsService } from './services/diningReportsService';
 import { diningCalendarsService } from './services/diningCalendarsService';
 import { coursesService, type Course } from './services/coursesService';
 import { slotsService } from './services/slotsService';
@@ -1389,7 +1390,7 @@ describe('App', () => {
         refresh.mockResolvedValue({ status: 'authenticated', data });
         vi.spyOn(diningAttendanceService, 'today').mockResolvedValue({
           status: 'loaded',
-          today: { date: '2026-11-10', status: 'OPEN' },
+          today: { date: '2026-11-10', status: 'OPEN', attendees: 0 },
         });
         const panel = vi
           .spyOn(diningAttendanceService, 'getPanel')
@@ -1404,6 +1405,31 @@ describe('App', () => {
         });
       },
     );
+
+    it('renders the report of a calendar for an administrator, inside the layout', async () => {
+      refresh.mockResolvedValue({ status: 'authenticated', data: sessionData });
+      const report = vi
+        .spyOn(diningReportsService, 'get')
+        .mockResolvedValue({ status: 'notFound' });
+
+      renderApp('/comedor/calendarios/cal-1/informe');
+
+      expect(await screen.findByTestId('dining-report-page')).toBeInTheDocument();
+      expect(screen.getByRole('banner')).toBeInTheDocument();
+      await waitFor(() => {
+        expect(report).toHaveBeenCalledTimes(1);
+      });
+    });
+
+    it('sends a member who opens the report to the welcome page, without any request', async () => {
+      refresh.mockResolvedValue({ status: 'authenticated', data: memberSession });
+      const report = vi.spyOn(diningReportsService, 'get');
+
+      renderApp('/comedor/calendarios/cal-1/informe');
+
+      expect(await screen.findByTestId('onboarding-page')).toBeInTheDocument();
+      expect(report).not.toHaveBeenCalled();
+    });
 
     it.each(['/comedor/calendarios/nuevo', '/comedor/calendarios/cal-1'])(
       'sends a member who opens %s to the welcome page, without any message or request',

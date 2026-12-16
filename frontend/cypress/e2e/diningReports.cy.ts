@@ -1,0 +1,263 @@
+import es from '../../src/i18n/es.json';
+
+const PASSWORD = 'Secreta123!';
+const texts = es.dining;
+const report = texts.report;
+
+/** Cada ejecución del E2E parte de una base vacía; los datos únicos evitan choques entre tests. */
+const runId = Date.now();
+let sequence = 0;
+function uniqueAdmin() {
+  sequence += 1;
+  const id = `${runId}r${sequence}`;
+  return {
+    schoolName: `Colegio Informe ${id}`,
+    email: `informe.${id}@example.com`,
+    password: PASSWORD,
+    municipalityCode: '46250',
+    firstName: 'José María',
+    lastName: 'García-López',
+  };
+}
+type TestAdmin = ReturnType<typeof uniqueAdmin>;
+
+function registerViaApi(admin: TestAdmin) {
+  return cy.request({
+    method: 'POST',
+    url: '/api/auth/register',
+    body: { ...admin, privacyPolicyAccepted: true, captcha: { version: 'v3', token: 'e2e' } },
+  });
+}
+
+function withAccessToken(use: (accessToken: string) => void) {
+  cy.request({
+    method: 'POST',
+    url: '/api/auth/refresh',
+    headers: { Origin: 'http://localhost:4173' },
+  }).then((refreshed) => {
+    use(
+      (refreshed.body as { data: { session: { accessToken: string } } }).data.session.accessToken,
+    );
+  });
+}
+
+function addDays(date: string, days: number): string {
+  const next = new Date(`${date}T00:00:00Z`);
+  next.setUTCDate(next.getUTCDate() + days);
+  return next.toISOString().slice(0, 10);
+}
+
+/** El último día laborable anterior a la fecha dada. */
+function previousWeekday(date: string): string {
+  let day = addDays(date, -1);
+  while ([0, 6].includes(new Date(`${day}T00:00:00Z`).getUTCDay())) {
+    day = addDays(day, -1);
+  }
+  return day;
+}
+
+interface World {
+  /** «Hoy» según el backend de E2E: el último día laborable. */
+  today: string;
+  calendarId: string;
+  /** Dos días laborables anteriores a hoy: `listed` con las dos clases y `half` solo con la clase A. */
+  listed: string;
+  half: string;
+  /** El día laborable anterior a los dos, sin ninguna lista. */
+  missing: string;
+}
+
+/**
+ * Un colegio con un curso de dos clases (A con Ana y Luis, B con Zoe) y un calendario que cubre hoy. El día
+ * `listed` tiene lista de A (2 asistentes) y de B (1), el día `half` solo de A (1) y el día `missing` ninguna.
+ */
+function seedSchool(admin: TestAdmin, use: (world: World) => void) {
+  withAccessToken((accessToken) => {
+    const headers = { Authorization: `Bearer ${accessToken}` };
+    cy.request({ url: '/api/dining/today', headers }).then((todayResponse) => {
+      const today = (todayResponse.body as { data: { today: { date: string } } }).data.today.date;
+      const half = previousWeekday(today);
+      const listed = previousWeekday(half);
+      const missing = previousWeekday(listed);
+      cy.request({
+        method: 'POST',
+        url: '/api/courses',
+        headers,
+        body: { name: '1º Primaria', classes: [{ name: 'A' }, { name: 'B' }] },
+      }).then((courseResponse) => {
+        const course = (
+          courseResponse.body as { data: { course: { id: string; classes: { id: string }[] } } }
+        ).data.course;
+        const [classA = '', classB = ''] = course.classes.map(({ id }) => id);
+        const student = (firstName: string, lastName: string, classId: string) =>
+          cy
+            .request({
+              method: 'POST',
+              url: '/api/students',
+              headers,
+              body: {
+                firstName,
+                lastName,
+                courseId: course.id,
+                classId,
+                cafeteria: true,
+                scholarship: false,
+              },
+            })
+            .then(
+              (response) =>
+                (response.body as { data: { student: { id: string } } }).data.student.id,
+            );
+        student('Ana', 'Zapata', classA).then((ana) =>
+          student('Luis', 'Abad', classA).then((luis) =>
+            student('Zoe', 'López', classB).then((zoe) => {
+              cy.request({
+                method: 'POST',
+                url: '/api/dining/calendars',
+                headers,
+                body: {
+                  name: `Curso ${runId}-${sequence}`,
+                  startDate: addDays(today, -40),
+                  endDate: addDays(today, 200),
+                  priceCents: 650,
+                },
+              }).then((calendarResponse) => {
+                const calendarId = (calendarResponse.body as { data: { calendar: { id: string } } })
+                  .data.calendar.id;
+                const save = (classId: string, day: string, studentIds: string[]) =>
+                  cy.request({
+                    method: 'PUT',
+                    url: `/api/dining/attendance/classes/${classId}/days/${day}`,
+                    headers,
+                    body: {
+                      changes: studentIds.map((studentId) => ({ studentId, attended: true })),
+                    },
+                  });
+                // El E2E crea las clases hoy: se llevan a antes del calendario para que se esperen los días pasados.
+                cy.task('backdateClasses', {
+                  schoolEmail: admin.email,
+                  createdAt: `${addDays(today, -60)}T00:00:00Z`,
+                });
+                save(classA, listed, [ana, luis]);
+                save(classB, listed, [zoe]);
+                save(classA, half, [ana]);
+                use({ today, calendarId, listed, half, missing });
+              });
+            }),
+          ),
+        );
+      });
+    });
+  });
+}
+
+function signInAsMember(admin: TestAdmin) {
+  const memberEmail = admin.email.replace('informe.', 'miembro.');
+  cy.task('createUser', {
+    schoolEmail: admin.email,
+    email: memberEmail,
+    password: PASSWORD,
+    role: 'MEMBER',
+  });
+  cy.clearCookies();
+  cy.visit('/login');
+  cy.get('#login-email').type(memberEmail);
+  cy.get('#login-password').type(PASSWORD);
+  cy.get('button[type="submit"]').click();
+  cy.location('pathname').should('equal', '/onboarding');
+}
+
+const attendees = () => cy.get('[data-testid="dining-report-attendees"]');
+const cost = () => cy.get('[data-testid="dining-report-cost"]');
+const notes = () => cy.get('[data-testid="dining-report-notes"]');
+
+function expectNoHorizontalScroll() {
+  cy.document().then((document) => {
+    expect(document.documentElement.scrollWidth).to.be.at.most(
+      document.documentElement.clientWidth,
+    );
+  });
+}
+
+describe('dining reports', () => {
+  it('shows a day with its classes, one of them without list, and the day as incomplete', () => {
+    const admin = uniqueAdmin();
+    registerViaApi(admin);
+    seedSchool(admin, ({ calendarId, half }) => {
+      cy.visit(`/comedor/calendarios/${calendarId}`);
+      cy.contains('a', report.link).click();
+      cy.location('pathname').should('equal', `/comedor/calendarios/${calendarId}/informe`);
+
+      cy.visit(`/comedor/calendarios/${calendarId}/informe?vista=dia&fecha=${half}`);
+      cy.contains(report.status.INCOMPLETE).should('be.visible');
+      attendees().should('have.text', '1');
+      cost().should('contain', '6,50');
+      cy.contains('li', '1º Primaria · A').should('contain', report.day.listed);
+      cy.contains('li', '1º Primaria · B').should('contain', report.day.notListed);
+    });
+  });
+
+  it('shows the month with a day without list and the registered cost with its warning', () => {
+    const admin = uniqueAdmin();
+    registerViaApi(admin);
+    seedSchool(admin, ({ calendarId, missing }) => {
+      cy.visit(`/comedor/calendarios/${calendarId}/informe?vista=mes&mes=${missing.slice(0, 7)}`);
+
+      cy.get('table').first().should('be.visible');
+      cy.contains('td', report.status.NO_LIST).should('exist');
+      notes().should('contain', 'sin lista');
+      cy.contains('table', '1º Primaria · A').should('be.visible');
+    });
+  });
+
+  it('shows the whole calendar and exports the report to HTML with the same figures', () => {
+    const admin = uniqueAdmin();
+    registerViaApi(admin);
+    seedSchool(admin, ({ calendarId, today }) => {
+      cy.visit(`/comedor/calendarios/${calendarId}/informe?vista=calendario`);
+      attendees().should('have.text', '4');
+      cy.contains('td', report.status.COMPLETE).should('exist');
+      cy.contains('td', report.status.INCOMPLETE).should('exist');
+      cy.contains('td', report.status.NO_LIST).should('exist');
+      // 3 asistentes el día completo y 1 el incompleto, a 6,50.
+      cost().should('contain', '26,00');
+
+      cy.task('deleteDownloads');
+      cy.contains('button', report.export.button).click();
+      cy.readFile(
+        `${Cypress.config('downloadsFolder')}/informe-comedor-curso-${runId}-${String(sequence)}-${addDays(today, -40)}_${addDays(today, 200)}.html`,
+      ).then((html: string) => {
+        expect(html).to.contain('<!doctype html>');
+        expect(html).to.contain('@page { size: A4');
+        expect(html).to.contain('26,00');
+        expect(html).to.not.contain('<button');
+      });
+    });
+  });
+
+  it('lets a member see the total of today and not open the report', () => {
+    const admin = uniqueAdmin();
+    registerViaApi(admin);
+    seedSchool(admin, ({ calendarId }) => {
+      signInAsMember(admin);
+
+      cy.visit('/comedor');
+      cy.get('[data-testid="dining-today-attendees"]').should('contain', 'alumno');
+      cy.visit(`/comedor/calendarios/${calendarId}/informe`);
+      cy.location('pathname').should('equal', '/onboarding');
+    });
+  });
+
+  it('draws the report at 360 px as cards without horizontal scrolling', () => {
+    cy.viewport(360, 740);
+    const admin = uniqueAdmin();
+    registerViaApi(admin);
+    seedSchool(admin, ({ calendarId, missing }) => {
+      cy.visit(`/comedor/calendarios/${calendarId}/informe?vista=mes&mes=${missing.slice(0, 7)}`);
+
+      cy.get('table').should('not.exist');
+      cy.get('main li h3').should('have.length.greaterThan', 0);
+      expectNoHorizontalScroll();
+    });
+  });
+});

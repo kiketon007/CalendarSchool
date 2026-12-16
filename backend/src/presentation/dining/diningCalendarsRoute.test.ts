@@ -42,6 +42,7 @@ type Operation =
   | 'createDiningCalendar'
   | 'listDiningCalendars'
   | 'getDiningCalendar'
+  | 'getDiningReport'
   | 'updateDiningCalendar'
   | 'replaceDiningClosedDays'
   | 'changeDiningPrice'
@@ -69,6 +70,28 @@ describe('dining calendars routes', () => {
       getDiningCalendar: vi
         .fn<AppDependencies['getDiningCalendar']['execute']>()
         .mockResolvedValue(CALENDAR),
+      getDiningReport: vi.fn<AppDependencies['getDiningReport']['execute']>().mockResolvedValue({
+        calendar: {
+          id: CALENDAR_ID,
+          name: '2026-2027',
+          startDate: '2026-09-08',
+          endDate: '2027-06-22',
+          archivedAt: null,
+        },
+        from: '2026-09-08',
+        to: '2027-06-22',
+        today: '2026-11-10',
+        upToToday: true,
+        days: [],
+        classes: [],
+        totals: {
+          attendees: 0,
+          costCents: 0,
+          daysWithoutList: 0,
+          incompleteDays: 0,
+          pendingDays: 0,
+        },
+      }),
       updateDiningCalendar: vi
         .fn<AppDependencies['updateDiningCalendar']['execute']>()
         .mockResolvedValue(CALENDAR),
@@ -88,6 +111,7 @@ describe('dining calendars routes', () => {
       createDiningCalendar: { execute: useCases.createDiningCalendar },
       listDiningCalendars: { execute: useCases.listDiningCalendars },
       getDiningCalendar: { execute: useCases.getDiningCalendar },
+      getDiningReport: { execute: useCases.getDiningReport },
       updateDiningCalendar: { execute: useCases.updateDiningCalendar },
       replaceDiningClosedDays: { execute: useCases.replaceDiningClosedDays },
       changeDiningPrice: { execute: useCases.changeDiningPrice },
@@ -120,6 +144,13 @@ describe('dining calendars routes', () => {
       operation: 'getDiningCalendar',
       method: 'get',
       path: (id) => `/${id}`,
+      status: 200,
+    },
+    {
+      name: 'report',
+      operation: 'getDiningReport',
+      method: 'get',
+      path: (id) => `/${id}/report`,
       status: 200,
     },
     {
@@ -228,6 +259,66 @@ describe('dining calendars routes', () => {
 
       expect(response.status).toBe(404);
       expect(response.body).toMatchObject({ error: { code: 'NOT_FOUND' } });
+    });
+  });
+
+  describe('report', () => {
+    it('gives the use case the school, the calendar and the query as it comes', async () => {
+      await request(app)
+        .get(`/api/dining/calendars/${CALENDAR_ID}/report?from=2026-11-09&to=2026-11-10`)
+        .set('Authorization', `Bearer ${ACCESS_TOKEN}`);
+
+      expect(useCases.getDiningReport).toHaveBeenCalledWith({
+        schoolId: SCHOOL_ID,
+        calendarId: CALENDAR_ID,
+        query: { from: '2026-11-09', to: '2026-11-10' },
+      });
+    });
+
+    it('serializes the dates as text and the archive date as an instant', async () => {
+      useCases.getDiningReport.mockResolvedValue({
+        calendar: {
+          id: CALENDAR_ID,
+          name: 'x',
+          startDate: '2026-09-08',
+          endDate: '2027-06-22',
+          archivedAt: new Date('2027-07-01T08:00:00Z'),
+        },
+        from: '2026-09-08',
+        to: '2027-06-22',
+        today: '2027-07-02',
+        upToToday: false,
+        days: [],
+        classes: [],
+        totals: {
+          attendees: 0,
+          costCents: 0,
+          daysWithoutList: 0,
+          incompleteDays: 0,
+          pendingDays: 0,
+        },
+      });
+
+      const response = await request(app)
+        .get(`/api/dining/calendars/${CALENDAR_ID}/report`)
+        .set('Authorization', `Bearer ${ACCESS_TOKEN}`);
+
+      expect(response.body.data.report.calendar.archivedAt).toBe('2027-07-01T08:00:00.000Z');
+    });
+
+    it('responds 400 with the details of the range', async () => {
+      useCases.getDiningReport.mockRejectedValue(
+        new ValidationError([{ field: 'to', code: 'INVALID_RANGE' }]),
+      );
+
+      const response = await request(app)
+        .get(`/api/dining/calendars/${CALENDAR_ID}/report?from=2026-11-10&to=2026-11-09`)
+        .set('Authorization', `Bearer ${ACCESS_TOKEN}`);
+
+      expect(response.status).toBe(400);
+      expect(response.body).toMatchObject({
+        error: { code: 'VALIDATION_ERROR', details: [{ field: 'to', code: 'INVALID_RANGE' }] },
+      });
     });
   });
 

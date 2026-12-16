@@ -82,6 +82,22 @@ describe('DiningCalendarPage', () => {
       expect(screen.getByText(texts.status.active)).toBeInTheDocument();
     });
 
+    it('links to the report of the calendar, active or archived', async () => {
+      const { unmount } = renderPage();
+      expect(await screen.findByRole('link', { name: texts.report.link })).toHaveAttribute(
+        'href',
+        `/comedor/calendarios/${ACTIVE_ID}/informe`,
+      );
+      unmount();
+
+      get.mockResolvedValue({ status: 'loaded', calendar: archivedCalendar });
+      renderPage(`/comedor/calendarios/${archivedCalendar.id}`);
+      expect(await screen.findByRole('link', { name: texts.report.link })).toHaveAttribute(
+        'href',
+        `/comedor/calendarios/${archivedCalendar.id}/informe`,
+      );
+    });
+
     it('asks for the calendar once even when StrictMode runs the effect twice', async () => {
       renderPage(`/comedor/calendarios/${ACTIVE_ID}`, true);
       await screen.findByRole('heading', { level: 1 });

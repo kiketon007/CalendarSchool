@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   PRESERVED_TABLES as E2E_PRESERVED_TABLES,
+  backdateClasses,
   cleanE2eData,
   createUser,
   setUserStatus,
@@ -268,5 +269,89 @@ describe('createUser', () => {
     expect(error).toBeInstanceOf(Error);
     expect((error as Error).message).toContain('_test');
     expect((error as Error).message).not.toContain('secreto');
+  });
+});
+
+describe('backdateClasses', () => {
+  const COURSE_ID = '0192f5a0-0000-7000-8000-0000000000c1';
+
+  async function insertCourseWithClass(schoolId: string, courseId: string, classId: string) {
+    await testPrisma.course.create({
+      data: {
+        id: courseId,
+        schoolId,
+        name: `Curso ${courseId}`,
+        normalizedName: `curso ${courseId}`,
+        classes: { create: { id: classId, name: 'A', normalizedName: 'a' } },
+      },
+    });
+  }
+
+  it('sets the creation date of the classes of the school of that user and reports how many', async () => {
+    await insertSchoolWithAdminSession();
+    await insertCourseWithClass(
+      '0192f5a0-0000-7000-8000-000000000001',
+      COURSE_ID,
+      '0192f5a0-0000-7000-8000-0000000000e1',
+    );
+
+    const changed = await backdateClasses(
+      testDatabaseUrl,
+      'jose@example.com',
+      '2026-08-01T00:00:00Z',
+      testSchema,
+    );
+
+    expect(changed).toBe(1);
+    const stored = await testPrisma.schoolClass.findFirstOrThrow();
+    expect(stored.createdAt).toEqual(new Date('2026-08-01T00:00:00Z'));
+  });
+
+  it('leaves the classes of other schools alone and changes nothing for an unknown email', async () => {
+    await insertSchoolWithAdminSession();
+    await testPrisma.school.create({
+      data: {
+        id: '0192f5a0-0000-7000-8000-000000000002',
+        name: 'CEIP Otro',
+        normalizedName: 'ceipotro',
+        municipalityCode: '46250',
+      },
+    });
+    await insertCourseWithClass(
+      '0192f5a0-0000-7000-8000-000000000002',
+      COURSE_ID,
+      '0192f5a0-0000-7000-8000-0000000000e2',
+    );
+    const before = (await testPrisma.schoolClass.findFirstOrThrow()).createdAt;
+
+    const changed = await backdateClasses(
+      testDatabaseUrl,
+      'jose@example.com',
+      '2026-08-01T00:00:00Z',
+      testSchema,
+    );
+    const unknown = await backdateClasses(
+      testDatabaseUrl,
+      'nadie@example.com',
+      '2026-08-01T00:00:00Z',
+      testSchema,
+    );
+
+    expect(changed).toBe(0);
+    expect(unknown).toBe(0);
+    expect((await testPrisma.schoolClass.findFirstOrThrow()).createdAt).toEqual(before);
+  });
+
+  it('refuses an invalid date and a database that is not a test one, before touching anything', async () => {
+    await expect(
+      backdateClasses(testDatabaseUrl, 'jose@example.com', 'ayer', testSchema),
+    ).rejects.toThrow(/fecha/u);
+    await expect(
+      backdateClasses(
+        'postgresql://u:p@localhost:5432/calendarschool',
+        'jose@example.com',
+        '2026-08-01T00:00:00Z',
+      ),
+    ).rejects.toThrow();
   });
 });

@@ -352,6 +352,45 @@ describe('PrismaDiningAttendanceRepository', () => {
     });
   });
 
+  describe('the names saved in the list', () => {
+    it('saves the name of the class and of the course when the list is created, and keeps them after a rename', async () => {
+      await save({ changes: [{ studentId: world.ana, attended: true }] });
+      await testPrisma.schoolClass.update({ where: { id: world.classA }, data: { name: 'A1' } });
+      await testPrisma.course.update({
+        where: { id: world.courseId },
+        data: { name: '1º Educación Primaria' },
+      });
+
+      await save({ actorId: ADMIN_ID, changes: [{ studentId: world.luis, attended: true }] });
+
+      const stored = await testPrisma.diningAttendanceList.findFirstOrThrow();
+      expect(stored).toMatchObject({ className: 'A', courseName: '1º Primaria' });
+    });
+  });
+
+  describe('attendees of a day', () => {
+    it('adds the attendees of every list of the school on that day, 0 without lists, and nothing from other days or schools', async () => {
+      expect(await attendance.countAttendees(SCHOOL_ID, TODAY)).toBe(0);
+      await save({
+        changes: [
+          { studentId: world.ana, attended: true },
+          { studentId: world.luis, attended: false },
+          { studentId: world.pablo, attended: true },
+        ],
+      });
+      await save({ classId: world.classB, changes: [{ studentId: world.zoe, attended: true }] });
+      await save({
+        actorId: ADMIN_ID,
+        date: '2026-11-09',
+        changes: [{ studentId: world.ana, attended: true }],
+      });
+
+      expect(await attendance.countAttendees(SCHOOL_ID, TODAY)).toBe(3);
+      expect(await attendance.countAttendees(SCHOOL_ID, '2026-11-09')).toBe(1);
+      expect(await attendance.countAttendees(OTHER_SCHOOL_ID, TODAY)).toBe(0);
+    });
+  });
+
   describe('the history survives the changes of the students', () => {
     it('keeps showing a student who moved to another class in the list they were in', async () => {
       await save({ changes: [{ studentId: world.ana, attended: true }] });

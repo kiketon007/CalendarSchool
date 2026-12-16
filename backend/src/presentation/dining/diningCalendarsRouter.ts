@@ -5,6 +5,7 @@ import type { ArchiveDiningCalendar } from '../../application/dining/archiveDini
 import type { ChangeDiningPrice } from '../../application/dining/changeDiningPrice.js';
 import type { CreateDiningCalendar } from '../../application/dining/createDiningCalendar.js';
 import type { GetDiningCalendar } from '../../application/dining/getDiningCalendar.js';
+import type { GetDiningReport } from '../../application/dining/getDiningReport.js';
 import type { ListDiningCalendars } from '../../application/dining/listDiningCalendars.js';
 import type { ReplaceDiningClosedDays } from '../../application/dining/replaceDiningClosedDays.js';
 import type { UpdateDiningCalendar } from '../../application/dining/updateDiningCalendar.js';
@@ -33,6 +34,7 @@ export interface DiningCalendarsRouterDependencies {
   createDiningCalendar: Pick<CreateDiningCalendar, 'execute'>;
   listDiningCalendars: Pick<ListDiningCalendars, 'execute'>;
   getDiningCalendar: Pick<GetDiningCalendar, 'execute'>;
+  getDiningReport: Pick<GetDiningReport, 'execute'>;
   updateDiningCalendar: Pick<UpdateDiningCalendar, 'execute'>;
   replaceDiningClosedDays: Pick<ReplaceDiningClosedDays, 'execute'>;
   changeDiningPrice: Pick<ChangeDiningPrice, 'execute'>;
@@ -53,6 +55,7 @@ export function diningCalendarsRouter({
   createDiningCalendar,
   listDiningCalendars,
   getDiningCalendar,
+  getDiningReport,
   updateDiningCalendar,
   replaceDiningClosedDays,
   changeDiningPrice,
@@ -83,6 +86,17 @@ export function diningCalendarsRouter({
       calendarId: parseCalendarId(req.params.id),
     });
     sendSuccess(res, { calendar });
+  });
+
+  router.get('/:id/report', async (req, res) => {
+    const { schoolId } = getAuthenticatedUser(res);
+    // El `id` se valida antes que el rango; el caso de uso valida `from` y `to`.
+    const report = await getDiningReport.execute({
+      schoolId,
+      calendarId: parseCalendarId(req.params.id),
+      query: req.query,
+    });
+    sendSuccess(res, { report });
   });
 
   router.patch('/:id', async (req, res) => {

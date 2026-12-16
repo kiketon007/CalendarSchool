@@ -994,6 +994,7 @@ describe('generated API types', () => {
     expectTypeOf<Schemas['DiningToday']>().toEqualTypeOf<{
       date: string;
       status: Schemas['DiningDayStatus'];
+      attendees: number;
     }>();
     expectTypeOf<Schemas['DiningAttendanceStudent']>().toEqualTypeOf<{
       id: string;
@@ -1022,6 +1023,38 @@ describe('generated API types', () => {
       changes?: { studentId: string; attended: boolean }[];
       removals?: string[];
     }>();
+  });
+
+  it('describe the dining report, which only an administrator reads', () => {
+    type Report = paths['/api/dining/calendars/{id}/report'];
+    expectTypeOf<keyof Report['get']['responses']>().toEqualTypeOf<
+      200 | 400 | 401 | 403 | 404 | 500 | 503
+    >();
+    expectTypeOf<Report['get']['responses'][200]['content']['application/json']>().toEqualTypeOf<
+      Schemas['DiningReportResponse']
+    >();
+    expectTypeOf<Schemas['DiningReportDayStatus']>().toEqualTypeOf<
+      'PENDING' | 'NO_LIST' | 'INCOMPLETE' | 'COMPLETE'
+    >();
+    expectTypeOf<Schemas['DiningReportTotals']>().toEqualTypeOf<{
+      attendees: number;
+      costCents: number;
+      daysWithoutList: number;
+      incompleteDays: number;
+      pendingDays: number;
+    }>();
+    expectTypeOf<Schemas['DiningReportClass']>().toEqualTypeOf<{
+      classId: string;
+      className: string;
+      courseName: string;
+      attendees: number;
+      costCents: number;
+    }>();
+    expectTypeOf<Schemas['DiningReportDay']['classes']>().toEqualTypeOf<
+      Schemas['DiningReportDayClass'][] | null
+    >();
+    expectTypeOf<Schemas['DiningReport']['upToToday']>().toEqualTypeOf<boolean>();
+    expectTypeOf<Schemas['DiningToday']['attendees']>().toEqualTypeOf<number>();
   });
 
   it('describe the assignments of the professors of a course, which anyone reads and writes', () => {

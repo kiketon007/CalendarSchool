@@ -56,6 +56,7 @@ export const defaultDependencies: Pick<
   | 'createDiningCalendar'
   | 'listDiningCalendars'
   | 'getDiningCalendar'
+  | 'getDiningReport'
   | 'updateDiningCalendar'
   | 'replaceDiningClosedDays'
   | 'changeDiningPrice'
@@ -224,6 +225,9 @@ export const defaultDependencies: Pick<
   },
   getDiningCalendar: {
     execute: () => Promise.reject(new Error('getDiningCalendar no debería llamarse')),
+  },
+  getDiningReport: {
+    execute: () => Promise.reject(new Error('getDiningReport no debería llamarse')),
   },
   updateDiningCalendar: {
     execute: () => Promise.reject(new Error('updateDiningCalendar no debería llamarse')),
