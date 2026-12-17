@@ -7,6 +7,7 @@ import Form from 'react-bootstrap/Form';
 import Spinner from 'react-bootstrap/Spinner';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams, useSearchParams } from 'react-router';
+import { DiningClassStudents } from '../components/DiningClassStudents';
 import { PageHeader } from '../components/PageHeader';
 import { useMediaQuery } from '../hooks/useMediaQuery';
 import {
@@ -59,8 +60,9 @@ function failureOf(outcome: DiningReportOutcome): FailureKind | null {
  * Mes y Calendario, con su estado en la dirección (`?vista=`, `?fecha=` y `?mes=`) para que recargar o compartir
  * conserve la vista. Pide primero el informe del calendario completo (da el periodo y el «hoy» del servidor, y es
  * la pestaña «Calendario») y, para el día o el mes, uno por cambio de rango. Muestra el «coste registrado» con el
- * aviso de los días sin lista, el desglose por clase del día, las tablas de días y de clases (tarjetas por debajo
- * de 768 px) y «Exportar a HTML», que descarga las mismas cifras de la vista abierta.
+ * aviso de los días sin lista, el desglose por clase del día (cada clase con lista se despliega para ver sus
+ * alumnos y exportarlos, US-COMEDOR-6), las tablas de días y de clases (tarjetas por debajo de 768 px) y «Exportar
+ * a HTML», que descarga las mismas cifras de la vista abierta.
  */
 export function DiningReportPage() {
   const { t, i18n } = useTranslation();
@@ -416,26 +418,14 @@ function ReportBody({ report, single, wide, euros, date, onExport }: ReportBodyP
           ) : (
             <ul className="list-unstyled d-grid gap-2 mb-0">
               {dayClasses.map((row) => (
-                <li
-                  key={row.classId}
-                  className="d-flex flex-wrap align-items-center justify-content-between gap-2 border rounded p-2"
-                >
-                  <span className="text-break">
-                    {t('dining.report.tables.classOption', {
-                      course: row.courseName,
-                      class: row.className,
-                      interpolation: { escapeValue: false },
-                    })}
-                  </span>
-                  <span>
-                    <Badge bg={row.listed ? 'success' : 'danger'} className="me-2">
-                      {row.listed
-                        ? t('dining.report.day.listed')
-                        : t('dining.report.day.notListed')}
-                    </Badge>
-                    {row.attendees} · {euros(row.costCents)}
-                  </span>
-                </li>
+                <DiningClassStudents
+                  key={`${row.classId}|${report.days[0]?.date ?? ''}`}
+                  calendarId={report.calendar.id}
+                  calendarName={report.calendar.name}
+                  day={report.days[0]?.date ?? ''}
+                  row={row}
+                  euros={euros}
+                />
               ))}
             </ul>
           )}

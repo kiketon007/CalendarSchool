@@ -1,7 +1,7 @@
 import type { Course } from '../services/coursesService';
 import type { DiningAttendance } from '../services/diningAttendanceService';
 import type { DiningCalendar, DiningCalendarSummary } from '../services/diningCalendarsService';
-import type { DiningReport } from '../services/diningReportsService';
+import type { DiningClassList, DiningReport } from '../services/diningReportsService';
 import type { SessionData } from '../services/sessionService';
 
 /** Una sesión autenticada del rol dado, para montar las páginas dentro de `SessionProvider`. */
@@ -198,6 +198,51 @@ export function reportOf(overrides: Partial<DiningReport> = {}): DiningReport {
       incompleteDays: 1,
       pendingDays: 2,
     },
+    ...overrides,
+  };
+}
+
+/** Los alumnos de «1º Primaria · A» del 9 de noviembre de 2026: Ana (con beca), Luis (añadido) y uno borrado al final. */
+export function classListOf(overrides: Partial<DiningClassList> = {}): DiningClassList {
+  return {
+    calendarId: ACTIVE_ID,
+    date: '2026-11-09',
+    classId: CLASS_A_ID,
+    className: 'A',
+    courseName: '1º Primaria',
+    attendees: 3,
+    students: [
+      {
+        studentId: '0192f5a0-0000-7000-8000-0000000000b2',
+        deleted: false,
+        lastName: 'Abad',
+        firstName: 'Luis',
+        foodType: null,
+        observations: null,
+        scholarship: false,
+        added: true,
+      },
+      {
+        studentId: ANA_ID,
+        deleted: false,
+        lastName: 'García López',
+        firstName: 'Ana',
+        foodType: 'Sin gluten',
+        observations: 'Alergia a las nueces',
+        scholarship: true,
+        added: false,
+      },
+      {
+        studentId: '0192f5a0-0000-7000-8000-0000000000b9',
+        deleted: true,
+        lastName: null,
+        firstName: null,
+        foodType: null,
+        observations: null,
+        scholarship: null,
+        added: false,
+      },
+    ],
     ...overrides,
   };
 }

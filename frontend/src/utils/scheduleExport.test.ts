@@ -10,6 +10,7 @@ import {
   escapeMarkdown,
   exportSchedule,
   fileNameOf,
+  slugOf,
   toHtml,
   toMarkdown,
 } from './scheduleExport';
@@ -24,6 +25,24 @@ describe('dateStampOf', () => {
 
   it('pads the month and the day', () => {
     expect(dateStampOf(new Date(2027, 0, 3, 8, 0).toISOString())).toBe('2027-01-03');
+  });
+});
+
+describe('slugOf', () => {
+  it('lowercases, drops the accents and writes º and ª as o and a', () => {
+    expect(slugOf('1º Primaria A')).toBe('1o-primaria-a');
+    expect(slugOf('2ª Etapa')).toBe('2a-etapa');
+    expect(slugOf('Educación Física')).toBe('educacion-fisica');
+  });
+
+  it('turns anything else into one hyphen, without hyphens at the ends', () => {
+    expect(slugOf('  Ñandú / (Prueba)  ')).toBe('nandu-prueba');
+    expect(slugOf('a---b   c')).toBe('a-b-c');
+  });
+
+  it('leaves nothing for a name without letters or digits', () => {
+    expect(slugOf('¿?!')).toBe('');
+    expect(slugOf('')).toBe('');
   });
 });
 

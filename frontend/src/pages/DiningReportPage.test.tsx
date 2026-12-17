@@ -8,7 +8,7 @@ import i18n from '../i18n/i18n';
 import { diningReportsService, type DiningReport } from '../services/diningReportsService';
 import { sessionService } from '../services/sessionService';
 import { SessionProvider } from '../session/SessionProvider';
-import { ACTIVE_ID, CLASS_A_ID, reportOf, sessionOf } from '../testSupport/dining';
+import { ACTIVE_ID, CLASS_A_ID, classListOf, reportOf, sessionOf } from '../testSupport/dining';
 import { installMatchMedia, type MatchMediaControl } from '../testSupport/matchMedia';
 import { wcagViolations } from '../testSupport/wcag';
 import { downloadFile } from '../utils/download';
@@ -66,6 +66,7 @@ function Where() {
 describe('DiningReportPage', () => {
   let refresh: MockInstance<typeof sessionService.refresh>;
   let get: MockInstance<typeof diningReportsService.get>;
+  let getClassList: MockInstance<typeof diningReportsService.getClassList>;
   let media: MatchMediaControl;
 
   beforeEach(() => {
@@ -82,6 +83,8 @@ describe('DiningReportPage', () => {
           : rangeOf('2026-09-08', '2027-06-22', { upToToday: true }),
       }),
     );
+    getClassList = vi.spyOn(diningReportsService, 'getClassList');
+    getClassList.mockResolvedValue({ status: 'loaded', classList: classListOf() });
     vi.mocked(downloadFile).mockReset();
   });
 
@@ -89,6 +92,7 @@ describe('DiningReportPage', () => {
     media.restore();
     refresh.mockRestore();
     get.mockRestore();
+    getClassList.mockRestore();
     await i18n.changeLanguage('es');
   });
 
@@ -115,6 +119,126 @@ describe('DiningReportPage', () => {
   }
 
   const where = () => screen.getByTestId('where').textContent;
+
+  describe('the students of a class of the day', () => {
+    const toggleOf = (name: string) => screen.findByRole('button', { name });
+
+    it('has a button to expand each class with a list, folded at first and without asking for any student', async () => {
+      renderPage('?vista=dia&fecha=2026-11-12');
+
+      const button = await toggleOf('Ver alumnos de 1º Primaria A');
+      expect(button).toHaveAttribute('aria-expanded', 'false');
+      expect(button).toHaveAttribute('aria-controls');
+      expect(screen.queryByRole('button', { name: 'Ver alumnos de 1º Primaria B' })).toBeNull();
+      expect(getClassList).not.toHaveBeenCalled();
+    });
+
+    it('asks for the students of that class and day when it is expanded, once, and shows them', async () => {
+      renderPage('?vista=dia&fecha=2026-11-12');
+      const user = userEvent.setup();
+
+      await user.click(await toggleOf('Ver alumnos de 1º Primaria A'));
+
+      expect(await screen.findByText('García López, Ana')).toBeInTheDocument();
+      expect(getClassList).toHaveBeenCalledTimes(1);
+      expect(getClassList).toHaveBeenCalledWith(
+        expect.any(Function),
+        ACTIVE_ID,
+        CLASS_A_ID,
+        '2026-11-12',
+      );
+      await user.click(await toggleOf('Ver alumnos de 1º Primaria A'));
+      await user.click(await toggleOf('Ver alumnos de 1º Primaria A'));
+      expect(getClassList).toHaveBeenCalledTimes(1);
+    });
+
+    it('lets several classes be open at once', async () => {
+      get.mockImplementation((_fetch, _id, range) => {
+        const base = rangeOf(range?.from ?? '2026-09-08', range?.to ?? '2027-06-22');
+        const day = base.days[0];
+        return Promise.resolve({
+          status: 'loaded',
+          report: range
+            ? {
+                ...base,
+                days: day
+                  ? [
+                      {
+                        ...day,
+                        classes: day.classes?.map((row) => ({ ...row, listed: true })) ?? null,
+                      },
+                    ]
+                  : [],
+              }
+            : base,
+        });
+      });
+      renderPage('?vista=dia&fecha=2026-11-12');
+      const user = userEvent.setup();
+
+      await user.click(await toggleOf('Ver alumnos de 1º Primaria A'));
+      await user.click(await toggleOf('Ver alumnos de 1º Primaria B'));
+
+      expect(await toggleOf('Ver alumnos de 1º Primaria A')).toHaveAttribute(
+        'aria-expanded',
+        'true',
+      );
+      expect(await toggleOf('Ver alumnos de 1º Primaria B')).toHaveAttribute(
+        'aria-expanded',
+        'true',
+      );
+      expect(getClassList).toHaveBeenCalledTimes(2);
+    });
+
+    it('folds every class and asks again when the day changes', async () => {
+      renderPage('?vista=dia&fecha=2026-11-12');
+      const user = userEvent.setup();
+      await user.click(await toggleOf('Ver alumnos de 1º Primaria A'));
+      await screen.findByText('García López, Ana');
+
+      fireEvent.change(screen.getByLabelText(texts.dayLabel), {
+        target: { value: '2026-11-09' },
+      });
+
+      await waitFor(() => {
+        expect(screen.getByLabelText(texts.dayLabel)).toHaveValue('2026-11-09');
+      });
+      const button = await toggleOf('Ver alumnos de 1º Primaria A');
+      await waitFor(() => {
+        expect(button).toHaveAttribute('aria-expanded', 'false');
+      });
+      expect(screen.queryByText('García López, Ana')).toBeNull();
+      await user.click(button);
+      await waitFor(() => {
+        expect(getClassList).toHaveBeenLastCalledWith(
+          expect.any(Function),
+          ACTIVE_ID,
+          CLASS_A_ID,
+          '2026-11-09',
+        );
+      });
+      expect(getClassList).toHaveBeenCalledTimes(2);
+    });
+
+    it('keeps the rest of the report when the students fail to load', async () => {
+      getClassList.mockResolvedValue({ status: 'unavailable' });
+      renderPage('?vista=dia&fecha=2026-11-12');
+
+      await userEvent.setup().click(await toggleOf('Ver alumnos de 1º Primaria A'));
+
+      expect(await screen.findByText(texts.classList.loadError)).toBeInTheDocument();
+      expect(screen.getByTestId('dining-report-attendees')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: texts.export.button })).toBeInTheDocument();
+    });
+
+    it('does not offer the students in the month or the calendar tab', async () => {
+      renderPage('?vista=mes');
+
+      await screen.findByTestId('dining-report-attendees');
+
+      expect(screen.queryByRole('button', { name: /Ver alumnos de/u })).toBeNull();
+    });
+  });
 
   describe('the day tab', () => {
     it('opens on today by default, asks for the calendar and for that day, and shows its classes with and without list', async () => {

@@ -47,6 +47,7 @@ import type { DeleteCalendar } from './application/calendars/deleteCalendar.js';
 import type { CreateDiningCalendar } from './application/dining/createDiningCalendar.js';
 import type { ListDiningCalendars } from './application/dining/listDiningCalendars.js';
 import type { GetDiningCalendar } from './application/dining/getDiningCalendar.js';
+import type { GetDiningClassList } from './application/dining/getDiningClassList.js';
 import type { GetDiningReport } from './application/dining/getDiningReport.js';
 import type { UpdateDiningCalendar } from './application/dining/updateDiningCalendar.js';
 import type { ReplaceDiningClosedDays } from './application/dining/replaceDiningClosedDays.js';
@@ -152,6 +153,7 @@ export interface AppDependencies {
   listDiningCalendars: Pick<ListDiningCalendars, 'execute'>;
   getDiningCalendar: Pick<GetDiningCalendar, 'execute'>;
   getDiningReport: Pick<GetDiningReport, 'execute'>;
+  getDiningClassList: Pick<GetDiningClassList, 'execute'>;
   updateDiningCalendar: Pick<UpdateDiningCalendar, 'execute'>;
   replaceDiningClosedDays: Pick<ReplaceDiningClosedDays, 'execute'>;
   changeDiningPrice: Pick<ChangeDiningPrice, 'execute'>;
@@ -252,6 +254,7 @@ export function createApp({
   listDiningCalendars,
   getDiningCalendar,
   getDiningReport,
+  getDiningClassList,
   updateDiningCalendar,
   replaceDiningClosedDays,
   changeDiningPrice,
@@ -434,6 +437,7 @@ export function createApp({
       listDiningCalendars,
       getDiningCalendar,
       getDiningReport,
+      getDiningClassList,
       updateDiningCalendar,
       replaceDiningClosedDays,
       changeDiningPrice,

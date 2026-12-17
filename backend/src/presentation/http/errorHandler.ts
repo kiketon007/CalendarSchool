@@ -37,6 +37,7 @@ import {
   DiningCalendarAlreadyExists,
   DiningCalendarArchived,
   DiningCalendarDaysWithoutList,
+  DiningAttendanceListNotFound,
   DiningCalendarNotFound,
   DiningClassNotFound,
   DiningDayNotOpen,
@@ -204,7 +205,11 @@ function domainError(error: unknown): AppError | undefined {
   if (error instanceof DiningCalendarArchived) {
     return new AppError('DINING_CALENDAR_ARCHIVED', 409, error.message);
   }
-  if (error instanceof DiningCalendarNotFound || error instanceof DiningClassNotFound) {
+  if (
+    error instanceof DiningCalendarNotFound ||
+    error instanceof DiningClassNotFound ||
+    error instanceof DiningAttendanceListNotFound
+  ) {
     return new AppError('NOT_FOUND', 404, error.message);
   }
   if (error instanceof DiningDayNotOpen) {

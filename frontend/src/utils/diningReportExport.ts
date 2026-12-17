@@ -6,10 +6,10 @@ import type {
 } from '../services/diningReportsService';
 import { formatEuros } from './euros';
 import { formatIsoDate } from './isoDates';
-import { escapeHtml, type ExportedFile } from './scheduleExport';
+import { escapeHtml, slugOf, type ExportedFile } from './scheduleExport';
 
 /** Los estilos del documento: la tabla, el color exacto al imprimir y una hoja A4. */
-const HTML_STYLES = `
+export const HTML_STYLES = `
 body { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; color: #212529; margin: 1.5rem; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 h1 { font-size: 1.5rem; margin: 0 0 0.25rem; }
 h2 { font-size: 1.15rem; margin: 1.25rem 0 0.25rem; }
@@ -26,18 +26,6 @@ tr { break-inside: avoid; }
 .note { color: #495057; font-size: 0.85rem; }
 @page { size: A4; margin: 15mm; }
 `;
-
-/** Minúsculas, sin tildes, `º`/`ª` como `o`/`a` y cualquier otra cosa como un solo guion, sin guiones en los extremos. */
-function slugOf(name: string): string {
-  return name
-    .replaceAll('º', 'o')
-    .replaceAll('ª', 'a')
-    .normalize('NFD')
-    .replace(/\p{M}/gu, '')
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/gu, '-')
-    .replace(/^-+|-+$/gu, '');
-}
 
 /** El nombre del fichero: el calendario y el rango, sin tildes ni identificadores. */
 function fileNameOf(report: DiningReport): string {
