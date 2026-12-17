@@ -2120,6 +2120,24 @@
         "dayOf": "Día: {{date}}",
         "note": "El tipo de comida, las observaciones y la beca son los de la ficha de cada alumno a fecha de hoy."
       },
+      "months": {
+        "title": "Meses",
+        "month": "Mes",
+        "days": "Días",
+        "notes": "Avisos",
+        "complete": "Completo",
+        "pending": "Pendiente",
+        "withoutList_one": "{{count}} sin lista",
+        "withoutList_other": "{{count}} sin lista",
+        "incomplete_one": "{{count}} incompleto",
+        "incomplete_other": "{{count}} incompletos",
+        "pendingDays_one": "{{count}} pendiente",
+        "pendingDays_other": "{{count}} pendientes",
+        "upToToday": "hasta hoy",
+        "toggle": "Ver los días de {{month}}",
+        "dayCount_one": "{{count}} día",
+        "dayCount_other": "{{count}} días"
+      },
       "tables": {
         "daysTitle": "Días de comedor",
         "classesTitle": "Clases",

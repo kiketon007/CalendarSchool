@@ -246,3 +246,44 @@ export function classListOf(overrides: Partial<DiningClassList> = {}): DiningCla
     ...overrides,
   };
 }
+
+/**
+ * El informe del calendario completo (hoy es el 12 de noviembre de 2026): octubre completo (2 días), noviembre
+ * con un día completo, uno incompleto, uno sin lista y dos pendientes (hoy y mañana) y enero, futuro (2 días).
+ */
+export function calendarReportOf(overrides: Partial<DiningReport> = {}): DiningReport {
+  const base = reportOf();
+  const day = (
+    date: string,
+    status: DiningReport['days'][number]['status'],
+    attendees: number,
+    costCents: number,
+  ) => ({
+    date,
+    status,
+    attendees,
+    priceCents: 650,
+    costCents,
+    classes: null,
+  });
+  return {
+    ...base,
+    from: '2026-09-08',
+    to: '2027-06-22',
+    days: [
+      day('2026-10-05', 'COMPLETE', 10, 6500),
+      day('2026-10-06', 'COMPLETE', 12, 7800),
+      ...base.days,
+      day('2027-01-11', 'PENDING', 0, 0),
+      day('2027-01-12', 'PENDING', 0, 0),
+    ],
+    totals: {
+      attendees: 49,
+      costCents: 32300,
+      daysWithoutList: 1,
+      incompleteDays: 1,
+      pendingDays: 4,
+    },
+    ...overrides,
+  };
+}

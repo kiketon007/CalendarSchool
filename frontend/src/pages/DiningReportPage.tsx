@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
 import Alert from 'react-bootstrap/Alert';
-import Badge from 'react-bootstrap/Badge';
 import Button from 'react-bootstrap/Button';
 import Container from 'react-bootstrap/Container';
 import Form from 'react-bootstrap/Form';
@@ -8,12 +7,13 @@ import Spinner from 'react-bootstrap/Spinner';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams, useSearchParams } from 'react-router';
 import { DiningClassStudents } from '../components/DiningClassStudents';
+import { DiningDayStatus } from '../components/DiningDayStatus';
+import { DiningReportMonths } from '../components/DiningReportMonths';
 import { PageHeader } from '../components/PageHeader';
 import { useMediaQuery } from '../hooks/useMediaQuery';
 import {
   diningReportsService,
   type DiningReport,
-  type DiningReportDay,
   type DiningReportOutcome,
 } from '../services/diningReportsService';
 import { useSession } from '../session/SessionProvider';
@@ -21,6 +21,7 @@ import { diningReportFile } from '../utils/diningReportExport';
 import {
   defaultReportDay,
   defaultReportMonth,
+  monthLabel,
   monthRange,
   reportMonths,
 } from '../utils/diningReportRanges';
@@ -61,8 +62,9 @@ function failureOf(outcome: DiningReportOutcome): FailureKind | null {
  * conserve la vista. Pide primero el informe del calendario completo (da el periodo y el «hoy» del servidor, y es
  * la pestaña «Calendario») y, para el día o el mes, uno por cambio de rango. Muestra el «coste registrado» con el
  * aviso de los días sin lista, el desglose por clase del día (cada clase con lista se despliega para ver sus
- * alumnos y exportarlos, US-COMEDOR-6), las tablas de días y de clases (tarjetas por debajo de 768 px) y «Exportar
- * a HTML», que descarga las mismas cifras de la vista abierta.
+ * alumnos y exportarlos, US-COMEDOR-6), las tablas de días y de clases (tarjetas por debajo de 768 px; en
+ * «Calendario» los días se agrupan por meses, US-COMEDOR-7) y «Exportar a HTML», que descarga las mismas cifras de la
+ * vista abierta (en «Calendario», por meses).
  */
 export function DiningReportPage() {
   const { t, i18n } = useTranslation();
@@ -187,14 +189,10 @@ export function DiningReportPage() {
 
   const euros = (cents: number) => formatEuros(cents, language);
   const date = (value: string) => formatIsoDate(value, language);
-  const monthLabel = (key: string) =>
-    new Intl.DateTimeFormat(language, { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(
-      new Date(`${key}-01T00:00:00Z`),
-    );
 
   function exportReport() {
     if (report) {
-      downloadFile(diningReportFile(report, t, language));
+      downloadFile(diningReportFile(report, t, language, { byMonth: view === 'calendario' }));
     }
   }
 
@@ -300,7 +298,7 @@ export function DiningReportPage() {
               >
                 {reportMonths(period).map(({ key }) => (
                   <option key={key} value={key}>
-                    {monthLabel(key)}
+                    {monthLabel(key, language)}
                   </option>
                 ))}
               </Form.Select>
@@ -318,6 +316,7 @@ export function DiningReportPage() {
             <ReportBody
               report={report}
               single={view === 'dia'}
+              byMonth={view === 'calendario'}
               wide={wide}
               euros={euros}
               date={date}
@@ -334,28 +333,15 @@ interface ReportBodyProps {
   report: DiningReport;
   /** La pestaña «Día»: el desglose por clase en vez de las tablas. */
   single: boolean;
+  /** La pestaña «Calendario»: los días agrupados por meses (US-COMEDOR-7). */
+  byMonth: boolean;
   wide: boolean;
   euros: (cents: number) => string;
   date: (value: string) => string;
   onExport: () => void;
 }
 
-function StatusText({ day }: { day: DiningReportDay }) {
-  const { t } = useTranslation();
-  const variant = {
-    COMPLETE: 'success',
-    INCOMPLETE: 'warning',
-    NO_LIST: 'danger',
-    PENDING: 'secondary',
-  }[day.status];
-  return (
-    <Badge bg={variant} text={variant === 'warning' ? 'dark' : undefined}>
-      {t(`dining.report.status.${day.status}`)}
-    </Badge>
-  );
-}
-
-function ReportBody({ report, single, wide, euros, date, onExport }: ReportBodyProps) {
+function ReportBody({ report, single, byMonth, wide, euros, date, onExport }: ReportBodyProps) {
   const { t } = useTranslation();
   const { totals } = report;
   const dayClasses = single ? (report.days[0]?.classes ?? []) : [];
@@ -411,7 +397,8 @@ function ReportBody({ report, single, wide, euros, date, onExport }: ReportBodyP
       {single ? (
         <section aria-labelledby="dining-report-day-title" className="cs-card">
           <h2 id="dining-report-day-title" className="h5">
-            {t('dining.report.day.title')} {report.days[0] && <StatusText day={report.days[0]} />}
+            {t('dining.report.day.title')}{' '}
+            {report.days[0] && <DiningDayStatus day={report.days[0]} />}
           </h2>
           {report.days.length === 0 ? (
             <p className="mb-0">{t('dining.report.tables.noDays')}</p>
@@ -438,6 +425,8 @@ function ReportBody({ report, single, wide, euros, date, onExport }: ReportBodyP
             </h2>
             {report.days.length === 0 ? (
               <p className="mb-0">{t('dining.report.tables.noDays')}</p>
+            ) : byMonth ? (
+              <DiningReportMonths report={report} wide={wide} euros={euros} date={date} />
             ) : wide ? (
               <table className="table align-middle mb-0" aria-labelledby="dining-report-days-title">
                 <thead>
@@ -460,7 +449,7 @@ function ReportBody({ report, single, wide, euros, date, onExport }: ReportBodyP
                     <tr key={day.date}>
                       <th scope="row">{date(day.date)}</th>
                       <td>
-                        <StatusText day={day} />
+                        <DiningDayStatus day={day} />
                       </td>
                       <td className="text-end">{day.attendees}</td>
                       <td className="text-end">{euros(day.priceCents)}</td>
@@ -477,7 +466,7 @@ function ReportBody({ report, single, wide, euros, date, onExport }: ReportBodyP
                 {report.days.map((day) => (
                   <li key={day.date} className="border rounded p-2">
                     <h3 className="h6 mb-1">
-                      {date(day.date)} <StatusText day={day} />
+                      {date(day.date)} <DiningDayStatus day={day} />
                     </h3>
                     <p className="mb-0">
                       {t('dining.report.tables.attendees')}: {day.attendees} ·{' '}

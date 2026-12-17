@@ -5,8 +5,15 @@ import type {
   DiningReportDayClass,
 } from '../services/diningReportsService';
 import { formatEuros } from './euros';
+import { groupDaysByMonth, monthNotes } from './diningReportMonths';
+import { monthTitle } from './diningReportRanges';
 import { formatIsoDate } from './isoDates';
 import { escapeHtml, slugOf, type ExportedFile } from './scheduleExport';
+
+export interface DiningReportFileOptions {
+  /** La pestaña «Calendario» (US-COMEDOR-7): una tabla de meses en lugar de la de días. La indica la página. */
+  byMonth?: boolean;
+}
 
 /** Los estilos del documento: la tabla, el color exacto al imprimir y una hoja A4. */
 export const HTML_STYLES = `
@@ -46,9 +53,15 @@ function head(label: string, number = false): string {
  * El documento HTML del informe: autónomo (un único `<style>`, sin scripts ni recursos externos), con las mismas
  * cifras que la pantalla y preparado para imprimir en una hoja A4. Se construye como texto, con todo escapado. Un
  * informe de un solo día (`from` igual a `to`) lleva el desglose «Clases del día» y no la tabla «Clases» (la
- * repetiría), y sin días de comedor solo dice que no los hay; los demás rangos llevan días y clases.
+ * repetiría), y sin días de comedor solo dice que no los hay; los demás rangos llevan días y clases. Con `byMonth`
+ * (la pestaña «Calendario», US-COMEDOR-7) la tabla de días se sustituye por una de meses con sus cifras y avisos.
  */
-export function diningReportFile(report: DiningReport, t: TFunction, locale: string): ExportedFile {
+export function diningReportFile(
+  report: DiningReport,
+  t: TFunction,
+  locale: string,
+  options: DiningReportFileOptions = {},
+): ExportedFile {
   const { totals } = report;
   const euros = (cents: number) => formatEuros(cents, locale);
   const date = (day: string) => formatIsoDate(day, locale);
@@ -91,10 +104,16 @@ export function diningReportFile(report: DiningReport, t: TFunction, locale: str
       ? ''
       : `<table><caption>${escapeHtml(t('dining.report.day.title'))}</caption><thead><tr>${head(t('dining.report.tables.class'))}${head(t('dining.report.tables.status'))}${head(t('dining.report.tables.attendees'), true)}${head(t('dining.report.tables.cost'), true)}</tr></thead><tbody>${breakdown.map(dayClassRow).join('')}</tbody></table>`;
 
+  const monthRows = groupDaysByMonth(report.days, report.today).map(
+    (month) =>
+      `<tr>${cell(monthTitle(month.key, locale))}${cell(String(month.days.length), true)}${cell(String(month.attendees), true)}${cell(euros(month.costCents), true)}${cell(monthNotes(month, t))}</tr>`,
+  );
+  const months = `<table><caption>${escapeHtml(t('dining.report.months.title'))}</caption><thead><tr>${head(t('dining.report.months.month'))}${head(t('dining.report.months.days'), true)}${head(t('dining.report.tables.attendees'), true)}${head(t('dining.report.tables.cost'), true)}${head(t('dining.report.months.notes'))}</tr></thead><tbody>${monthRows.join('')}</tbody></table>`;
+
   const noDays = `<p>${escapeHtml(t('dining.report.tables.noDays'))}</p>`;
   let tables: string;
   if (!isSingleDay) {
-    tables = `${days}\n${classes}`;
+    tables = `${options.byMonth === true ? months : days}\n${classes}`;
   } else if (report.days.length === 0) {
     tables = noDays;
   } else {

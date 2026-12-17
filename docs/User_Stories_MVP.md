@@ -6484,7 +6484,7 @@ Como administrador del colegio, quiero ver el listado «Días de comedor» de la
 1. **Meses con sus totales**
    - Dado que soy administrador y consulto la pestaña «Calendario» del calendario «2026-2027» (septiembre a junio),
    - Cuando miro «Días de comedor»,
-   - Entonces veo una fila por mes natural, en orden cronológico, con el nombre del mes y el año («Septiembre 2026»), los asistentes, el coste registrado y el número de días de comedor del mes, y no se muestran los días hasta expandir un mes.
+   - Entonces veo una fila por mes natural, en orden cronológico, con el nombre del mes y el año en el formato del idioma con mayúscula inicial, el mismo del selector de la pestaña «Mes» («Septiembre de 2026»), el número de días de comedor del mes, los asistentes, el coste registrado y sus avisos, y no se muestran los días hasta expandir un mes.
 
 2. **Expandir un mes**
    - Dado que «Octubre 2026» está plegado,
@@ -6499,7 +6499,7 @@ Como administrador del colegio, quiero ver el listado «Días de comedor» de la
 4. **Avisos por mes**
    - Dado que «Noviembre 2026» tiene 3 días pasados sin lista, 1 incompleto y «Diciembre 2026» está en curso con días pendientes,
    - Cuando miro sus filas,
-   - Entonces cada mes dice cuántos días sin lista (que no suman), incompletos y pendientes tiene, con texto y no solo con color; el mes en curso indica que las cifras llegan «hasta hoy»; y un mes con todos sus días pendientes (futuro) se muestra con 0 asistentes y «Pendiente». [Asumido: las mismas palabras que las tarjetas del informe]
+   - Entonces la columna «Avisos» de cada mes dice, con texto y no solo con color, cuántos días sin lista (que no suman), incompletos y pendientes tiene («3 sin lista · 1 incompleto»); el mes en curso añade que las cifras llegan «hasta hoy» (además del aviso de las tarjetas del calendario); un mes con todos sus días pendientes (futuro) se muestra con 0 asistentes y «Pendiente», y un mes sin ningún aviso, con «Completo». [Asumido: las mismas palabras que las tarjetas del informe]
 
 5. **Meses parciales y sin comedor**
    - Dado que el periodo empieza el 15 de septiembre y termina el 20 de junio, y que agosto no está en el periodo,
@@ -6524,7 +6524,7 @@ Como administrador del colegio, quiero ver el listado «Días de comedor» de la
 9. **Pantallas estrechas y accesibilidad**
    - Dado que abro la pestaña a 360 px,
    - Cuando miro y expando un mes,
-   - Entonces cada mes es una tarjeta con sus cifras y sus días se ven debajo como tarjetas, sin desplazamiento horizontal; el botón de cada mes tiene `aria-expanded` y `aria-controls`, su nombre incluye el mes («Ver los días de octubre 2026») y se maneja con el teclado.
+   - Entonces cada mes es una tarjeta con sus cifras y sus días se ven debajo como tarjetas, sin desplazamiento horizontal; el botón de cada mes tiene `aria-expanded` y `aria-controls`, su nombre incluye el mes («Ver los días de octubre de 2026») y se maneja con el teclado.
 
 10. **Estado en la dirección**
     - Dado que tengo expandidos algunos meses,
@@ -6536,7 +6536,7 @@ Como administrador del colegio, quiero ver el listado «Días de comedor» de la
     - Cuando abro la pestaña «Calendario»,
     - Entonces el informe se pide una sola vez, sin peticiones por mes, y responde en menos de 1 segundo, como hoy. [Asumido: la agrupación se calcula en el navegador con los días que ya trae el informe]
 
-**Requisitos no funcionales:** sin endpoints nuevos ni migraciones; la agrupación se calcula con los datos del informe actual; textos en i18n; contraste AA; el color nunca es la única pista. Impacto: se cambia la presentación del criterio 2 de US-COMEDOR-3 y el criterio 11 (documento) solo para la pestaña «Calendario».
+**Requisitos no funcionales:** sin endpoints nuevos ni migraciones; la agrupación se calcula con los datos del informe actual; el documento sabe que es el de la pestaña «Calendario» porque la página se lo indica, no por el rango del informe (un calendario de un solo mes no se confunde con la pestaña «Mes»); textos en i18n; contraste AA; el color nunca es la única pista. Impacto: se cambia la presentación del criterio 2 de US-COMEDOR-3 y el criterio 11 (documento) solo para la pestaña «Calendario».
 
 ---
 
@@ -6624,7 +6624,7 @@ Como administrador del colegio, quiero asignar a cada usuario una clase por defe
 | **Configuración de Horarios** | US-BASE (US-BASE_b, US-BASE_c), US-SUBJECT (US-SUBJECT_b, US-SUBJECT_c, US-SUBJECT_d), US19 (US19_b, US19_c, US19_d), US20 | 73+ | US-BASE, US-BASE_b y US-BASE_c implementadas; US-SUBJECT (crear y ver), US-SUBJECT_b (editar e inactivar) y US-SUBJECT_c (borrar) implementadas; US19 (carga horaria por curso), US19_b (reglas de máximo al día y bloques) US19_c (franjas prohibidas) y US19_d (franjas preferidas) implementadas; US20 (listado de reglas de reparto) implementada; US-SUBJECT_d (las inactivas no cuentan en la carga), mejora para después del MVP sin enriquecer |
 | **Disponibilidad de Profesores** | US-PROF-AVAIL, US-PROF-ASSIGN (US-PROF-ASSIGN_b), US-PROF-SUMMARY (US-PROF-SUMMARY_b) | 48+ | US-PROF-AVAIL (disponibilidad horaria de un profesor), US-PROF-ASSIGN (profesor por asignatura y clase), US-PROF-ASSIGN_b (avisos de asignaciones que se pierden), US-PROF-SUMMARY (resumen de carga frente a 23 h lectivas) y US-PROF-SUMMARY_b (detalle de un profesor en el resumen) implementadas |
 | **Generación de Horarios (Fase 2)** | US-ALGO-CHECK, US-ALGO-RUN, US-ALGO-VIEW, US-ALGO-VIEW_b, US-ALGO-RUN_b, US-ALGO-CONFIRM, US-ALGO-CONFIRM_b, US-ALGO-ORTOOLS (mejora) | 25+ | Especificadas (8 US); implementadas 7: US-ALGO-CHECK, US-ALGO-RUN (motor y ejecución), US-ALGO-VIEW, US-ALGO-VIEW_b, US-ALGO-CONFIRM, US-ALGO-CONFIRM_b (horarios anteriores) y US-ALGO-RUN_b (mejora con las preferencias). US-ALGO-ORTOOLS está implementada en dos cambios (`us-algo-ortools-motor` y `us-algo-ortools-despliegue`, integrados y desplegados): un segundo motor con OR-Tools, que cada despliegue elige con la variable `SCHEDULE_ENGINE` del entorno `prod` de GitHub; por defecto, el motor actual. El motor por defecto es de TypeScript, en segundo plano con la base de datos (exploración del 2026-11-02) |
-| **Gestión del comedor** | US-COMEDOR-1 (calendario del comedor), US-COMEDOR-2, US-COMEDOR-3, US-COMEDOR-4 a 8 | 97 | US-COMEDOR-1, 2 y 3 implementadas (`us-comedor-calendario`, `us-comedor-asistencia` y `us-comedor-informes`); US-COMEDOR-4 (enlace a «Recuentos y coste» en `/comedor`) implementada (`us-comedor-enlace-informe`); 5 (sin tabla «Clases» en el HTML del día) implementada (`us-comedor-exportar-dia`); 6 (alumnos de cada clase del día, con exportación) implementada (`us-comedor-alumnos-clase`); 7 (días agrupados por meses) y 8 (clase por defecto de cada usuario) especificadas y enriquecidas el 2026-12-16 |
+| **Gestión del comedor** | US-COMEDOR-1 (calendario del comedor), US-COMEDOR-2, US-COMEDOR-3, US-COMEDOR-4 a 8 | 97 | US-COMEDOR-1, 2 y 3 implementadas (`us-comedor-calendario`, `us-comedor-asistencia` y `us-comedor-informes`); US-COMEDOR-4 (enlace a «Recuentos y coste» en `/comedor`) implementada (`us-comedor-enlace-informe`); 5 (sin tabla «Clases» en el HTML del día) implementada (`us-comedor-exportar-dia`); 6 (alumnos de cada clase del día, con exportación) implementada (`us-comedor-alumnos-clase`); 7 (días agrupados por meses en «Calendario», con exportación por meses) implementada (`us-comedor-meses-calendario`); 8 (clase por defecto de cada usuario) especificada y enriquecida el 2026-12-16 |
 | **Interfaz de usuario** | US-UI-THEME, US-UI-SHELL, US-UI-LISTS_a, US-UI-LISTS_b, US-UI-LISTS_c, US-UI-HOME, US-UI-REST | 35+ | Historias técnicas para integrar el diseño de la maqueta (Bootstrap con tema); enriquecidas el 2026-11-06; implementadas 7: US-UI-THEME (tema en Sass, `PageHeader` y clases `cs-`), US-UI-SHELL (barra lateral, cabecera y menú de usuario), US-UI-LISTS_a (`/cursos` y `/calendarios`, con `ListSection`), US-UI-LISTS_b (`/profesores`, `/profesores/resumen` y `/alumnos`) US-UI-LISTS_c (`/asignaturas` y `/reglas`) US-UI-HOME (la portada, con banner y siete secciones enlazadas) y US-UI-REST_a (`/horarios`, con insignia de estado y tarjetas de cifras). Orden: THEME → SHELL → LISTS → HOME → REST |
 
 **Total Criterios de Aceptación (MVP):** 281+ CAs  

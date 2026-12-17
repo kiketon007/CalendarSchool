@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import {
   defaultReportDay,
   defaultReportMonth,
+  monthLabel,
   monthRange,
+  monthTitle,
   reportMonths,
   shiftReportDay,
 } from './diningReportRanges';
@@ -63,5 +65,17 @@ describe('shiftReportDay', () => {
     expect(shiftReportDay('2026-11-12', 1, PERIOD)).toBe('2026-11-13');
     expect(shiftReportDay('2026-09-08', -1, PERIOD)).toBe('2026-09-08');
     expect(shiftReportDay('2027-06-22', 1, PERIOD)).toBe('2027-06-22');
+  });
+});
+
+describe('monthLabel', () => {
+  it('names the month with the format of the language', () => {
+    expect(monthLabel('2026-09', 'es')).toBe('septiembre de 2026');
+    expect(monthLabel('2027-01', 'en')).toBe('January 2027');
+  });
+
+  it('starts with a capital letter in its title form', () => {
+    expect(monthTitle('2026-09', 'es')).toBe('Septiembre de 2026');
+    expect(monthTitle('2026-10', 'en')).toBe('October 2026');
   });
 });

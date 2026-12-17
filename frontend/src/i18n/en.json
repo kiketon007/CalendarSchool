@@ -2120,6 +2120,24 @@
         "dayOf": "Day: {{date}}",
         "note": "The food type, the observations and the scholarship are those of each student's record as of today."
       },
+      "months": {
+        "title": "Months",
+        "month": "Month",
+        "days": "Days",
+        "notes": "Notes",
+        "complete": "Complete",
+        "pending": "Pending",
+        "withoutList_one": "{{count}} without list",
+        "withoutList_other": "{{count}} without list",
+        "incomplete_one": "{{count}} incomplete",
+        "incomplete_other": "{{count}} incomplete",
+        "pendingDays_one": "{{count}} pending",
+        "pendingDays_other": "{{count}} pending",
+        "upToToday": "up to today",
+        "toggle": "Show the days of {{month}}",
+        "dayCount_one": "{{count}} day",
+        "dayCount_other": "{{count}} days"
+      },
       "tables": {
         "daysTitle": "Canteen days",
         "classesTitle": "Classes",
