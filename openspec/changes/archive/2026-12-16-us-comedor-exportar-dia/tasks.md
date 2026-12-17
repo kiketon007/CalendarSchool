@@ -43,6 +43,6 @@
 
 ## 7. Despliegue y comprobación en producción
 
-- [ ] 7.1 Abrir la PR con los grupos 0–6 y, tras integrarla la persona usuaria, verificar el despliegue automático y el smoke test
-- [ ] 7.2 Comprobar en producción que `/comedor` sirve la SPA con la CSP y que el bundle contiene el cambio, y que la persona usuaria, con un navegador real, exporta como `ADMIN` la pestaña «Día» y comprueba que el documento no repite «Clases»
-- [ ] 7.3 Documentar el resultado en `reports/2026-12-16-step-7-production.md`
+- [x] 7.1 Abrir la PR con los grupos 0–6 y, tras integrarla la persona usuaria, verificar el despliegue automático y el smoke test
+- [x] 7.2 Comprobar en producción que `/comedor` sirve la SPA con la CSP y que el bundle contiene el cambio, y que la persona usuaria, con un navegador real, exporta como `ADMIN` la pestaña «Día» y comprueba que el documento no repite «Clases»
+- [x] 7.3 Documentar el resultado en `reports/2026-12-16-step-7-production.md`
