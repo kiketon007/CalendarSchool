@@ -142,9 +142,9 @@
 
 ## 13. Despliegue y comprobación en producción
 
-- [ ] 13.1 Abrir la PR con los grupos 0–12 y, tras integrarla la persona usuaria, verificar el despliegue automático y el smoke test
-- [ ] 13.2 Comprobar en producción:
+- [x] 13.1 Abrir la PR con los grupos 0–12 y, tras integrarla la persona usuaria, verificar el despliegue automático y el smoke test
+- [x] 13.2 Comprobar en producción:
   - que `/comedor` sirve la SPA con la CSP y que el bundle contiene el cambio;
   - que la operación nueva responde `401` sin token;
   - que la persona usuaria, con un navegador real, expande como `ADMIN` una clase de «Clases del día» y exporta su lista.
-- [ ] 13.3 Documentar el resultado en `reports/<fecha>-step-13-production.md`
+- [x] 13.3 Documentar el resultado en `reports/<fecha>-step-13-production.md`
