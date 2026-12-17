@@ -67,10 +67,32 @@ describe('PrismaRefreshTokenRepository', () => {
           lastName: 'García',
           role: 'ADMIN',
           status: 'ACTIVE',
+          defaultClassId: null,
         },
         school: { id: SCHOOL_ID, name: 'CEIP Lluís Vives' },
       });
       expect(JSON.stringify(found)).not.toContain('$2b$12$');
+    });
+
+    it('returns the default class id of the user, and null once the class is deleted', async () => {
+      await insertUserWithToken();
+      const classId = '0192f5a0-0000-7000-8000-000000000c01';
+      await testPrisma.course.create({
+        data: {
+          id: '0192f5a0-0000-7000-8000-000000000e01',
+          schoolId: SCHOOL_ID,
+          name: '1º Primaria',
+          normalizedName: '1primaria',
+          classes: { create: [{ id: classId, name: 'A', normalizedName: 'a' }] },
+        },
+      });
+      await testPrisma.user.update({ where: { id: USER_ID }, data: { defaultClassId: classId } });
+
+      expect((await repository.findByHash(TOKEN_HASH))?.user.defaultClassId).toBe(classId);
+
+      await testPrisma.schoolClass.delete({ where: { id: classId } });
+
+      expect((await repository.findByHash(TOKEN_HASH))?.user.defaultClassId).toBeNull();
     });
 
     it('returns revoked tokens and inactive users as they are, leaving the rule to the use case', async () => {

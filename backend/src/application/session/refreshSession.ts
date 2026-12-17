@@ -10,7 +10,14 @@ import { ACCESS_TOKEN_TTL_SECONDS, type TokenIssuer } from './tokenIssuer.js';
 /** Sesión renovada: nunca incluye el refresh token ni su hash. */
 export interface RefreshSessionResult {
   session: { accessToken: string; expiresIn: number };
-  user: { id: string; email: string; firstName: string; lastName: string; role: UserRole };
+  user: {
+    id: string;
+    email: string;
+    firstName: string;
+    lastName: string;
+    role: UserRole;
+    defaultClassId: string | null;
+  };
   school: { id: string; name: string };
 }
 
@@ -78,6 +85,7 @@ export class RefreshSession {
         firstName: user.firstName,
         lastName: user.lastName,
         role: user.role,
+        defaultClassId: user.defaultClassId,
       },
       school: { id: school.id, name: school.name },
     };

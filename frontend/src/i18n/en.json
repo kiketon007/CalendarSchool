@@ -62,7 +62,8 @@
       "unavailable": "The action could not be completed. Please try again.",
       "passwordResetUserNotActive": "This user is suspended. Reactivate them before resetting their password.",
       "passwordResetUnavailable": "The reset link could not be generated. Please try again.",
-      "passwordResetRevokeUnavailable": "The password reset could not be revoked. Please try again."
+      "passwordResetRevokeUnavailable": "The password reset could not be revoked. Please try again.",
+      "defaultClassUnavailable": "The default class could not be saved. Please try again."
     },
     "passwordReset": {
       "action": "Reset password",
@@ -80,6 +81,7 @@
       "email": "Email",
       "role": "Role",
       "status": "Status",
+      "defaultClass": "Default class",
       "createdAt": "Created on"
     },
     "role": {
@@ -89,6 +91,19 @@
     "status": {
       "ACTIVE": "Active",
       "SUSPENDED": "Suspended"
+    },
+    "defaultClass": {
+      "none": "No default class",
+      "action": "Default class",
+      "actionFor": "Default class of {{name}}",
+      "title": "Default class of {{name}}",
+      "label": "Default class",
+      "loading": "Loading the classes…",
+      "loadError": "The classes could not be loaded.",
+      "noClasses": "The school has no classes yet.",
+      "save": "Save",
+      "cancel": "Cancel",
+      "gone": "That class no longer exists."
     }
   },
   "courses": {

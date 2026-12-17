@@ -18,6 +18,7 @@ export const defaultDependencies: Pick<
   | 'authenticateRequest'
   | 'listSchoolUsers'
   | 'manageSchoolUser'
+  | 'setUserDefaultClass'
   | 'createInvitation'
   | 'listPendingInvitations'
   | 'revokeInvitation'
@@ -112,6 +113,9 @@ export const defaultDependencies: Pick<
   },
   manageSchoolUser: {
     execute: () => Promise.reject(new Error('manageSchoolUser no debería llamarse')),
+  },
+  setUserDefaultClass: {
+    execute: () => Promise.reject(new Error('setUserDefaultClass no debería llamarse')),
   },
   createInvitation: {
     execute: () => Promise.reject(new Error('createInvitation no debería llamarse')),

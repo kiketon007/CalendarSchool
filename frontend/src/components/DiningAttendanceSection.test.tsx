@@ -24,8 +24,11 @@ describe('DiningAttendanceSection', () => {
   let today: MockInstance<typeof diningAttendanceService.today>;
   let list: MockInstance<typeof coursesService.list>;
 
-  function signInAs(role: 'ADMIN' | 'MEMBER') {
-    refresh.mockResolvedValue({ status: 'authenticated', data: sessionOf(role) });
+  function signInAs(role: 'ADMIN' | 'MEMBER', defaultClassId: string | null = null) {
+    refresh.mockResolvedValue({
+      status: 'authenticated',
+      data: sessionOf(role, defaultClassId),
+    });
   }
 
   beforeEach(() => {
@@ -161,6 +164,74 @@ describe('DiningAttendanceSection', () => {
       CLASS_A_ID,
     );
     expect(screen.getByRole('button', { name: texts.section.submit })).toBeEnabled();
+  });
+
+  describe('default class of the user', () => {
+    const classSelect = () => screen.getByRole('combobox', { name: texts.section.classLabel });
+
+    it('shows the default class already chosen, without opening the panel by itself', async () => {
+      const user = userEvent.setup();
+      signInAs('MEMBER', CLASS_B_ID);
+      renderSection();
+
+      await screen.findByTestId('dining-today-status');
+      expect(classSelect()).toHaveValue(CLASS_B_ID);
+      expect(screen.queryByTestId('where')).not.toBeInTheDocument();
+
+      await user.click(screen.getByRole('button', { name: texts.section.submit }));
+      expect(await screen.findByTestId('where')).toHaveTextContent(
+        `/comedor/asistencia/${CLASS_B_ID}`,
+      );
+    });
+
+    it('also shows it to an administrator', async () => {
+      signInAs('ADMIN', CLASS_A_ID);
+      renderSection();
+
+      await screen.findByTestId('dining-today-status');
+      expect(classSelect()).toHaveValue(CLASS_A_ID);
+    });
+
+    it.each([
+      ['has none', null],
+      ['has one that is not among the loaded classes, because it was deleted', 'class-gone'],
+    ])('asks to choose a class when the user %s', async (_name, defaultClassId) => {
+      signInAs('MEMBER', defaultClassId);
+      renderSection();
+
+      await screen.findByTestId('dining-today-status');
+      expect(classSelect()).toHaveValue('');
+      expect(screen.getByRole('option', { name: texts.section.classPlaceholder })).toBeVisible();
+      expect(screen.getByRole('button', { name: texts.section.submit })).toBeDisabled();
+    });
+
+    it('lets the user choose another class by hand, and shows the default again on the next visit', async () => {
+      const user = userEvent.setup();
+      signInAs('MEMBER', CLASS_A_ID);
+      const first = renderSection();
+      await screen.findByTestId('dining-today-status');
+
+      await user.selectOptions(classSelect(), CLASS_B_ID);
+      expect(classSelect()).toHaveValue(CLASS_B_ID);
+      first.unmount();
+
+      renderSection();
+      await screen.findByTestId('dining-today-status');
+      expect(classSelect()).toHaveValue(CLASS_A_ID);
+    });
+
+    it('shows it on a day without canteen, with the button disabled for a member', async () => {
+      today.mockResolvedValue({
+        status: 'loaded',
+        today: { date: '2026-11-07', status: 'WEEKEND', attendees: 0 },
+      });
+      signInAs('MEMBER', CLASS_A_ID);
+      renderSection();
+
+      await screen.findByTestId('dining-today-status');
+      expect(classSelect()).toHaveValue(CLASS_A_ID);
+      expect(screen.getByRole('button', { name: texts.section.submit })).toBeDisabled();
+    });
   });
 
   it('tells there are no classes and, to an administrator, links to the courses', async () => {

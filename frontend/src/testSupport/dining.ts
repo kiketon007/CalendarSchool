@@ -4,8 +4,14 @@ import type { DiningCalendar, DiningCalendarSummary } from '../services/diningCa
 import type { DiningClassList, DiningReport } from '../services/diningReportsService';
 import type { SessionData } from '../services/sessionService';
 
-/** Una sesión autenticada del rol dado, para montar las páginas dentro de `SessionProvider`. */
-export function sessionOf(role: 'ADMIN' | 'MEMBER'): SessionData {
+/**
+ * Una sesión autenticada del rol dado, para montar las páginas dentro de `SessionProvider`, con la clase por
+ * defecto del usuario si se indica.
+ */
+export function sessionOf(
+  role: 'ADMIN' | 'MEMBER',
+  defaultClassId: string | null = null,
+): SessionData {
   return {
     session: { accessToken: 'signed.access.token', expiresIn: 900 },
     user: {
@@ -14,6 +20,7 @@ export function sessionOf(role: 'ADMIN' | 'MEMBER'): SessionData {
       firstName: 'José María',
       lastName: 'García-López',
       role,
+      defaultClassId,
     },
     school: { id: '0192f5a0-0000-7000-8000-000000000001', name: 'CEIP Lluís Vives' },
   };

@@ -4,7 +4,10 @@ import type { RefreshToken } from './refreshToken.js';
 /** Refresh token con los datos de su usuario y su colegio que necesita la sesión. */
 export interface RefreshTokenWithOwner {
   readonly token: RefreshToken;
-  readonly user: Pick<User, 'id' | 'email' | 'firstName' | 'lastName' | 'role' | 'status'>;
+  readonly user: Pick<User, 'id' | 'email' | 'firstName' | 'lastName' | 'role' | 'status'> & {
+    /** Clase por defecto del usuario (US-COMEDOR-8); es un dato de presentación, no de identidad. */
+    readonly defaultClassId: string | null;
+  };
   readonly school: { readonly id: string; readonly name: string };
 }
 

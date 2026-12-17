@@ -62,7 +62,8 @@
       "unavailable": "No se ha podido completar la acción. Inténtalo de nuevo.",
       "passwordResetUserNotActive": "Este usuario está dado de baja. Reactívalo antes de restablecer su contraseña.",
       "passwordResetUnavailable": "No se ha podido generar el enlace de restablecimiento. Inténtalo de nuevo.",
-      "passwordResetRevokeUnavailable": "No se ha podido revocar el restablecimiento. Inténtalo de nuevo."
+      "passwordResetRevokeUnavailable": "No se ha podido revocar el restablecimiento. Inténtalo de nuevo.",
+      "defaultClassUnavailable": "No se ha podido guardar la clase por defecto. Inténtalo de nuevo."
     },
     "passwordReset": {
       "action": "Restablecer contraseña",
@@ -80,6 +81,7 @@
       "email": "Email",
       "role": "Rol",
       "status": "Estado",
+      "defaultClass": "Clase por defecto",
       "createdAt": "Fecha de alta"
     },
     "role": {
@@ -89,6 +91,19 @@
     "status": {
       "ACTIVE": "Activo",
       "SUSPENDED": "Dado de baja"
+    },
+    "defaultClass": {
+      "none": "Sin clase por defecto",
+      "action": "Clase por defecto",
+      "actionFor": "Clase por defecto de {{name}}",
+      "title": "Clase por defecto de {{name}}",
+      "label": "Clase por defecto",
+      "loading": "Cargando las clases…",
+      "loadError": "No se han podido cargar las clases.",
+      "noClasses": "El colegio todavía no tiene clases.",
+      "save": "Guardar",
+      "cancel": "Cancelar",
+      "gone": "Esa clase ya no existe."
     }
   },
   "courses": {

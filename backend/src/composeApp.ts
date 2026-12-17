@@ -96,6 +96,7 @@ import { LookupInvitation } from './application/invitations/lookupInvitation.js'
 import { RevokeInvitation } from './application/invitations/revokeInvitation.js';
 import { ListSchoolUsers } from './application/users/listSchoolUsers.js';
 import { ManageSchoolUser } from './application/users/manageSchoolUser.js';
+import { SetUserDefaultClass } from './application/users/setUserDefaultClass.js';
 import { createApp } from './app.js';
 import { BcryptPasswordHasher } from './infrastructure/bcryptPasswordHasher.js';
 import type { AppConfig } from './infrastructure/config.js';
@@ -341,6 +342,7 @@ export function composeApp(
     authenticateRequest: new AuthenticateRequest({ tokenIssuer, refreshTokenRepository, now }),
     listSchoolUsers: new ListSchoolUsers({ schoolUserRepository, now }),
     manageSchoolUser: new ManageSchoolUser({ schoolUserRepository, now, logger }),
+    setUserDefaultClass: new SetUserDefaultClass({ schoolUserRepository, now, logger }),
     createCourse: new CreateCourse({ courseRepository, idGenerator, logger }),
     listCourses: new ListCourses({ courseRepository }),
     getCourse: new GetCourse({ courseRepository }),

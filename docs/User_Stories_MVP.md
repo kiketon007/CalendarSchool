@@ -6544,29 +6544,29 @@ Como administrador del colegio, quiero ver el listado «Días de comedor» de la
 
 #### Historia de usuario
 
-Como administrador del colegio, quiero asignar a cada usuario una clase por defecto en su ficha, para que al abrir `/comedor` ya tenga elegida la clase a la que pasa lista habitualmente, sin impedirle elegir cualquier otra.
+Como administrador del colegio, quiero asignar a cada usuario una clase por defecto desde «Usuarios», para que al abrir `/comedor` ya tenga elegida la clase a la que pasa lista habitualmente, sin impedirle elegir cualquier otra.
 
 #### Criterios de aceptación
 
 1. **Asignar la clase por defecto**
-   - Dado que soy administrador y miro la ficha de Marta (usuaria `MEMBER`) en «Usuarios»,
-   - Cuando elijo la clase «1º Primaria A» como su clase por defecto y guardo,
-   - Entonces queda guardada para Marta; el selector ofrece las clases del colegio agrupadas por curso, y la opción «Sin clase por defecto»; y puedo cambiarla o quitarla cuando quiera.
+   - Dado que soy administrador y Marta (usuaria `MEMBER` activa) aparece en el listado de «Usuarios»,
+   - Cuando pulso «Clase por defecto» en su fila, elijo «1º Primaria · A» en el modal y guardo,
+   - Entonces queda guardada para Marta; el selector del modal ofrece las clases del colegio agrupadas por curso y la opción «Sin clase por defecto», con la clase actual ya elegida; y puedo cambiarla o quitarla cuando quiera. Si cancelo el modal, no cambia nada.
 
 2. **Verla en el listado**
-   - Dado que Marta tiene la clase «1º Primaria A» por defecto,
+   - Dado que Marta tiene la clase «1º Primaria · A» por defecto,
    - Cuando miro el listado de usuarios,
-   - Entonces su fila dice «1º Primaria A», y «Sin clase por defecto» si no tiene. [Asumido: se muestra en el listado para comprobarla sin abrir la ficha]
+   - Entonces su fila dice «1º Primaria · A» (curso · clase, el mismo formato que el informe del comedor), y «Sin clase por defecto» si no tiene.
 
 3. **Clase preseleccionada en `/comedor`**
-   - Dado que Marta tiene «1º Primaria A» por defecto y hoy es día de comedor,
+   - Dado que Marta tiene «1º Primaria · A» por defecto,
    - Cuando abre `/comedor`,
-   - Entonces en «Pasar lista» el selector «Clase» muestra «1º Primaria A» ya elegida, y «Pasar lista» la lleva al panel de esa clase; no se pasa lista automáticamente ni se cambia de pantalla por sí solo.
+   - Entonces en «Pasar lista» el selector «Clase» muestra «1º Primaria · A» ya elegida, y «Pasar lista» la lleva al panel de esa clase; no se pasa lista automáticamente ni se cambia de pantalla por sí solo. Si hoy no es día de comedor, la clase sale igualmente elegida y «Pasar lista» sigue deshabilitado como hasta ahora.
 
 4. **Elegir otra clase a mano**
    - Dado que Marta tiene una clase por defecto,
    - Cuando elige otra clase en el selector,
-   - Entonces puede pasar lista a esa otra clase sin restricción, y la elección no cambia su clase por defecto ni se guarda; la próxima vez que abra `/comedor`, vuelve a ver la de su ficha.
+   - Entonces puede pasar lista a esa otra clase sin restricción, y la elección no cambia su clase por defecto ni se guarda; la próxima vez que abra `/comedor`, vuelve a ver la asignada.
 
 5. **Sin clase por defecto**
    - Dado que un usuario no tiene clase por defecto,
@@ -6574,41 +6574,46 @@ Como administrador del colegio, quiero asignar a cada usuario una clase por defe
    - Entonces el selector muestra «Elige una clase» como hasta ahora y tiene que elegirla a mano.
 
 6. **Se aplica a los dos roles**
-   - Dado que el administrador también tiene una clase por defecto en su propia ficha,
+   - Dado que el administrador también tiene una clase por defecto asignada desde su propia fila,
    - Cuando abre `/comedor`,
    - Entonces ve esa clase preseleccionada igual que un `MEMBER`.
 
-7. **Solo el administrador la asigna**
+7. **Cuándo llega el cambio al usuario**
+   - Dado que Marta tiene la sesión abierta,
+   - Cuando el administrador le cambia o le quita la clase por defecto,
+   - Entonces Marta ve la nueva al iniciar sesión o al recargar la aplicación (la clase viaja con los datos de la sesión); si el administrador cambia la suya propia, la ve al momento.
+
+8. **Solo el administrador la asigna**
    - Dado que soy un usuario `MEMBER`,
    - Cuando intento cambiar mi clase por defecto o la de otro usuario,
-   - Entonces no veo la opción y, si lo intento por la API, responde `403` y no se modifica nada. [Asumido: el `MEMBER` no edita su propia clase, porque «Usuarios» es solo del administrador]
+   - Entonces no veo la opción (no tengo acceso a «Usuarios») y, si lo intento por la API, responde `403` y no se modifica nada.
 
-8. **Validar la clase**
+9. **Validar la clase**
    - Dado que asigno una clase,
    - Cuando la clase no existe, es de otro colegio o el `id` no es válido,
    - Entonces se rechaza con un error de validación en ese campo y no se modifica nada; el usuario que no es del colegio responde `404`.
 
-9. **Si la clase desaparece**
-   - Dado que Marta tiene «1º Primaria A» por defecto,
-   - Cuando se borra esa clase o su curso,
-   - Entonces Marta se queda sin clase por defecto, sin error, y tiene que elegirla a mano; y si la clase solo se renombra, sigue preseleccionada con su nombre nuevo.
+10. **Si la clase desaparece**
+    - Dado que Marta tiene «1º Primaria · A» por defecto,
+    - Cuando se borra esa clase o su curso,
+    - Entonces Marta se queda sin clase por defecto, sin error, y tiene que elegirla a mano; si la clase se borra mientras Marta tiene la sesión abierta, `/comedor` muestra «Elige una clase» en lugar de una clase que ya no está; y si la clase solo se renombra, sigue preseleccionada con su nombre nuevo.
 
-10. **Varios usuarios, una misma clase**
+11. **Varios usuarios, una misma clase**
     - Dado que Marta y Pablo tienen la misma clase por defecto,
     - Cuando los dos abren `/comedor`,
-    - Entonces los dos la ven preseleccionada; no se exige que una clase tenga un solo usuario. [Asumido]
+    - Entonces los dos la ven preseleccionada; no se exige que una clase tenga un solo usuario.
 
-11. **Estado de la cuenta y de la sesión**
-    - Dado que el usuario está suspendido, o la sesión no es válida,
+12. **Usuarios suspendidos y sesión**
+    - Dado que un usuario está suspendido, o la petición no tiene una sesión válida,
     - Cuando se consulta o se asigna su clase por defecto,
-    - Entonces un usuario suspendido conserva su clase (se aplicará cuando se reactive) y la API responde `401` sin sesión. [Asumido]
+    - Entonces el botón «Clase por defecto» solo aparece en los usuarios activos; un usuario suspendido conserva su clase, que se aplicará cuando se reactive (la API acepta igualmente cambiarla); y la API responde `401` sin sesión.
 
-12. **Sin datos personales en el registro**
+13. **Sin datos personales en el registro**
     - Dado que se asigna o se quita una clase por defecto,
     - Cuando miro el registro de eventos,
     - Entonces consta el cambio con el colegio, el administrador, el usuario y el identificador de la clase, sin nombres ni emails.
 
-**Requisitos no funcionales:** el contrato (`docs/api-spec.yml`) añade la clase por defecto a las respuestas de usuario y a la edición de usuario, y el modelo de datos lo guarda en el usuario sin perder el historial al borrar la clase (migración revisada y documentada en `MODELO_DATOS.md`); `/comedor` obtiene la clase por defecto con los datos de la sesión o del propio usuario, sin una petición nueva por pantalla; el desplegable es accesible (etiqueta, grupos por curso) y los textos van por i18n.
+**Requisitos no funcionales:** el contrato (`docs/api-spec.yml`) añade el endpoint `PUT /api/users/{id}/default-class` (cuerpo `{ classId }`, con `null` para quitarla), la clase por defecto a las respuestas de usuario del listado (`id`, nombre de la clase y del curso) y su `id` a los datos de usuario de la sesión (login y renovación); el modelo de datos la guarda en el usuario como referencia opcional a la clase que se vacía al borrar la clase, sin borrar al usuario (migración revisada y documentada en `MODELO_DATOS.md` y el diagrama), y la pertenencia de la clase al colegio se valida en la aplicación; `/comedor` toma la clase por defecto de los datos de la sesión, sin una petición nueva, y solo la preselecciona si está entre las clases que carga; el modal es accesible (etiqueta, grupos por curso, foco) y los textos van por i18n.
 
 ---
 
@@ -6624,7 +6629,7 @@ Como administrador del colegio, quiero asignar a cada usuario una clase por defe
 | **Configuración de Horarios** | US-BASE (US-BASE_b, US-BASE_c), US-SUBJECT (US-SUBJECT_b, US-SUBJECT_c, US-SUBJECT_d), US19 (US19_b, US19_c, US19_d), US20 | 73+ | US-BASE, US-BASE_b y US-BASE_c implementadas; US-SUBJECT (crear y ver), US-SUBJECT_b (editar e inactivar) y US-SUBJECT_c (borrar) implementadas; US19 (carga horaria por curso), US19_b (reglas de máximo al día y bloques) US19_c (franjas prohibidas) y US19_d (franjas preferidas) implementadas; US20 (listado de reglas de reparto) implementada; US-SUBJECT_d (las inactivas no cuentan en la carga), mejora para después del MVP sin enriquecer |
 | **Disponibilidad de Profesores** | US-PROF-AVAIL, US-PROF-ASSIGN (US-PROF-ASSIGN_b), US-PROF-SUMMARY (US-PROF-SUMMARY_b) | 48+ | US-PROF-AVAIL (disponibilidad horaria de un profesor), US-PROF-ASSIGN (profesor por asignatura y clase), US-PROF-ASSIGN_b (avisos de asignaciones que se pierden), US-PROF-SUMMARY (resumen de carga frente a 23 h lectivas) y US-PROF-SUMMARY_b (detalle de un profesor en el resumen) implementadas |
 | **Generación de Horarios (Fase 2)** | US-ALGO-CHECK, US-ALGO-RUN, US-ALGO-VIEW, US-ALGO-VIEW_b, US-ALGO-RUN_b, US-ALGO-CONFIRM, US-ALGO-CONFIRM_b, US-ALGO-ORTOOLS (mejora) | 25+ | Especificadas (8 US); implementadas 7: US-ALGO-CHECK, US-ALGO-RUN (motor y ejecución), US-ALGO-VIEW, US-ALGO-VIEW_b, US-ALGO-CONFIRM, US-ALGO-CONFIRM_b (horarios anteriores) y US-ALGO-RUN_b (mejora con las preferencias). US-ALGO-ORTOOLS está implementada en dos cambios (`us-algo-ortools-motor` y `us-algo-ortools-despliegue`, integrados y desplegados): un segundo motor con OR-Tools, que cada despliegue elige con la variable `SCHEDULE_ENGINE` del entorno `prod` de GitHub; por defecto, el motor actual. El motor por defecto es de TypeScript, en segundo plano con la base de datos (exploración del 2026-11-02) |
-| **Gestión del comedor** | US-COMEDOR-1 (calendario del comedor), US-COMEDOR-2, US-COMEDOR-3, US-COMEDOR-4 a 8 | 97 | US-COMEDOR-1, 2 y 3 implementadas (`us-comedor-calendario`, `us-comedor-asistencia` y `us-comedor-informes`); US-COMEDOR-4 (enlace a «Recuentos y coste» en `/comedor`) implementada (`us-comedor-enlace-informe`); 5 (sin tabla «Clases» en el HTML del día) implementada (`us-comedor-exportar-dia`); 6 (alumnos de cada clase del día, con exportación) implementada (`us-comedor-alumnos-clase`); 7 (días agrupados por meses en «Calendario», con exportación por meses) implementada (`us-comedor-meses-calendario`); 8 (clase por defecto de cada usuario) especificada y enriquecida el 2026-12-16 |
+| **Gestión del comedor** | US-COMEDOR-1 (calendario del comedor), US-COMEDOR-2, US-COMEDOR-3, US-COMEDOR-4 a 8 | 97 | US-COMEDOR-1, 2 y 3 implementadas (`us-comedor-calendario`, `us-comedor-asistencia` y `us-comedor-informes`); US-COMEDOR-4 (enlace a «Recuentos y coste» en `/comedor`) implementada (`us-comedor-enlace-informe`); 5 (sin tabla «Clases» en el HTML del día) implementada (`us-comedor-exportar-dia`); 6 (alumnos de cada clase del día, con exportación) implementada (`us-comedor-alumnos-clase`); 7 (días agrupados por meses en «Calendario», con exportación por meses) implementada (`us-comedor-meses-calendario`); 8 (clase por defecto de cada usuario) implementada (`us-comedor-clase-por-defecto`) |
 | **Interfaz de usuario** | US-UI-THEME, US-UI-SHELL, US-UI-LISTS_a, US-UI-LISTS_b, US-UI-LISTS_c, US-UI-HOME, US-UI-REST | 35+ | Historias técnicas para integrar el diseño de la maqueta (Bootstrap con tema); enriquecidas el 2026-11-06; implementadas 7: US-UI-THEME (tema en Sass, `PageHeader` y clases `cs-`), US-UI-SHELL (barra lateral, cabecera y menú de usuario), US-UI-LISTS_a (`/cursos` y `/calendarios`, con `ListSection`), US-UI-LISTS_b (`/profesores`, `/profesores/resumen` y `/alumnos`) US-UI-LISTS_c (`/asignaturas` y `/reglas`) US-UI-HOME (la portada, con banner y siete secciones enlazadas) y US-UI-REST_a (`/horarios`, con insignia de estado y tarjetas de cifras). Orden: THEME → SHELL → LISTS → HOME → REST |
 
 **Total Criterios de Aceptación (MVP):** 281+ CAs  

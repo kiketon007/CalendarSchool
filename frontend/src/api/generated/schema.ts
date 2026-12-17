@@ -243,6 +243,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/users/{id}/default-class": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Asigna o quita la clase por defecto de un usuario del colegio
+         * @description Asigna a un usuario la clase que `/comedor` le muestra ya elegida en «Pasar lista»
+         *     (`classId`), o se la quita (`classId: null`). No impide pasar lista a ninguna otra clase.
+         *     Solo para el rol `ADMIN`; el colegio y el usuario que actúa salen siempre de la sesión.
+         *
+         *     Orden de las comprobaciones: autenticación (`401`) → rol (`403`) → identificador (`404`) →
+         *     cuerpo (`400` con `REQUIRED` o `INVALID_FORMAT` en `classId`) → usuario del colegio (`404`, que
+         *     gana a una clase inexistente) → clase del colegio (`400` con `NOT_FOUND` en `classId`). Se acepta también para un usuario `SUSPENDED`,
+         *     que conserva su clase al reactivarse. Una misma clase puede ser la de varios usuarios, y
+         *     asignar la que ya tiene responde `200` sin escribir.
+         *
+         *     La clase se guarda en el usuario y se vacía sola al borrar la clase o su curso (el usuario
+         *     no se borra). El cambio llega a la sesión abierta del usuario al renovarla: el servidor lo
+         *     lee de la base de datos en `POST /api/auth/refresh`.
+         */
+        put: operations["setUserDefaultClass"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/users/{id}/suspend": {
         parameters: {
             query?: never;
@@ -2169,6 +2201,11 @@ export interface components {
              *     usado, no revocado y no caducado)
              */
             passwordResetPending: boolean;
+            /**
+             * @description Clase que `/comedor` le muestra elegida al pasar lista, con el nombre actual de la clase
+             *     y de su curso, o `null` si no tiene (nunca la ha tenido o se borró la clase)
+             */
+            defaultClass: components["schemas"]["SchoolUserDefaultClass"] | null;
             /** Format: date-time */
             createdAt: string;
         };
@@ -2176,6 +2213,21 @@ export interface components {
             /** @constant */
             success: true;
             data: components["schemas"]["SchoolUser"][];
+        };
+        SchoolUserDefaultClass: {
+            /** Format: uuid */
+            id: string;
+            /** @example A */
+            name: string;
+            /** @example 1º Primaria */
+            courseName: string;
+        };
+        /** @description Las propiedades desconocidas se ignoran; el colegio nunca se lee del cuerpo */
+        SetUserDefaultClassRequest: {
+            /** @description Clase del colegio que se asigna, o `null` para quitar la clase por defecto */
+            classId: string | null;
+        } & {
+            [key: string]: unknown;
         };
         ChangeUserRoleRequest: {
             /** @enum {string} */
@@ -4057,6 +4109,11 @@ export interface components {
             lastName: string;
             /** @enum {string} */
             role: "ADMIN" | "MEMBER";
+            /**
+             * @description Identificador de la clase por defecto del usuario (`/comedor` la muestra elegida), o `null`.
+             *     Es un dato de presentación: no forma parte de la identidad ni del access token
+             */
+            defaultClassId: string | null;
         };
         SessionSchool: {
             /** Format: uuid */
@@ -5275,6 +5332,39 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    setUserDefaultClass: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description Identificador del usuario. Un valor que no es un UUID se trata como un usuario inexistente
+                 *     (`404`), igual que el de otro colegio.
+                 */
+                id: components["parameters"]["UserId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "classId": "0190a2c4-7a1e-7c3b-9d52-3f6a1b8e4d10"
+                 *     }
+                 */
+                "application/json": components["schemas"]["SetUserDefaultClassRequest"];
+            };
+        };
+        responses: {
+            200: components["responses"]["SchoolUserUpdated"];
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["UserNotFound"];
             500: components["responses"]["InternalError"];
             503: components["responses"]["ServiceUnavailable"];
         };

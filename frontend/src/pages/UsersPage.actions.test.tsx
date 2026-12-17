@@ -22,6 +22,7 @@ const sessionData: SessionData = {
     firstName: 'José María',
     lastName: 'García-López',
     role: 'ADMIN',
+    defaultClassId: null,
   },
   school: { id: '0192f5a0-0000-7000-8000-000000000001', name: 'CEIP Lluís Vives' },
 };
@@ -34,6 +35,7 @@ const actor: SchoolUser = {
   role: 'ADMIN',
   status: 'ACTIVE',
   passwordResetPending: false,
+  defaultClass: null,
   createdAt: '2026-10-07T09:30:00.000Z',
 };
 const member: SchoolUser = {
@@ -44,6 +46,7 @@ const member: SchoolUser = {
   role: 'MEMBER',
   status: 'ACTIVE',
   passwordResetPending: false,
+  defaultClass: null,
   createdAt: '2026-10-08T09:30:00.000Z',
 };
 const otherAdmin: SchoolUser = {
@@ -54,6 +57,7 @@ const otherAdmin: SchoolUser = {
   role: 'ADMIN',
   status: 'ACTIVE',
   passwordResetPending: false,
+  defaultClass: null,
   createdAt: '2026-10-09T09:30:00.000Z',
 };
 const suspended: SchoolUser = {
@@ -64,6 +68,7 @@ const suspended: SchoolUser = {
   role: 'MEMBER',
   status: 'SUSPENDED',
   passwordResetPending: false,
+  defaultClass: null,
   createdAt: '2026-10-10T09:30:00.000Z',
 };
 const users = [actor, member, otherAdmin, suspended];

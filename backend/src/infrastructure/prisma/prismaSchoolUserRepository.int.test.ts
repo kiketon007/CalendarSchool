@@ -88,7 +88,7 @@ describe('PrismaSchoolUserRepository.listBySchool', () => {
     });
   });
 
-  it('returns exactly the eight fields of the list, without the password hash or the consent', async () => {
+  it('returns exactly the nine fields of the list, without the password hash or the consent', async () => {
     const createdAt = new Date('2026-10-07T09:30:00Z');
     const id = await insertUser(SCHOOL_ID, {
       firstName: 'José María',
@@ -109,6 +109,7 @@ describe('PrismaSchoolUserRepository.listBySchool', () => {
         role: 'ADMIN',
         status: 'ACTIVE',
         passwordResetPending: false,
+        defaultClass: null,
         createdAt,
       },
     ]);
@@ -321,7 +322,7 @@ describe('PrismaSchoolUserRepository.applyChange', () => {
     });
   });
 
-  it('applies a role change and returns the previous and the updated user with the eight list fields', async () => {
+  it('applies a role change and returns the previous and the updated user with the nine list fields', async () => {
     const id = await insertUser(SCHOOL_ID, {
       firstName: 'José María',
       lastName: 'García-López',
@@ -337,6 +338,7 @@ describe('PrismaSchoolUserRepository.applyChange', () => {
       email: 'jose@example.com',
       status: 'ACTIVE',
       passwordResetPending: false,
+      defaultClass: null,
       createdAt: new Date('2026-10-07T09:30:00Z'),
     };
 

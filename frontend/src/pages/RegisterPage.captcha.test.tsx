@@ -29,7 +29,7 @@ const created: RegisterOutcome = {
 };
 const sessionData: SessionData = {
   session: { accessToken: 'signed.access.token', expiresIn: 900 },
-  user: { ...created.data.user, role: 'ADMIN' },
+  user: { ...created.data.user, role: 'ADMIN', defaultClassId: null },
   school: { id: 's', name: 'CEIP Lluís Vives' },
 };
 

@@ -67,6 +67,7 @@ import type { LookupPasswordReset } from './application/passwordResets/lookupPas
 import type { RevokePasswordReset } from './application/passwordResets/revokePasswordReset.js';
 import type { ListSchoolUsers } from './application/users/listSchoolUsers.js';
 import type { ManageSchoolUser } from './application/users/manageSchoolUser.js';
+import type { SetUserDefaultClass } from './application/users/setUserDefaultClass.js';
 import type { DatabasePing } from './application/health/databasePing.js';
 import type { Logger } from './infrastructure/logger.js';
 import { authRouter } from './presentation/auth/authRouter.js';
@@ -114,6 +115,7 @@ export interface AppDependencies {
   authenticateRequest: Pick<AuthenticateRequest, 'execute'>;
   listSchoolUsers: Pick<ListSchoolUsers, 'execute'>;
   manageSchoolUser: Pick<ManageSchoolUser, 'execute'>;
+  setUserDefaultClass: Pick<SetUserDefaultClass, 'execute'>;
   createInvitation: Pick<CreateInvitation, 'execute'>;
   listPendingInvitations: Pick<ListPendingInvitations, 'execute'>;
   revokeInvitation: Pick<RevokeInvitation, 'execute'>;
@@ -215,6 +217,7 @@ export function createApp({
   authenticateRequest,
   listSchoolUsers,
   manageSchoolUser,
+  setUserDefaultClass,
   createInvitation,
   listPendingInvitations,
   revokeInvitation,
@@ -321,6 +324,7 @@ export function createApp({
       authenticateRequest,
       listSchoolUsers,
       manageSchoolUser,
+      setUserDefaultClass,
       createPasswordReset,
       revokePasswordReset,
       logger,

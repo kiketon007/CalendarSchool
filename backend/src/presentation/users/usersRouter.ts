@@ -6,6 +6,8 @@ import type { CreatePasswordReset } from '../../application/passwordResets/creat
 import type { RevokePasswordReset } from '../../application/passwordResets/revokePasswordReset.js';
 import type { ListSchoolUsers } from '../../application/users/listSchoolUsers.js';
 import type { ManageSchoolUser } from '../../application/users/manageSchoolUser.js';
+import { parseSetDefaultClassRequest } from '../../application/users/setDefaultClassRequest.js';
+import type { SetUserDefaultClass } from '../../application/users/setUserDefaultClass.js';
 import type { SchoolUser } from '../../domain/user/schoolUser.js';
 import type { UserAction } from '../../domain/user/userManagement.js';
 import { UserNotFound } from '../../domain/user/userManagementErrors.js';
@@ -18,6 +20,7 @@ export interface UsersRouterDependencies {
   authenticateRequest: Pick<AuthenticateRequest, 'execute'>;
   listSchoolUsers: Pick<ListSchoolUsers, 'execute'>;
   manageSchoolUser: Pick<ManageSchoolUser, 'execute'>;
+  setUserDefaultClass: Pick<SetUserDefaultClass, 'execute'>;
   createPasswordReset: Pick<CreatePasswordReset, 'execute'>;
   revokePasswordReset: Pick<RevokePasswordReset, 'execute'>;
   logger: Logger;
@@ -41,7 +44,8 @@ function toResponse(user: SchoolUser) {
 
 /**
  * Rutas de los usuarios del colegio bajo `/api/users`, reservadas a los administradores: la lista
- * (US02_b1), el cambio de rol, la baja y la reactivación (US02_b2), y generar o revocar el enlace de
+ * (US02_b1), el cambio de rol, la baja y la reactivación (US02_b2), asignar la clase por defecto
+ * (US-COMEDOR-8) y generar o revocar el enlace de
  * restablecimiento de contraseña (US02_c). El `201` de la generación es la única respuesta que lleva
  * el enlace.
  */
@@ -49,6 +53,7 @@ export function usersRouter({
   authenticateRequest,
   listSchoolUsers,
   manageSchoolUser,
+  setUserDefaultClass,
   createPasswordReset,
   revokePasswordReset,
   logger,
@@ -86,6 +91,19 @@ export function usersRouter({
       role: parseChangeRoleRequest(req.body),
     })),
   );
+
+  router.put('/:id/default-class', async (req, res) => {
+    const { schoolId, userId: actorId } = getAuthenticatedUser(res);
+    // El id se valida antes que el cuerpo, como en el cambio de rol.
+    const userId = parseUserId(req.params.id);
+    const user = await setUserDefaultClass.execute({
+      schoolId,
+      actorId,
+      userId,
+      classId: parseSetDefaultClassRequest(req.body),
+    });
+    sendSuccess(res, toResponse(user));
+  });
 
   router.post('/:id/suspend', (req, res) =>
     manage(res, req.params.id, () => ({ type: 'suspend' })),

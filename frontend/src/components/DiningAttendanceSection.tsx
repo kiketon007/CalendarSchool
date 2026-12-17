@@ -8,6 +8,7 @@ import { Link, useNavigate } from 'react-router';
 import { coursesService, type Course } from '../services/coursesService';
 import { diningAttendanceService, type DiningToday } from '../services/diningAttendanceService';
 import { useSession } from '../session/SessionProvider';
+import { initialClassId } from '../utils/defaultClass';
 import { formatIsoDate } from '../utils/isoDates';
 import { ListSection } from './ListSection';
 
@@ -29,12 +30,15 @@ export function DiningAttendanceSection() {
   const navigate = useNavigate();
   const [state, setState] = useState<State>({ status: 'loading' });
   const [attempt, setAttempt] = useState(0);
-  const [classId, setClassId] = useState('');
+  // `null` mientras la persona no elige una a mano: entonces vale la clase por defecto de su sesión.
+  const [chosenClassId, setChosenClassId] = useState<string | null>(null);
   const mounted = useRef(false);
   const requestedAttempt = useRef<number | undefined>(undefined);
 
   const authenticated = session.status === 'authenticated';
   const isAdmin = session.status === 'authenticated' && session.data.user.role === 'ADMIN';
+  const defaultClassId =
+    session.status === 'authenticated' ? session.data.user.defaultClassId : null;
 
   useEffect(() => {
     mounted.current = true;
@@ -83,6 +87,11 @@ export function DiningAttendanceSection() {
   const titleId = 'dining-attendance-title';
   const withClasses =
     state.status === 'loaded' ? state.courses.filter(({ classes }) => classes.length > 0) : [];
+  // La clase por defecto solo vale si está entre las cargadas (puede haberse borrado con la sesión abierta);
+  // elegir otra a mano no se guarda: al volver a montar la sección vuelve a salir la de la sesión.
+  const classId =
+    chosenClassId ??
+    (state.status === 'loaded' ? initialClassId(state.courses, defaultClassId) : '');
   const canOpen = state.status === 'loaded' && (isAdmin || state.today.status === 'OPEN');
 
   return (
@@ -137,7 +146,7 @@ export function DiningAttendanceSection() {
                 <Form.Select
                   value={classId}
                   onChange={(event) => {
-                    setClassId(event.target.value);
+                    setChosenClassId(event.target.value);
                   }}
                 >
                   <option value="">{t('dining.attendance.section.classPlaceholder')}</option>

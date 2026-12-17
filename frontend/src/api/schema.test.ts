@@ -90,6 +90,7 @@ describe('generated API types', () => {
       firstName: string;
       lastName: string;
       role: 'ADMIN' | 'MEMBER';
+      defaultClassId: string | null;
     }>();
     expectTypeOf<Schemas['SessionSchool']>().toEqualTypeOf<{ id: string; name: string }>();
   });
@@ -136,6 +137,7 @@ describe('generated API types', () => {
       role: 'ADMIN' | 'MEMBER';
       status: 'ACTIVE' | 'SUSPENDED';
       passwordResetPending: boolean;
+      defaultClass: { id: string; name: string; courseName: string } | null;
       createdAt: string;
     }>();
     expectTypeOf<Schemas['SchoolUserListResponse']['data']>().toEqualTypeOf<

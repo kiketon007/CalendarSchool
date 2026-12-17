@@ -13,6 +13,22 @@ export interface AppliedUserChange {
   readonly revokedSessions: number;
 }
 
+/** Resultado de asignar o quitar la clase por defecto de un usuario. */
+export type SetDefaultClassOutcome =
+  /** El usuario no es de este colegio, no existe o está `DELETED`. */
+  | { readonly status: 'USER_NOT_FOUND' }
+  /** La clase no existe o es de otro colegio. */
+  | { readonly status: 'CLASS_NOT_FOUND' }
+  | {
+      readonly status: 'UPDATED';
+      /** El usuario tras la operación, con los mismos campos que el listado. */
+      readonly user: SchoolUser;
+      /** La clase por defecto que tenía antes, o `null`. */
+      readonly previousClassId: string | null;
+      /** `false` si ya tenía esa clase y no se escribió nada. */
+      readonly changed: boolean;
+    };
+
 /**
  * Puerto de los usuarios de un colegio. El colegio es siempre un parámetro obligatorio, tomado de
  * la identidad de la petición: ningún método lee ni escribe datos de un colegio sin indicarlo.
@@ -47,4 +63,20 @@ export interface SchoolUserRepository {
     /** Regla de negocio; recibe la instantánea sin el usuario que actúa, que conoce el caso de uso. */
     plan: (snapshot: Omit<UserChangeSnapshot, 'actorId'>) => UserChange | null;
   }): Promise<AppliedUserChange | null>;
+
+  /**
+   * Asigna (`classId`) o quita (`null`) la clase por defecto de un usuario. Comprueba primero, sin
+   * bloqueo, que el usuario es del colegio y no está `DELETED` (su `USER_NOT_FOUND` gana a una clase
+   * inexistente); después, en una transacción, bloquea la clase (`FOR SHARE`, del colegio) y luego al
+   * usuario (`FOR UPDATE`), el mismo orden que el borrado de una clase, y escribe solo si el valor
+   * cambia. Acepta usuarios `SUSPENDED`. No bloquea el colegio.
+   *
+   * @throws DatabaseUnavailable si la base de datos no responde
+   */
+  setDefaultClass(input: {
+    schoolId: string;
+    userId: string;
+    classId: string | null;
+    now: Date;
+  }): Promise<SetDefaultClassOutcome>;
 }

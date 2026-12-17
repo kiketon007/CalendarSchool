@@ -22,6 +22,7 @@ erDiagram
     courses ||--o{ classes : "course_id (CASCADE)"
     courses |o--o{ students : "course_id (SET NULL)"
     classes |o--o{ students : "class_id (SET NULL)"
+    classes |o--o{ users : "default_class_id (SET NULL)"
     schools ||--o{ students : "school_id"
 
     schools ||--o{ professors : "school_id"
@@ -66,6 +67,7 @@ erDiagram
     users {
         uuid id PK
         uuid school_id FK
+        uuid default_class_id FK "clase por defecto, SET NULL"
         varchar email UK
         enum role "ADMIN, MEMBER"
         enum status "ACTIVE, SUSPENDED, DELETED"

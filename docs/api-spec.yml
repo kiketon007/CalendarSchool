@@ -734,6 +734,52 @@ paths:
           $ref: '#/components/responses/InternalError'
         '503':
           $ref: '#/components/responses/ServiceUnavailable'
+  /api/users/{id}/default-class:
+    put:
+      tags: [Users]
+      operationId: setUserDefaultClass
+      summary: Asigna o quita la clase por defecto de un usuario del colegio
+      security:
+        - bearerAuth: []
+      description: |
+        Asigna a un usuario la clase que `/comedor` le muestra ya elegida en «Pasar lista»
+        (`classId`), o se la quita (`classId: null`). No impide pasar lista a ninguna otra clase.
+        Solo para el rol `ADMIN`; el colegio y el usuario que actúa salen siempre de la sesión.
+
+        Orden de las comprobaciones: autenticación (`401`) → rol (`403`) → identificador (`404`) →
+        cuerpo (`400` con `REQUIRED` o `INVALID_FORMAT` en `classId`) → usuario del colegio (`404`, que
+        gana a una clase inexistente) → clase del colegio (`400` con `NOT_FOUND` en `classId`). Se acepta también para un usuario `SUSPENDED`,
+        que conserva su clase al reactivarse. Una misma clase puede ser la de varios usuarios, y
+        asignar la que ya tiene responde `200` sin escribir.
+
+        La clase se guarda en el usuario y se vacía sola al borrar la clase o su curso (el usuario
+        no se borra). El cambio llega a la sesión abierta del usuario al renovarla: el servidor lo
+        lee de la base de datos en `POST /api/auth/refresh`.
+      parameters:
+        - $ref: '#/components/parameters/UserId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SetUserDefaultClassRequest'
+            example:
+              classId: 0190a2c4-7a1e-7c3b-9d52-3f6a1b8e4d10
+      responses:
+        '200':
+          $ref: '#/components/responses/SchoolUserUpdated'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/UserNotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
   /api/users/{id}/suspend:
     post:
       tags: [Users]
@@ -5649,7 +5695,7 @@ components:
     SchoolUser:
       type: object
       description: Usuario de un colegio; nunca incluye el hash de la contraseña ni datos de consentimiento
-      required: [id, firstName, lastName, email, role, status, passwordResetPending, createdAt]
+      required: [id, firstName, lastName, email, role, status, passwordResetPending, defaultClass, createdAt]
       additionalProperties: false
       properties:
         id:
@@ -5673,6 +5719,13 @@ components:
           description: |
             `true` si el usuario tiene un enlace de restablecimiento de contraseña pendiente (no
             usado, no revocado y no caducado)
+        defaultClass:
+          description: |
+            Clase que `/comedor` le muestra elegida al pasar lista, con el nombre actual de la clase
+            y de su curso, o `null` si no tiene (nunca la ha tenido o se borró la clase)
+          oneOf:
+            - $ref: '#/components/schemas/SchoolUserDefaultClass'
+            - type: 'null'
         createdAt:
           type: string
           format: date-time
@@ -5688,6 +5741,32 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/SchoolUser'
+    SchoolUserDefaultClass:
+      type: object
+      required: [id, name, courseName]
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          example: A
+        courseName:
+          type: string
+          example: 1º Primaria
+    SetUserDefaultClassRequest:
+      type: object
+      required: [classId]
+      additionalProperties: true
+      description: Las propiedades desconocidas se ignoran; el colegio nunca se lee del cuerpo
+      properties:
+        classId:
+          description: Clase del colegio que se asigna, o `null` para quitar la clase por defecto
+          oneOf:
+            - type: string
+              format: uuid
+            - type: 'null'
     ChangeUserRoleRequest:
       type: object
       required: [role]
@@ -9291,7 +9370,7 @@ components:
           const: 900
     SessionUser:
       type: object
-      required: [id, email, firstName, lastName, role]
+      required: [id, email, firstName, lastName, role, defaultClassId]
       additionalProperties: false
       properties:
         id:
@@ -9306,6 +9385,14 @@ components:
         role:
           type: string
           enum: [ADMIN, MEMBER]
+        defaultClassId:
+          description: |
+            Identificador de la clase por defecto del usuario (`/comedor` la muestra elegida), o `null`.
+            Es un dato de presentación: no forma parte de la identidad ni del access token
+          oneOf:
+            - type: string
+              format: uuid
+            - type: 'null'
     SessionSchool:
       type: object
       required: [id, name]

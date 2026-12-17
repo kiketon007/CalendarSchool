@@ -28,6 +28,7 @@ function stored(
       lastName: 'García-López',
       role: 'ADMIN',
       status: overrides.status ?? 'ACTIVE',
+      defaultClassId: null,
     },
     school: { id: 'school-1', name: 'CEIP Lluís Vives' },
   };
