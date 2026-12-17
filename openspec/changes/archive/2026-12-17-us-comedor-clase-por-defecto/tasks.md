@@ -170,9 +170,9 @@
 
 ## 13. Despliegue y comprobación en producción
 
-- [ ] 13.1 Abrir la PR con los grupos 0–12 y, tras integrarla la persona usuaria, verificar el despliegue automático (con la migración) y el smoke test
-- [ ] 13.2 Comprobar en producción:
+- [x] 13.1 Abrir la PR con los grupos 0–12 y, tras integrarla la persona usuaria, verificar el despliegue automático (con la migración) y el smoke test
+- [x] 13.2 Comprobar en producción:
   - que `/usuarios` y `/comedor` sirven la SPA con la CSP y que el bundle contiene el cambio;
   - que `PUT /api/users/{id}/default-class` responde `401` sin token;
   - que la persona usuaria, con un navegador real, asigna como `ADMIN` una clase por defecto (a sí misma o a un `MEMBER`) y la ve elegida en «Pasar lista».
-- [ ] 13.3 Documentar el resultado en `reports/<fecha>-step-13-production-clase-por-defecto.md`
+- [x] 13.3 Documentar el resultado en `reports/<fecha>-step-13-production-clase-por-defecto.md`
