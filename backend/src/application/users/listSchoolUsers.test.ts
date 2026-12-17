@@ -15,6 +15,7 @@ const USERS: SchoolUser[] = [
     role: 'ADMIN',
     status: 'ACTIVE',
     passwordResetPending: true,
+    defaultClass: null,
     createdAt: new Date('2026-10-07T09:30:00Z'),
   },
   {
@@ -25,6 +26,7 @@ const USERS: SchoolUser[] = [
     role: 'MEMBER',
     status: 'SUSPENDED',
     passwordResetPending: false,
+    defaultClass: null,
     createdAt: new Date('2026-10-08T09:30:00Z'),
   },
 ];

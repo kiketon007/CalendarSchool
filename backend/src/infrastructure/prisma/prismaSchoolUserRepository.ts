@@ -2,6 +2,7 @@ import type { SchoolUser } from '../../domain/user/schoolUser.js';
 import type {
   AppliedUserChange,
   SchoolUserRepository,
+  SetDefaultClassOutcome,
 } from '../../domain/user/schoolUserRepository.js';
 import type { PrismaClient } from './createPrismaClient.js';
 import { translateDatabaseErrors } from './translateDatabaseErrors.js';
@@ -15,6 +16,10 @@ const BASE_FIELDS = {
   role: true,
   status: true,
   createdAt: true,
+  // Nombre actual de la clase y de su curso, en la misma consulta (sin una por usuario).
+  defaultClass: {
+    select: { id: true, name: true, course: { select: { name: true } } },
+  },
 } as const;
 
 /** Campos de la lista más los restablecimientos pendientes en `now` (sin leer el hash del token). */
@@ -30,9 +35,10 @@ function fieldsAt(now: Date) {
   } as const;
 }
 
-type SchoolUserRow = Omit<SchoolUser, 'status' | 'passwordResetPending'> & {
+type SchoolUserRow = Omit<SchoolUser, 'status' | 'passwordResetPending' | 'defaultClass'> & {
   status: string;
   accessLinks: unknown[];
+  defaultClass: { id: string; name: string; course: { name: string } } | null;
 };
 
 /** Compara con la intercalación del castellano: ignora mayúsculas y ordena las vocales con tilde con su letra. */
@@ -42,11 +48,15 @@ function compare(a: string, b: string): number {
 
 /** Tipa como usuario de la lista una fila ya filtrada por estado (`ACTIVE` o `SUSPENDED`). */
 function toSchoolUser(row: SchoolUserRow): SchoolUser {
-  const { accessLinks, ...fields } = row;
+  const { accessLinks, defaultClass, ...fields } = row;
   return {
     ...fields,
     status: row.status as SchoolUser['status'],
     passwordResetPending: accessLinks.length > 0,
+    defaultClass:
+      defaultClass === null
+        ? null
+        : { id: defaultClass.id, name: defaultClass.name, courseName: defaultClass.course.name },
   };
 }
 
@@ -109,6 +119,68 @@ export class PrismaSchoolUserRepository implements SchoolUserRepository {
           user: toSchoolUser(updated),
           change,
           revokedSessions: revoked.count,
+        };
+      }),
+    );
+  }
+
+  async setDefaultClass({
+    schoolId,
+    userId,
+    classId,
+    now,
+  }: Parameters<SchoolUserRepository['setDefaultClass']>[0]): Promise<SetDefaultClassOutcome> {
+    return translateDatabaseErrors(() =>
+      this.prisma.$transaction(async (transaction): Promise<SetDefaultClassOutcome> => {
+        // El `404` del usuario gana a una clase inexistente: se comprueba antes, sin bloqueo.
+        const exists = await transaction.user.findFirst({
+          where: { id: userId, schoolId, status: { in: ['ACTIVE', 'SUSPENDED'] } },
+          select: { id: true },
+        });
+        if (exists === null) {
+          return { status: 'USER_NOT_FOUND' };
+        }
+
+        // Primero la clase y después el usuario: es el orden del borrado de una clase (la cascada
+        // borra la clase y el `SET NULL` actualiza después a los usuarios), así que no hay ciclos. El
+        // `FOR SHARE` hace esperar al borrado hasta que termine esta asignación; si el borrado
+        // confirmó antes, la clase ya no existe. La clase debe ser del colegio (por su curso).
+        if (classId !== null) {
+          const classes = await transaction.$queryRaw<{ id: string }[]>`
+            SELECT c.id FROM classes c JOIN courses co ON co.id = c.course_id
+            WHERE c.id = ${classId}::uuid AND co.school_id = ${schoolId}::uuid
+            FOR SHARE OF c`;
+          if (classes.length === 0) {
+            return { status: 'CLASS_NOT_FOUND' };
+          }
+        }
+
+        const locked = await transaction.$queryRaw<{ default_class_id: string | null }[]>`
+          SELECT default_class_id FROM users
+          WHERE id = ${userId}::uuid AND school_id = ${schoolId}::uuid AND status <> 'DELETED'
+          FOR UPDATE`;
+        const current = locked[0];
+        if (current === undefined) {
+          return { status: 'USER_NOT_FOUND' };
+        }
+
+        const changed = current.default_class_id !== classId;
+        if (changed) {
+          await transaction.user.update({
+            where: { id: userId },
+            data: { defaultClassId: classId },
+            select: { id: true },
+          });
+        }
+        const row = await transaction.user.findUniqueOrThrow({
+          where: { id: userId },
+          select: fieldsAt(now),
+        });
+        return {
+          status: 'UPDATED',
+          user: toSchoolUser(row),
+          previousClassId: current.default_class_id,
+          changed,
         };
       }),
     );

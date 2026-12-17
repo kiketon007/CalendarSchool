@@ -60,6 +60,7 @@ El diagrama entidad-relación está en [`MODELO_DATOS_DIAGRAMA.md`](./MODELO_DAT
 | `dining_calendars`, `dining_closed_days`, `dining_prices` | `DiningCalendar`, `DiningClosedDay`, `DiningPrice` | `20261214120000_add_dining_calendars` | US-COMEDOR-1 |
 | `dining_attendance_lists`, `dining_attendances` (y se retira `students_cafeteria_check`) | `DiningAttendanceList`, `DiningAttendance` | `20261215131504_add_dining_attendance` | US-COMEDOR-2 |
 | `dining_attendance_lists.class_name` y `course_name` | `DiningAttendanceList` | `20261216081230_add_dining_list_names` | US-COMEDOR-3 |
+| `users.default_class_id` | `User`, `SchoolClass` | `20261217170755_user_default_class` | US-COMEDOR-8 |
 | `schedule_generations.engine` (columna) | `ScheduleGeneration` | `20261110093415_schedule_generation_engine` | US-ALGO-ORTOOLS |
 
 `20261006201558_init` es la migración inicial vacía. US08, US-SUBJECT_b/c, US19, US20, US-PROF-SUMMARY y las historias de ver el horario no tienen migración: reutilizan tablas existentes.
@@ -128,11 +129,12 @@ Usuarios con cuenta. Cada usuario pertenece a un único colegio y no está vincu
 | `status` | `UserStatus` | NOT NULL, DEFAULT `ACTIVE` | |
 | `privacy_policy_accepted_at` | TIMESTAMPTZ | NULL | Instante en que se aceptó la política de privacidad |
 | `privacy_policy_version` | VARCHAR(20) | NULL | Versión (`AAAA-MM-DD`) de la política aceptada; coincide con `PRIVACY_POLICY_VERSION` y con `privacyPolicy.lastUpdated` de `es.json` y `en.json` |
+| `default_class_id` | UUID | NULL, FK → `classes.id` `ON DELETE SET NULL` | Clase por defecto del usuario: la que `/comedor` le muestra elegida en «Pasar lista» (US-COMEDOR-8). Se vacía sola al borrar la clase o su curso (el usuario no se borra); renombrar la clase la conserva. Una clase puede ser la de varios usuarios |
 | `created_at`, `updated_at` | TIMESTAMPTZ | NOT NULL | |
 
-Índices: PK `id`; UNIQUE `email`; IX `school_id`. CHECK `users_privacy_policy_acceptance_check`: las dos columnas de la política van juntas o ninguna.
+Índices: PK `id`; UNIQUE `email`; IX `school_id`; IX `default_class_id`. CHECK `users_privacy_policy_acceptance_check`: las dos columnas de la política van juntas o ninguna.
 
-Reglas de la aplicación: el usuario que registra el colegio es `ADMIN`; el resto entra por invitación. El registro y la aceptación de una invitación rellenan la política (la columna sigue admitiendo `NULL` porque el diseño original preveía aceptarla más tarde). Cada colegio tiene siempre al menos un `ADMIN` `ACTIVE` (`409 LAST_ADMIN_REQUIRED`). No hay verificación de email.
+Reglas de la aplicación: el usuario que registra el colegio es `ADMIN`; el resto entra por invitación. El registro y la aceptación de una invitación rellenan la política (la columna sigue admitiendo `NULL` porque el diseño original preveía aceptarla más tarde). Cada colegio tiene siempre al menos un `ADMIN` `ACTIVE` (`409 LAST_ADMIN_REQUIRED`). No hay verificación de email. La clase por defecto solo la asigna un `ADMIN` (`PUT /api/users/{id}/default-class`) y la base de datos no garantiza que sea del colegio del usuario (la cadena es clase → curso → colegio y no cabe en una clave ajena simple): lo valida la aplicación, que bloquea la clase (`FOR SHARE`) antes que al usuario (`FOR UPDATE`), el mismo orden que el borrado de una clase.
 
 ### refresh_tokens
 

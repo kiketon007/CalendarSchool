@@ -29,6 +29,7 @@ const session: SessionData = {
     firstName: 'José María',
     lastName: 'García-López',
     role: 'ADMIN',
+    defaultClassId: null,
   },
   school: { id: '0192f5a0-0000-7000-8000-000000000001', name: 'CEIP Lluís Vives' },
 };

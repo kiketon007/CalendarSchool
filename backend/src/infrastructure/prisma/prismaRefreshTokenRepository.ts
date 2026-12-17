@@ -34,6 +34,7 @@ export class PrismaRefreshTokenRepository implements RefreshTokenRepository {
               lastName: true,
               role: true,
               status: true,
+              defaultClassId: true,
               school: { select: { id: true, name: true } },
             },
           },

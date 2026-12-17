@@ -37,7 +37,7 @@ const created: RegisterOutcome = {
 
 const sessionData: SessionData = {
   session: { accessToken: 'signed.access.token', expiresIn: 900 },
-  user: { ...created.data.user, role: 'ADMIN' },
+  user: { ...created.data.user, role: 'ADMIN', defaultClassId: null },
   school: { id: created.data.school.id, name: created.data.school.name },
 };
 const authenticated: RefreshOutcome = { status: 'authenticated', data: sessionData };

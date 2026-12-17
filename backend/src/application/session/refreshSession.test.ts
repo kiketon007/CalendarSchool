@@ -14,7 +14,12 @@ const TOKEN_HASH = 'f'.repeat(64);
 const ACCESS_TOKEN = 'signed.access.token';
 
 function stored(
-  overrides: { expiresAt?: Date; revokedAt?: Date | null; status?: UserStatus } = {},
+  overrides: {
+    expiresAt?: Date;
+    revokedAt?: Date | null;
+    status?: UserStatus;
+    defaultClassId?: string | null;
+  } = {},
 ): RefreshTokenWithOwner {
   return {
     token: {
@@ -31,6 +36,7 @@ function stored(
       lastName: 'García-López',
       role: 'ADMIN',
       status: overrides.status ?? 'ACTIVE',
+      defaultClassId: overrides.defaultClassId ?? null,
     },
     school: { id: 'school-1', name: 'CEIP Lluís Vives' },
   };
@@ -77,8 +83,23 @@ describe('RefreshSession', () => {
         firstName: 'José María',
         lastName: 'García-López',
         role: 'ADMIN',
+        defaultClassId: null,
       },
       school: { id: 'school-1', name: 'CEIP Lluís Vives' },
+    });
+  });
+
+  it('returns the default class id of the user, which the access token does not carry', async () => {
+    findByHash.mockResolvedValue(stored({ defaultClassId: 'class-1' }));
+
+    const result = await refreshSession.execute(PLAIN_TOKEN, CONTEXT);
+
+    expect(result.user.defaultClassId).toBe('class-1');
+    expect(issueAccessToken).toHaveBeenCalledWith({
+      userId: 'user-1',
+      schoolId: 'school-1',
+      role: 'ADMIN',
+      sessionId: 'refresh-token-id',
     });
   });
 

@@ -8,6 +8,7 @@ import Table from 'react-bootstrap/Table';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 import { ConfirmSuspendModal } from '../components/ConfirmSuspendModal';
+import { DefaultClassModal, type DefaultClassFailure } from '../components/DefaultClassModal';
 import { GeneratedLinkPanel } from '../components/GeneratedLinkPanel';
 import { InvitationsSection } from '../components/InvitationsSection';
 import {
@@ -18,6 +19,7 @@ import {
   type UserActionOutcome,
 } from '../services/usersService';
 import { useSession } from '../session/SessionProvider';
+import { classLabel } from '../utils/defaultClass';
 
 type ListState =
   { status: 'loading' } | { status: 'loaded'; users: SchoolUser[] } | { status: 'error' };
@@ -29,6 +31,7 @@ type ActionError =
   | 'userNotActive'
   | 'notFound'
   | 'unavailable'
+  | 'defaultClassUnavailable'
   | 'passwordResetUserNotActive'
   | 'passwordResetUnavailable'
   | 'passwordResetRevokeUnavailable';
@@ -63,6 +66,9 @@ export function UsersPage() {
   // El usuario de la baja se conserva al cerrar el diálogo para que su texto no cambie mientras se oculta.
   const [suspendTarget, setSuspendTarget] = useState<SchoolUser | null>(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
+  // Igual que la baja: el usuario de la clase por defecto se conserva al cerrar el diálogo.
+  const [defaultClassTarget, setDefaultClassTarget] = useState<SchoolUser | null>(null);
+  const [defaultClassOpen, setDefaultClassOpen] = useState(false);
   const [generatedReset, setGeneratedReset] = useState<GeneratedReset | null>(null);
   // Para no actualizar nada tras desmontar (la respuesta puede llegar con la página ya cerrada).
   const mounted = useRef(false);
@@ -256,6 +262,34 @@ export function UsersPage() {
     }
   }
 
+  /** La clase por defecto quedó guardada: se sustituye la fila y, si es la propia, se renueva la sesión para que `/comedor` la vea. */
+  function defaultClassUpdated(user: SchoolUser) {
+    setDefaultClassOpen(false);
+    replaceUser(user);
+    if (user.id === actorId) {
+      void refresh();
+    }
+  }
+
+  /** El guardado de la clase por defecto falló fuera del diálogo: se cierra y se sigue el camino de las demás acciones. */
+  function defaultClassFailed(failure: DefaultClassFailure) {
+    setDefaultClassOpen(false);
+    switch (failure) {
+      case 'notFound':
+        reloadAfterNotFound();
+        break;
+      case 'forbidden':
+        leaveForOnboarding();
+        break;
+      case 'unauthenticated':
+        // `AuthenticatedLayout` ya lleva a /login al quedar la sesión sin validez.
+        break;
+      case 'unavailable':
+        setActionError('defaultClassUnavailable');
+        break;
+    }
+  }
+
   function confirmSuspend() {
     setConfirmOpen(false);
     if (suspendTarget) {
@@ -311,6 +345,7 @@ export function UsersPage() {
               <th scope="col">{t('users.columns.email')}</th>
               <th scope="col">{t('users.columns.role')}</th>
               <th scope="col">{t('users.columns.status')}</th>
+              <th scope="col">{t('users.columns.defaultClass')}</th>
               <th scope="col">{t('users.columns.createdAt')}</th>
               <th scope="col">{t('users.actions.header')}</th>
             </tr>
@@ -335,6 +370,11 @@ export function UsersPage() {
                         {t('users.passwordReset.pending')}
                       </Badge>
                     )}
+                  </td>
+                  <td>
+                    {user.defaultClass === null
+                      ? t('users.defaultClass.none')
+                      : classLabel(user.defaultClass)}
                   </td>
                   <td>{dateFormat.format(new Date(user.createdAt))}</td>
                   <td>
@@ -374,6 +414,21 @@ export function UsersPage() {
                               {t('users.actions.suspend')}
                             </Button>
                           )}
+                          <Button
+                            variant="outline-secondary"
+                            size="sm"
+                            disabled={isPending}
+                            aria-label={t('users.defaultClass.actionFor', {
+                              name: `${user.firstName} ${user.lastName}`,
+                              interpolation: { escapeValue: false },
+                            })}
+                            onClick={() => {
+                              setDefaultClassTarget(user);
+                              setDefaultClassOpen(true);
+                            }}
+                          >
+                            {t('users.defaultClass.action')}
+                          </Button>
                           <Button
                             variant="outline-secondary"
                             size="sm"
@@ -418,6 +473,15 @@ export function UsersPage() {
 
       <InvitationsSection onForbidden={leaveForOnboarding} />
 
+      <DefaultClassModal
+        show={defaultClassOpen}
+        user={defaultClassTarget}
+        onCancel={() => {
+          setDefaultClassOpen(false);
+        }}
+        onUpdated={defaultClassUpdated}
+        onFailed={defaultClassFailed}
+      />
       <ConfirmSuspendModal
         show={confirmOpen}
         userName={suspendTarget ? `${suspendTarget.firstName} ${suspendTarget.lastName}` : ''}

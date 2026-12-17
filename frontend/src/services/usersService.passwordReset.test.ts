@@ -17,6 +17,7 @@ const user: SchoolUser = {
   role: 'MEMBER',
   status: 'ACTIVE',
   passwordResetPending: true,
+  defaultClass: null,
   createdAt: '2026-10-07T09:30:00.000Z',
 };
 

@@ -13,6 +13,7 @@ const users: SchoolUser[] = [
     role: 'ADMIN',
     status: 'ACTIVE',
     passwordResetPending: false,
+    defaultClass: null,
     createdAt: '2026-10-07T09:30:00.000Z',
   },
 ];

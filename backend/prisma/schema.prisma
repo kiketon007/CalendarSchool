@@ -196,7 +196,12 @@ model User {
   updatedDiningLists       DiningAttendanceList[] @relation("DiningListUpdatedBy")
   updatedDiningAttendances DiningAttendance[]
 
+  /// Clase que `/comedor` le muestra elegida en «Pasar lista» (US-COMEDOR-8). Se vacía sola al borrar la clase o su curso.
+  defaultClassId String?      @map("default_class_id") @db.Uuid
+  defaultClass   SchoolClass? @relation("UserDefaultClass", fields: [defaultClassId], references: [id], onDelete: SetNull)
+
   @@index([schoolId])
+  @@index([defaultClassId])
   @@map("users")
 }
 
@@ -332,6 +337,9 @@ model SchoolClass {
   course         Course     @relation(fields: [courseId], references: [id], onDelete: Cascade)
   tutor          Professor? @relation(fields: [tutorId], references: [id], onDelete: SetNull)
   students       Student[]
+
+  /// Usuarios que tienen esta clase como clase por defecto (US-COMEDOR-8).
+  defaultForUsers User[] @relation("UserDefaultClass")
 
   /// Profesores que imparten asignaturas en esta clase (US-PROF-ASSIGN).
   assignments ProfessorAssignment[]

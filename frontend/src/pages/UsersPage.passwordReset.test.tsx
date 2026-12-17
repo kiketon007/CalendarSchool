@@ -22,6 +22,7 @@ const sessionData: SessionData = {
     firstName: 'José María',
     lastName: 'García-López',
     role: 'ADMIN',
+    defaultClassId: null,
   },
   school: { id: '0192f5a0-0000-7000-8000-000000000001', name: 'CEIP Lluís Vives' },
 };
@@ -33,6 +34,7 @@ function userWith(overrides: Partial<SchoolUser> & Pick<SchoolUser, 'id' | 'emai
     role: 'MEMBER',
     status: 'ACTIVE',
     passwordResetPending: false,
+    defaultClass: null,
     createdAt: '2026-10-08T09:30:00.000Z',
     ...overrides,
   };

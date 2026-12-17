@@ -20,6 +20,7 @@ const sessionData: SessionData = {
     firstName: 'José María',
     lastName: 'García-López',
     role: 'ADMIN',
+    defaultClassId: null,
   },
   school: { id: '0192f5a0-0000-7000-8000-000000000001', name: 'CEIP Lluís Vives' },
 };
@@ -33,6 +34,7 @@ const users: SchoolUser[] = [
     role: 'ADMIN',
     status: 'ACTIVE',
     passwordResetPending: false,
+    defaultClass: null,
     createdAt: '2026-10-07T09:30:00.000Z',
   },
   {
@@ -43,6 +45,7 @@ const users: SchoolUser[] = [
     role: 'MEMBER',
     status: 'SUSPENDED',
     passwordResetPending: false,
+    defaultClass: null,
     createdAt: '2026-10-08T09:30:00.000Z',
   },
 ];
@@ -113,16 +116,18 @@ describe('UsersPage', () => {
       es.users.columns.email,
       es.users.columns.role,
       es.users.columns.status,
+      es.users.columns.defaultClass,
       es.users.columns.createdAt,
       es.users.actions.header,
     ]);
     const [, admin, member] = within(table).getAllByRole('row');
-    expect(within(admin as HTMLElement).getAllByRole('cell')).toHaveLength(7);
+    expect(within(admin as HTMLElement).getAllByRole('cell')).toHaveLength(8);
     expect(admin).toHaveTextContent('José María');
     expect(admin).toHaveTextContent('García-López');
     expect(admin).toHaveTextContent('jose.garcia@example.com');
     expect(admin).toHaveTextContent(es.users.role.ADMIN);
     expect(admin).toHaveTextContent(es.users.status.ACTIVE);
+    expect(admin).toHaveTextContent(es.users.defaultClass.none);
     expect(admin).toHaveTextContent(formattedDate('2026-10-07T09:30:00.000Z'));
     expect(member).toHaveTextContent(es.users.role.MEMBER);
     expect(member).toHaveTextContent(es.users.status.SUSPENDED);

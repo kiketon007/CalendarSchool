@@ -21,6 +21,7 @@ const USERS: SchoolUser[] = [
     role: 'ADMIN',
     status: 'ACTIVE',
     passwordResetPending: true,
+    defaultClass: null,
     createdAt: new Date('2026-10-07T09:30:00Z'),
   },
 ];
@@ -66,6 +67,7 @@ describe('GET /api/users', () => {
           role: 'ADMIN',
           status: 'ACTIVE',
           passwordResetPending: true,
+          defaultClass: null,
           createdAt: '2026-10-07T09:30:00.000Z',
         },
       ],

@@ -29,6 +29,7 @@ function schoolUser(overrides: Partial<SchoolUser> = {}): SchoolUser {
     role: 'MEMBER',
     status: 'ACTIVE',
     passwordResetPending: false,
+    defaultClass: null,
     createdAt: new Date('2026-10-07T09:30:00Z'),
     ...overrides,
   };
