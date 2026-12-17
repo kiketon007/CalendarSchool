@@ -360,7 +360,8 @@ describe('dining reports', () => {
               expect(names[3]).to.contain('Zapata, Ana');
             });
 
-            toggle('1º Primaria A').click().should('have.attr', 'aria-expanded', 'false');
+            toggle('1º Primaria A').click();
+            toggle('1º Primaria A').should('have.attr', 'aria-expanded', 'false');
             cy.contains('Abad, Luis').should('not.be.visible');
             toggle('1º Primaria A').click();
             toggle('1º Primaria B').click();
