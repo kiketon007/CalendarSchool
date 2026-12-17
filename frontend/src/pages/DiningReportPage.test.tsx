@@ -120,6 +120,78 @@ describe('DiningReportPage', () => {
 
   const where = () => screen.getByTestId('where').textContent;
 
+  describe('the calendar tab by month', () => {
+    it('shows the days grouped by month, folded, with no request per month', async () => {
+      renderPage('?vista=calendario');
+
+      const button = await screen.findByRole('button', {
+        name: 'Ver los días de noviembre de 2026',
+      });
+      expect(button).toHaveAttribute('aria-expanded', 'false');
+      expect(screen.getByRole('rowheader', { name: 'Noviembre de 2026' })).toBeInTheDocument();
+      expect(screen.queryByRole('columnheader', { name: texts.tables.date })).toBeNull();
+      expect(get).toHaveBeenCalledTimes(1);
+    });
+
+    it('expands a month with its days', async () => {
+      renderPage('?vista=calendario');
+      const user = userEvent.setup();
+
+      await user.click(
+        await screen.findByRole('button', { name: 'Ver los días de noviembre de 2026' }),
+      );
+
+      expect(screen.getByRole('columnheader', { name: texts.tables.date })).toBeInTheDocument();
+      expect(screen.getAllByText(texts.status.NO_LIST).length).toBeGreaterThan(0);
+    });
+
+    it('keeps the month tab with its days, not grouped', async () => {
+      renderPage('?vista=mes&mes=2026-11');
+
+      expect(
+        await screen.findByRole('columnheader', { name: texts.tables.date }),
+      ).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /Ver los días de/u })).toBeNull();
+    });
+
+    it('folds every month again after going to another tab and back', async () => {
+      renderPage('?vista=calendario');
+      const user = userEvent.setup();
+      await user.click(
+        await screen.findByRole('button', { name: 'Ver los días de noviembre de 2026' }),
+      );
+
+      await user.click(screen.getByRole('link', { name: texts.tabs.month }));
+      await screen.findByRole('columnheader', { name: texts.tables.date });
+      await user.click(screen.getByRole('link', { name: texts.tabs.calendar }));
+
+      expect(
+        await screen.findByRole('button', { name: 'Ver los días de noviembre de 2026' }),
+      ).toHaveAttribute('aria-expanded', 'false');
+    });
+
+    it('exports the calendar by month and the month by day', async () => {
+      const user = userEvent.setup();
+      const { unmount } = renderPage('?vista=calendario');
+      await screen.findByRole('button', { name: 'Ver los días de noviembre de 2026' });
+
+      await user.click(screen.getByRole('button', { name: texts.export.button }));
+
+      const calendarFile = vi.mocked(downloadFile).mock.calls[0]?.[0];
+      expect(calendarFile?.content).toContain(`<caption>${texts.months.title}</caption>`);
+      expect(calendarFile?.content).not.toContain(`<caption>${texts.tables.daysTitle}</caption>`);
+      unmount();
+
+      renderPage('?vista=mes&mes=2026-11');
+      await screen.findByRole('columnheader', { name: texts.tables.date });
+      await user.click(screen.getByRole('button', { name: texts.export.button }));
+
+      const monthFile = vi.mocked(downloadFile).mock.calls[1]?.[0];
+      expect(monthFile?.content).toContain(`<caption>${texts.tables.daysTitle}</caption>`);
+      expect(monthFile?.content).not.toContain(`<caption>${texts.months.title}</caption>`);
+    });
+  });
+
   describe('the students of a class of the day', () => {
     const toggleOf = (name: string) => screen.findByRole('button', { name });
 

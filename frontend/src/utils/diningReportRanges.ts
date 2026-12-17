@@ -50,6 +50,21 @@ export function reportMonths({ startDate, endDate }: ReportPeriod): ReportMonth[
   }
 }
 
+/** El nombre de un mes `AAAA-MM` en el formato del idioma («septiembre de 2026», «September 2026»). */
+export function monthLabel(key: string, locale: string): string {
+  return new Intl.DateTimeFormat(locale, {
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+  }).format(new Date(`${key}-01T00:00:00Z`));
+}
+
+/** El nombre de un mes con mayúscula inicial, para un título o una fila («Septiembre de 2026»). */
+export function monthTitle(key: string, locale: string): string {
+  const label = monthLabel(key, locale);
+  return label.charAt(0).toLocaleUpperCase(locale) + label.slice(1);
+}
+
 /** El rango de un mes `AAAA-MM` recortado al periodo, o `undefined` si el mes no lo toca. */
 export function monthRange(key: string, period: ReportPeriod): ReportMonth | undefined {
   return reportMonths(period).find((month) => month.key === key);

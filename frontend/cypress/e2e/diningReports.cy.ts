@@ -233,6 +233,10 @@ describe('dining reports', () => {
     seedSchool(admin, ({ calendarId, today }) => {
       cy.visit(`/comedor/calendarios/${calendarId}/informe?vista=calendario`);
       attendees().should('have.text', '4');
+      // Los días van dentro de sus meses: se abren todos para ver sus estados.
+      cy.get('button[aria-label^="Ver los días de"]').each(($button) => {
+        cy.wrap($button).click();
+      });
       cy.contains('td', report.status.COMPLETE).should('exist');
       cy.contains('td', report.status.INCOMPLETE).should('exist');
       cy.contains('td', report.status.NO_LIST).should('exist');
@@ -248,6 +252,10 @@ describe('dining reports', () => {
         expect(html).to.contain('@page { size: A4');
         expect(html).to.contain('26,00');
         expect(html).to.not.contain('<button');
+        // US-COMEDOR-7: el documento del calendario va por meses, sin filas de días.
+        expect(html).to.contain(`<caption>${report.months.title}</caption>`);
+        expect(html).to.contain(`<caption>${report.tables.classesTitle}</caption>`);
+        expect(html).to.not.contain(`<caption>${report.tables.daysTitle}</caption>`);
       });
     });
   });
@@ -418,6 +426,84 @@ describe('dining reports', () => {
           expect(html).to.not.contain('López, Zoe');
           expect(html).to.not.match(/<script|<button/u);
         });
+      });
+    });
+  });
+
+  describe('the calendar tab by month', () => {
+    const monthName = (day: string) =>
+      new Intl.DateTimeFormat('es', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(
+        new Date(`${day.slice(0, 7)}-01T00:00:00Z`),
+      );
+    const monthToggle = (day: string) =>
+      cy.get(`button[aria-label="Ver los días de ${monthName(day)}"]`);
+
+    it('shows the months folded with their notes, and expands and folds them', () => {
+      const admin = uniqueAdmin();
+      registerViaApi(admin);
+      seedSchool(admin, ({ calendarId, listed, missing, today }) => {
+        cy.visit(`/comedor/calendarios/${calendarId}/informe?vista=calendario`);
+
+        cy.get('button[aria-label^="Ver los días de"]').each(($button) => {
+          expect($button).to.have.attr('aria-expanded', 'false');
+        });
+        cy.contains('td', report.status.COMPLETE).should('not.exist');
+        cy.contains(
+          'tr',
+          monthName(missing).replace(/^./u, (first) => first.toUpperCase()),
+        ).should('contain', 'sin lista');
+        cy.contains(
+          'tr',
+          monthName(today).replace(/^./u, (first) => first.toUpperCase()),
+        ).should('contain', report.months.upToToday);
+
+        monthToggle(listed).click();
+        monthToggle(listed).should('have.attr', 'aria-expanded', 'true');
+        cy.contains('td', report.status.COMPLETE).should('be.visible');
+        // Un segundo mes abierto a la vez (el de hoy, si no es el mismo; si no, el del día sin lista).
+        const other = [today, missing].find((day) => day.slice(0, 7) !== listed.slice(0, 7));
+        if (other !== undefined) {
+          monthToggle(other).click();
+          monthToggle(other).should('have.attr', 'aria-expanded', 'true');
+          monthToggle(listed).should('have.attr', 'aria-expanded', 'true');
+        }
+
+        monthToggle(listed).click();
+        monthToggle(listed).should('have.attr', 'aria-expanded', 'false');
+      });
+    });
+
+    it('keeps the month tab with its days and folds the months when coming back', () => {
+      const admin = uniqueAdmin();
+      registerViaApi(admin);
+      seedSchool(admin, ({ calendarId, missing }) => {
+        cy.visit(`/comedor/calendarios/${calendarId}/informe?vista=calendario`);
+        monthToggle(missing).click();
+        monthToggle(missing).should('have.attr', 'aria-expanded', 'true');
+
+        cy.get('.nav-tabs').contains('a', report.tabs.month).click();
+        cy.contains('td', report.status.NO_LIST).should('exist');
+        cy.get('button[aria-label^="Ver los días de"]').should('not.exist');
+        cy.get('.nav-tabs').contains('a', report.tabs.calendar).click();
+
+        cy.location('search').should('equal', '?vista=calendario');
+        cy.get('button[aria-label^="Ver los días de"]').each(($button) => {
+          expect($button).to.have.attr('aria-expanded', 'false');
+        });
+      });
+    });
+
+    it('draws the months as cards at 360 px without horizontal scrolling', () => {
+      cy.viewport(360, 740);
+      const admin = uniqueAdmin();
+      registerViaApi(admin);
+      seedSchool(admin, ({ calendarId, missing }) => {
+        cy.visit(`/comedor/calendarios/${calendarId}/informe?vista=calendario`);
+
+        cy.get('table').should('not.exist');
+        monthToggle(missing).click();
+        cy.contains('li', report.status.NO_LIST).should('be.visible');
+        expectNoHorizontalScroll();
       });
     });
   });

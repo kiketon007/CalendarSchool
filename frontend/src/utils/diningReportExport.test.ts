@@ -1,7 +1,7 @@
 import i18n from 'i18next';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import '../i18n/i18n';
-import { reportOf } from '../testSupport/dining';
+import { calendarReportOf, reportOf } from '../testSupport/dining';
 import { diningReportFile } from './diningReportExport';
 
 const t = i18n.t.bind(i18n);
@@ -297,5 +297,60 @@ describe('diningReportFile', () => {
         'es',
       ).fileName,
     ).toBe('informe-comedor-2o-ano-nandu-2026-11-09.html');
+  });
+
+  describe('the calendar tab, by month', () => {
+    const report = calendarReportOf();
+
+    it('carries a table of months with their figures and notes instead of the days', () => {
+      const { content } = diningReportFile(report, t, 'es', { byMonth: true });
+
+      expect(content).toContain('<caption>Meses</caption>');
+      for (const month of ['Octubre de 2026', 'Noviembre de 2026', 'Enero de 2027']) {
+        expect(content).toContain(month);
+      }
+      expect(content).toContain('1 sin lista · 1 incompleto · 2 pendientes · hasta hoy');
+      expect(content).toContain('Completo');
+      expect(content).toContain('143,00'); // coste de octubre
+      expect(content).toContain('180,00'); // coste de noviembre
+      expect(content).not.toContain(`<caption>${'Días de comedor'}</caption>`);
+      expect(content).not.toMatch(/5 oct|9 nov/u);
+    });
+
+    it('keeps the title, the totals, the notes and the classes table', () => {
+      const { content } = diningReportFile(report, t, 'es', { byMonth: true });
+
+      expect(content).toContain('Recuentos y coste del comedor · 2026-2027');
+      expect(content).toContain('<strong>49</strong>');
+      expect(content).toContain('323,00');
+      expect(content).toContain('Cifras hasta hoy');
+      expect(content).toContain('<caption>Clases</caption>');
+    });
+
+    it('notes an archived calendar', () => {
+      const archived = calendarReportOf({
+        calendar: { ...report.calendar, archivedAt: '2027-07-01T08:00:00.000Z' },
+      });
+
+      expect(diningReportFile(archived, t, 'es', { byMonth: true }).content).toContain(
+        'Calendario archivado',
+      );
+    });
+
+    it('keeps the table of days without the option, as the month tab', () => {
+      const { content } = diningReportFile(report, t, 'es');
+
+      expect(content).toContain('<caption>Días de comedor</caption>');
+      expect(content).not.toContain('<caption>Meses</caption>');
+    });
+
+    it('is written in English', async () => {
+      await i18n.changeLanguage('en');
+
+      const { content } = diningReportFile(report, t, 'en', { byMonth: true });
+
+      expect(content).toContain('October 2026');
+      expect(content).toContain('Complete');
+    });
   });
 });
