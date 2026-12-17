@@ -80,12 +80,12 @@ La respuesta de un registro correcto MUST fijar el refresh token en una cookie l
 - **THEN** la respuesta incluye `Cache-Control: no-store`
 
 ### Requirement: Renovación del access token con POST /api/auth/refresh
-`POST /api/auth/refresh` MUST ser un endpoint público (sin access token) que lee la cookie `refresh_token` y, si el token es utilizable y el usuario está `ACTIVE`, responde `200` con el formato de éxito común y `data` con `session` (`accessToken` y `expiresIn` en segundos), el usuario (`id`, `email`, `firstName`, `lastName`, `role`) y su colegio (`id`, `name`). Es la única operación que emite access tokens. MUST NOT rotar el refresh token ni ampliar su caducidad. Si falta la cookie, el token no existe, está revocado o caducado, o el usuario no está `ACTIVE`, MUST responder `401` con `INVALID_SESSION`, sin indicar la causa, y borrar la cookie. Las respuestas `5xx` y las comunes a toda la API siguen el formato de error común. El endpoint MUST documentarse en `docs/api-spec.yml`.
+`POST /api/auth/refresh` MUST ser un endpoint público (sin access token) que lee la cookie `refresh_token` y, si el token es utilizable y el usuario está `ACTIVE`, responde `200` con el formato de éxito común y `data` con `session` (`accessToken` y `expiresIn` en segundos), el usuario (`id`, `email`, `firstName`, `lastName`, `role` y `defaultClassId`, el `id` de su clase por defecto o `null`) y su colegio (`id`, `name`). Es la única operación que emite access tokens. MUST NOT rotar el refresh token ni ampliar su caducidad. Si falta la cookie, el token no existe, está revocado o caducado, o el usuario no está `ACTIVE`, MUST responder `401` con `INVALID_SESSION`, sin indicar la causa, y borrar la cookie. Las respuestas `5xx` y las comunes a toda la API siguen el formato de error común. El endpoint MUST documentarse en `docs/api-spec.yml`.
 
 #### Scenario: Renovación correcta
 - **GIVEN** un usuario registrado, con su cookie `refresh_token` vigente
 - **WHEN** se envía `POST /api/auth/refresh` con esa cookie y un `Origin` permitido
-- **THEN** responde `200` con un `accessToken` nuevo, `expiresIn` igual a 900, los datos del usuario y el nombre de su colegio
+- **THEN** responde `200` con un `accessToken` nuevo, `expiresIn` igual a 900, los datos del usuario (con `defaultClassId`) y el nombre de su colegio
 - **AND** el refresh token sigue siendo el mismo y su `expiresAt` no cambia
 
 #### Scenario: Sin cookie
@@ -130,6 +130,12 @@ La respuesta de un registro correcto MUST fijar el refresh token en una cookie l
 #### Scenario: Códigos de error sincronizados
 - **WHEN** se ejecutan los tests del backend
 - **THEN** `INVALID_SESSION` y `ORIGIN_NOT_ALLOWED` figuran en el enum `ErrorCode` del contrato y en `ERROR_CODES`, y `appError.test.ts` pasa
+
+#### Scenario: Clase por defecto en la sesión
+- **GIVEN** un usuario con la clase «A» por defecto y otro sin clase
+- **WHEN** cada uno renueva su sesión
+- **THEN** el primero recibe `defaultClassId` con el `id` de «A» y el segundo `defaultClassId: null`
+- **AND** el access token no lleva la clase
 
 ### Requirement: Protección frente a CSRF y fijación de sesión
 `POST /api/auth/refresh` MUST rechazar con `403` y `ORIGIN_NOT_ALLOWED` toda petición cuya cabecera `Origin` falte o no coincida con `APP_ORIGIN`, sin consultar la base de datos. El identificador de sesión MUST generarlo siempre el servidor tras el alta, y MUST NOT aceptarse uno aportado por el cliente. El servidor MUST NOT habilitar CORS para otros orígenes.
@@ -215,3 +221,4 @@ El frontend MUST hacer las peticiones a los endpoints protegidos con un cliente 
 #### Scenario: Otras respuestas
 - **WHEN** una petición protegida recibe `403` o `503`
 - **THEN** el cliente no renueva la sesión y devuelve la respuesta al servicio
+
