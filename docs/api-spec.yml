@@ -5215,6 +5215,82 @@ paths:
           $ref: '#/components/responses/InternalError'
         '503':
           $ref: '#/components/responses/ServiceUnavailable'
+  /api/dining/calendars/{id}/report/classes/{classId}/days/{date}/students:
+    parameters:
+      - $ref: '#/components/parameters/DiningCalendarId'
+      - $ref: '#/components/parameters/DiningAttendanceClassId'
+      - $ref: '#/components/parameters/DiningAttendanceDate'
+    get:
+      tags: [Dining]
+      operationId: getDiningClassList
+      summary: Alumnos que comieron en una clase un día del informe
+      security:
+        - bearerAuth: []
+      description: |
+        Devuelve los alumnos que constan como asistentes (`attended`, también los añadidos a mano) en la lista
+        de una clase y un día de un calendario del colegio, vigente o archivado, en solo lectura (US-COMEDOR-6).
+        **Solo el rol `ADMIN`**: un `MEMBER` recibe `403` antes de leer los parámetros. Son datos de menores y
+        pueden ser de salud: la respuesta lleva `no-store` y el servidor no los escribe en el log.
+
+        La clase y el curso son los nombres guardados en la lista de ese día. De cada alumno se devuelven los
+        datos que constan hoy en su ficha (`lastName`, `firstName`, `foodType`, `observations`, `scholarship`) y
+        `added`, que es del día. Si la ficha ya no existe, el alumno viene con `deleted: true` y esos cinco campos
+        a `null`, y cuenta en `attendees`. El orden es por apellidos y nombre con la comparación del castellano y
+        los alumnos borrados, al final. Una clase que cambió de nombre o cuyos alumnos cambiaron de clase se
+        resuelve con lo guardado en la lista de ese día.
+
+        `404` (sin distinguir el motivo): el calendario o la clase no son del colegio o no existen, el
+        identificador no es un UUID, o no hay lista de esa clase ese día en ese calendario. Una fecha que no
+        existe es un `400` con `INVALID_FORMAT` en `date`.
+      responses:
+        '200':
+          description: Los alumnos de la lista (`students` vacío si la lista no tiene asistentes)
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NoStore'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DiningClassListResponse'
+              example:
+                success: true
+                data:
+                  classList:
+                    calendarId: 0192f5a0-0000-7000-8000-000000000d01
+                    date: '2026-12-14'
+                    classId: 0192f5a0-0000-7000-8000-0000000000e1
+                    className: A
+                    courseName: 1º Primaria
+                    attendees: 2
+                    students:
+                      - studentId: 0192f5a0-0000-7000-8000-0000000000a1
+                        deleted: false
+                        lastName: García López
+                        firstName: Ana
+                        foodType: Sin gluten
+                        observations: null
+                        scholarship: true
+                        added: false
+                      - studentId: 0192f5a0-0000-7000-8000-0000000000a9
+                        deleted: true
+                        lastName: null
+                        firstName: null
+                        foodType: null
+                        observations: null
+                        scholarship: null
+                        added: true
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/DiningClassListNotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
   /api/dining/today:
     get:
       tags: [Dining]
@@ -8515,6 +8591,76 @@ components:
           properties:
             report:
               $ref: '#/components/schemas/DiningReport'
+    DiningClassListStudent:
+      type: object
+      required:
+        [studentId, deleted, lastName, firstName, foodType, observations, scholarship, added]
+      additionalProperties: false
+      properties:
+        studentId:
+          type: string
+          format: uuid
+        deleted:
+          type: boolean
+          description: Cierto si la ficha del alumno ya no existe; entonces los cinco datos de la ficha son `null`
+        lastName:
+          type: [string, 'null']
+        firstName:
+          type: [string, 'null']
+        foodType:
+          type: [string, 'null']
+          description: Dato sensible, el que consta hoy en la ficha
+        observations:
+          type: [string, 'null']
+          description: Dato sensible, el que consta hoy en la ficha
+        scholarship:
+          type: [boolean, 'null']
+          description: Nulo si la ficha no existe o el alumno no tiene comedor
+        added:
+          type: boolean
+          description: Si se añadió a mano ese día
+    DiningClassList:
+      type: object
+      required: [calendarId, date, classId, className, courseName, attendees, students]
+      additionalProperties: false
+      properties:
+        calendarId:
+          type: string
+          format: uuid
+        date:
+          $ref: '#/components/schemas/IsoDate'
+        classId:
+          type: string
+          format: uuid
+        className:
+          type: string
+          description: El nombre de la clase guardado en la lista de ese día
+        courseName:
+          type: string
+          description: El nombre del curso guardado en la lista de ese día
+        attendees:
+          type: integer
+          minimum: 0
+          description: Igual al número de `students`, con los alumnos borrados
+        students:
+          type: array
+          items:
+            $ref: '#/components/schemas/DiningClassListStudent'
+    DiningClassListResponse:
+      type: object
+      required: [success, data]
+      additionalProperties: false
+      properties:
+        success:
+          type: boolean
+          const: true
+        data:
+          type: object
+          required: [classList]
+          additionalProperties: false
+          properties:
+            classList:
+              $ref: '#/components/schemas/DiningClassList'
     DiningToday:
       type: object
       required: [date, status, attendees]
@@ -9277,6 +9423,20 @@ components:
             error:
               code: NOT_FOUND
               message: El calendario del comedor no existe
+    DiningClassListNotFound:
+      description: |
+        No hay lista que mostrar: el calendario o la clase no existen en el colegio de la persona que hace la
+        petición, un identificador no es un UUID, o la clase no tiene lista ese día en ese calendario. No se
+        distingue el caso.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            success: false
+            error:
+              code: NOT_FOUND
+              message: La lista no existe
     DiningClassNotFound:
       description: |
         La clase no existe en el colegio de la persona que hace la petición: el identificador es de otro

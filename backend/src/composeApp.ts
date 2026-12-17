@@ -59,7 +59,9 @@ import { ArchiveDiningCalendar } from './application/dining/archiveDiningCalenda
 import { PrismaDiningCalendarRepository } from './infrastructure/prisma/prismaDiningCalendarRepository.js';
 import { PrismaDiningAttendanceRepository } from './infrastructure/prisma/prismaDiningAttendanceRepository.js';
 import { GetDiningToday } from './application/dining/getDiningToday.js';
+import { GetDiningClassList } from './application/dining/getDiningClassList.js';
 import { GetDiningReport } from './application/dining/getDiningReport.js';
+import { PrismaDiningClassListRepository } from './infrastructure/prisma/prismaDiningClassListRepository.js';
 import { PrismaDiningReportRepository } from './infrastructure/prisma/prismaDiningReportRepository.js';
 import { GetDiningAttendance } from './application/dining/getDiningAttendance.js';
 import { SaveDiningAttendance } from './application/dining/saveDiningAttendance.js';
@@ -390,6 +392,10 @@ export function composeApp(
       diningCalendarRepository,
       diningReportRepository: new PrismaDiningReportRepository(prisma),
       clock,
+    }),
+    getDiningClassList: new GetDiningClassList({
+      diningCalendarRepository,
+      diningClassListRepository: new PrismaDiningClassListRepository(prisma),
     }),
     getDiningToday: new GetDiningToday({
       diningCalendarRepository,

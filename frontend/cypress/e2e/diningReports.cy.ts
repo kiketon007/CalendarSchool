@@ -65,6 +65,12 @@ interface World {
   half: string;
   /** El día laborable anterior a los dos, sin ninguna lista. */
   missing: string;
+  courseId: string;
+  classA: string;
+  classB: string;
+  zoe: string;
+  /** La cabecera con el access token del administrador, para preparar más datos por la API. */
+  headers: { Authorization: string };
 }
 
 /**
@@ -141,7 +147,18 @@ function seedSchool(admin: TestAdmin, use: (world: World) => void) {
                 save(classA, listed, [ana, luis]);
                 save(classB, listed, [zoe]);
                 save(classA, half, [ana]);
-                use({ today, calendarId, listed, half, missing });
+                use({
+                  today,
+                  calendarId,
+                  listed,
+                  half,
+                  missing,
+                  courseId: course.id,
+                  classA,
+                  classB,
+                  zoe,
+                  headers,
+                });
               });
             }),
           ),
@@ -274,6 +291,133 @@ describe('dining reports', () => {
       ).then((html: string) => {
         expect(html).to.contain(report.tables.noDays);
         expect(html).to.not.contain('<table');
+      });
+    });
+  });
+
+  describe('the students of a class of the day', () => {
+    /** Un alumno más del curso, en la clase dada. */
+    function addStudent(
+      { courseId, headers }: World,
+      classId: string,
+      body: { firstName: string; lastName: string } & Record<string, unknown>,
+    ) {
+      return cy
+        .request({
+          method: 'POST',
+          url: '/api/students',
+          headers,
+          body: { courseId, classId, ...body },
+        })
+        .then(
+          (response) => (response.body as { data: { student: { id: string } } }).data.student.id,
+        );
+    }
+    const toggle = (name: string) => cy.get(`button[aria-label="Ver alumnos de ${name}"]`);
+
+    it('expands a class with its students in order and their marks, folds it and opens two at once', () => {
+      const admin = uniqueAdmin();
+      registerViaApi(admin);
+      seedSchool(admin, (world) => {
+        const { calendarId, listed, classA, headers } = world;
+        addStudent(world, classA, {
+          firstName: 'Marta',
+          lastName: 'Beltrán',
+          cafeteria: true,
+          scholarship: true,
+          foodType: 'Vegetariana',
+          observations: 'Sin cerdo',
+        }).then((marta) =>
+          addStudent(world, classA, {
+            firstName: 'Pablo',
+            lastName: 'Mora',
+            cafeteria: false,
+          }).then((pablo) => {
+            // Pablo no tiene comedor: consta como añadido a mano ese día.
+            cy.request({
+              method: 'PUT',
+              url: `/api/dining/attendance/classes/${classA}/days/${listed}`,
+              headers,
+              body: {
+                changes: [marta, pablo].map((studentId) => ({ studentId, attended: true })),
+              },
+            });
+            cy.visit(`/comedor/calendarios/${calendarId}/informe?vista=dia&fecha=${listed}`);
+
+            toggle('1º Primaria A').should('have.attr', 'aria-expanded', 'false').click();
+            toggle('1º Primaria A').should('have.attr', 'aria-expanded', 'true');
+            cy.contains('4 asistentes').should('be.visible');
+            cy.get('ul[aria-label="Alumnos de 1º Primaria A"] > li').then(($items) => {
+              const names = [...$items].map((item) => item.textContent ?? '');
+              expect(names).to.have.length(4);
+              expect(names[0]).to.contain('Abad, Luis');
+              expect(names[1]).to.contain('Beltrán, Marta');
+              expect(names[1]).to.contain('Vegetariana');
+              expect(names[1]).to.contain('Sin cerdo');
+              expect(names[1]).to.contain(texts.report.classList.scholarship);
+              expect(names[2]).to.contain('Mora, Pablo');
+              expect(names[2]).to.contain(texts.report.classList.added);
+              expect(names[3]).to.contain('Zapata, Ana');
+            });
+
+            toggle('1º Primaria A').click();
+            toggle('1º Primaria A').should('have.attr', 'aria-expanded', 'false');
+            cy.contains('Abad, Luis').should('not.be.visible');
+            toggle('1º Primaria A').click();
+            toggle('1º Primaria B').click();
+            toggle('1º Primaria A').should('have.attr', 'aria-expanded', 'true');
+            toggle('1º Primaria B').should('have.attr', 'aria-expanded', 'true');
+            cy.contains('López, Zoe').should('be.visible');
+            cy.contains('Abad, Luis').should('be.visible');
+          }),
+        );
+      });
+    });
+
+    it('says that no student has eaten in a list without attendees and offers no button without a list', () => {
+      const admin = uniqueAdmin();
+      registerViaApi(admin);
+      seedSchool(admin, ({ calendarId, half, classB, zoe, headers }) => {
+        cy.visit(`/comedor/calendarios/${calendarId}/informe?vista=dia&fecha=${half}`);
+        cy.contains('li', '1º Primaria · B').should('contain', report.day.notListed);
+        toggle('1º Primaria B').should('not.exist');
+
+        // B guarda su lista de ese día sin ningún asistente.
+        cy.request({
+          method: 'PUT',
+          url: `/api/dining/attendance/classes/${classB}/days/${half}`,
+          headers,
+          body: { changes: [{ studentId: zoe, attended: false }] },
+        });
+        cy.reload();
+        toggle('1º Primaria B').click();
+        cy.contains(report.classList.empty).should('be.visible');
+        cy.get('button[aria-label="Exportar la lista de 1º Primaria B"]').should('not.exist');
+      });
+    });
+
+    it('exports the list of only one class to HTML', () => {
+      const admin = uniqueAdmin();
+      registerViaApi(admin);
+      seedSchool(admin, ({ calendarId, listed }) => {
+        cy.visit(`/comedor/calendarios/${calendarId}/informe?vista=dia&fecha=${listed}`);
+        toggle('1º Primaria A').click();
+        cy.contains('Zapata, Ana').should('be.visible');
+
+        cy.task('deleteDownloads');
+        cy.get('button[aria-label="Exportar la lista de 1º Primaria A"]').click();
+        cy.readFile(
+          `${Cypress.config('downloadsFolder')}/lista-comedor-1o-primaria-a-${listed}.html`,
+        ).then((html: string) => {
+          expect(html).to.contain('<!doctype html>');
+          expect(html).to.contain('@page { size: A4');
+          expect(html).to.contain(`Calendario: Curso ${runId}-${String(sequence)}`);
+          expect(html).to.contain('1º Primaria A');
+          expect(html).to.contain('Zapata, Ana');
+          expect(html).to.contain('Abad, Luis');
+          expect(html).to.not.contain('López, Zoe');
+          expect(html).to.not.match(/<script|<button/u);
+        });
       });
     });
   });

@@ -70,6 +70,14 @@ export class DiningClassNotFound extends Error {
   }
 }
 
+/** La clase no tiene lista ese día en ese calendario (`404 NOT_FOUND`); no se distingue de los demás «no existe». */
+export class DiningAttendanceListNotFound extends Error {
+  constructor() {
+    super('La lista de asistencia no existe');
+    this.name = 'DiningAttendanceListNotFound';
+  }
+}
+
 /**
  * Se intenta marcar sin comedor días que ya tienen lista de asistencia (`400 NOT_ALLOWED` en
  * `closedDays[<i>]`). Lleva las fechas afectadas; el caso de uso las traduce a posiciones del cuerpo.

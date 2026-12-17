@@ -35,7 +35,7 @@ interface FileNameParts {
 }
 
 /** Minúsculas, sin tildes, `º`/`ª` como `o`/`a` y cualquier otra cosa como un solo guion, sin guiones en los extremos. */
-function slugOf(name: string): string {
+export function slugOf(name: string): string {
   return name
     .replaceAll('º', 'o')
     .replaceAll('ª', 'a')

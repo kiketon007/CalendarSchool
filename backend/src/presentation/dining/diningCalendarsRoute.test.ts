@@ -7,6 +7,7 @@ import type { DiningCalendar } from '../../domain/dining/diningCalendar.js';
 import {
   DiningCalendarAlreadyActive,
   DiningCalendarAlreadyExists,
+  DiningAttendanceListNotFound,
   DiningCalendarArchived,
   DiningCalendarDaysWithoutList,
   DiningCalendarNotFound,
@@ -20,6 +21,7 @@ import { defaultDependencies } from '../../../test/support/appDoubles.js';
 const ACCESS_TOKEN = 'header.payload.signature';
 const SCHOOL_ID = 'school-1';
 const CALENDAR_ID = '0192f5a0-0000-7000-8000-000000000d01';
+const CLASS_ID = '0192f5a0-0000-7000-8000-0000000000e1';
 
 const CALENDAR: DiningCalendar = {
   id: CALENDAR_ID,
@@ -43,6 +45,7 @@ type Operation =
   | 'listDiningCalendars'
   | 'getDiningCalendar'
   | 'getDiningReport'
+  | 'getDiningClassList'
   | 'updateDiningCalendar'
   | 'replaceDiningClosedDays'
   | 'changeDiningPrice'
@@ -92,6 +95,17 @@ describe('dining calendars routes', () => {
           pendingDays: 0,
         },
       }),
+      getDiningClassList: vi
+        .fn<AppDependencies['getDiningClassList']['execute']>()
+        .mockResolvedValue({
+          calendarId: CALENDAR_ID,
+          date: '2026-11-09',
+          classId: CLASS_ID,
+          className: 'A',
+          courseName: '1º Primaria',
+          attendees: 0,
+          students: [],
+        }),
       updateDiningCalendar: vi
         .fn<AppDependencies['updateDiningCalendar']['execute']>()
         .mockResolvedValue(CALENDAR),
@@ -112,6 +126,7 @@ describe('dining calendars routes', () => {
       listDiningCalendars: { execute: useCases.listDiningCalendars },
       getDiningCalendar: { execute: useCases.getDiningCalendar },
       getDiningReport: { execute: useCases.getDiningReport },
+      getDiningClassList: { execute: useCases.getDiningClassList },
       updateDiningCalendar: { execute: useCases.updateDiningCalendar },
       replaceDiningClosedDays: { execute: useCases.replaceDiningClosedDays },
       changeDiningPrice: { execute: useCases.changeDiningPrice },
@@ -151,6 +166,13 @@ describe('dining calendars routes', () => {
       operation: 'getDiningReport',
       method: 'get',
       path: (id) => `/${id}/report`,
+      status: 200,
+    },
+    {
+      name: 'class list',
+      operation: 'getDiningClassList',
+      method: 'get',
+      path: (id) => `/${id}/report/classes/${CLASS_ID}/days/2026-11-09/students`,
       status: 200,
     },
     {
@@ -319,6 +341,128 @@ describe('dining calendars routes', () => {
       expect(response.body).toMatchObject({
         error: { code: 'VALIDATION_ERROR', details: [{ field: 'to', code: 'INVALID_RANGE' }] },
       });
+    });
+  });
+
+  describe('class list', () => {
+    const url = (classId = CLASS_ID, date = '2026-11-09') =>
+      `/api/dining/calendars/${CALENDAR_ID}/report/classes/${classId}/days/${date}/students`;
+
+    it('gives the use case the school, the calendar, the class and the date as they come', async () => {
+      await request(app).get(url()).set('Authorization', `Bearer ${ACCESS_TOKEN}`);
+
+      expect(useCases.getDiningClassList).toHaveBeenCalledWith({
+        schoolId: SCHOOL_ID,
+        calendarId: CALENDAR_ID,
+        classId: CLASS_ID,
+        date: '2026-11-09',
+      });
+    });
+
+    it('answers with the class list under data.classList', async () => {
+      useCases.getDiningClassList.mockResolvedValue({
+        calendarId: CALENDAR_ID,
+        date: '2026-11-09',
+        classId: CLASS_ID,
+        className: 'A',
+        courseName: '1º Primaria',
+        attendees: 1,
+        students: [
+          {
+            studentId: 's1',
+            deleted: false,
+            lastName: 'García',
+            firstName: 'Ana',
+            foodType: 'Sin gluten',
+            observations: null,
+            scholarship: true,
+            added: false,
+          },
+        ],
+      });
+
+      const response = await request(app).get(url()).set('Authorization', `Bearer ${ACCESS_TOKEN}`);
+
+      expect(response.status).toBe(200);
+      expect(response.body.data.classList).toMatchObject({ attendees: 1, className: 'A' });
+      expect(response.body.data.classList.students[0]).toMatchObject({ lastName: 'García' });
+    });
+
+    it('responds 404 NOT_FOUND to a class that is not a UUID without reaching the use case', async () => {
+      const response = await request(app)
+        .get(url('not-a-uuid'))
+        .set('Authorization', `Bearer ${ACCESS_TOKEN}`);
+
+      expect(response.status).toBe(404);
+      expect(response.body).toMatchObject({ error: { code: 'NOT_FOUND' } });
+      expect(useCases.getDiningClassList).not.toHaveBeenCalled();
+    });
+
+    it('responds 404 NOT_FOUND when that class has no list that day', async () => {
+      useCases.getDiningClassList.mockRejectedValue(new DiningAttendanceListNotFound());
+
+      const response = await request(app).get(url()).set('Authorization', `Bearer ${ACCESS_TOKEN}`);
+
+      expect(response.status).toBe(404);
+      expect(response.body).toMatchObject({ success: false, error: { code: 'NOT_FOUND' } });
+    });
+
+    it('responds 400 with INVALID_FORMAT in date for a date that does not exist', async () => {
+      useCases.getDiningClassList.mockRejectedValue(
+        new ValidationError([{ field: 'date', code: 'INVALID_FORMAT' }]),
+      );
+
+      const response = await request(app)
+        .get(url(CLASS_ID, '2026-02-30'))
+        .set('Authorization', `Bearer ${ACCESS_TOKEN}`);
+
+      expect(response.status).toBe(400);
+      expect(response.body).toMatchObject({
+        error: { code: 'VALIDATION_ERROR', details: [{ field: 'date', code: 'INVALID_FORMAT' }] },
+      });
+    });
+
+    it('does not write names, food type or observations to the log', async () => {
+      const lines: string[] = [];
+      const logger = createLogger('debug', {
+        write: (chunk: string) => {
+          lines.push(chunk);
+        },
+      });
+      useCases.getDiningClassList.mockResolvedValue({
+        calendarId: CALENDAR_ID,
+        date: '2026-11-09',
+        classId: CLASS_ID,
+        className: 'A',
+        courseName: '1º Primaria',
+        attendees: 1,
+        students: [
+          {
+            studentId: 's1',
+            deleted: false,
+            lastName: 'Apellidosecreto',
+            firstName: 'Nombresecreto',
+            foodType: 'Dietasecreta',
+            observations: 'Observacionsecreta',
+            scholarship: true,
+            added: false,
+          },
+        ],
+      });
+      const logged = createApp({
+        ...defaultDependencies,
+        authenticateRequest: { execute: authenticate },
+        getDiningClassList: { execute: useCases.getDiningClassList },
+        databasePing: { ping: () => Promise.resolve(true) },
+        logger,
+      });
+
+      await request(logged).get(url()).set('Authorization', `Bearer ${ACCESS_TOKEN}`);
+
+      const log = lines.join('');
+      for (const secret of ['secret', 'Apellido', 'Nombre', 'Dieta', 'Observacion']) {
+        expect(log).not.toContain(secret);
+      }
     });
   });
 

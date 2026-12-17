@@ -2003,6 +2003,53 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/dining/calendars/{id}/report/classes/{classId}/days/{date}/students": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description Identificador del calendario del comedor. Un valor que no es un UUID se trata como un calendario
+                 *     inexistente (`404`), igual que el de otro colegio.
+                 */
+                id: components["parameters"]["DiningCalendarId"];
+                /**
+                 * @description Identificador de la clase. Un valor que no es un UUID se trata como una clase inexistente (`404`),
+                 *     igual que la de otro colegio.
+                 */
+                classId: components["parameters"]["DiningAttendanceClassId"];
+                /** @description Día de la lista, `AAAA-MM-DD`. Una fecha que no existe es un `400` con `INVALID_FORMAT` en `date`. */
+                date: components["parameters"]["DiningAttendanceDate"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Alumnos que comieron en una clase un día del informe
+         * @description Devuelve los alumnos que constan como asistentes (`attended`, también los añadidos a mano) en la lista
+         *     de una clase y un día de un calendario del colegio, vigente o archivado, en solo lectura (US-COMEDOR-6).
+         *     **Solo el rol `ADMIN`**: un `MEMBER` recibe `403` antes de leer los parámetros. Son datos de menores y
+         *     pueden ser de salud: la respuesta lleva `no-store` y el servidor no los escribe en el log.
+         *
+         *     La clase y el curso son los nombres guardados en la lista de ese día. De cada alumno se devuelven los
+         *     datos que constan hoy en su ficha (`lastName`, `firstName`, `foodType`, `observations`, `scholarship`) y
+         *     `added`, que es del día. Si la ficha ya no existe, el alumno viene con `deleted: true` y esos cinco campos
+         *     a `null`, y cuenta en `attendees`. El orden es por apellidos y nombre con la comparación del castellano y
+         *     los alumnos borrados, al final. Una clase que cambió de nombre o cuyos alumnos cambiaron de clase se
+         *     resuelve con lo guardado en la lista de ese día.
+         *
+         *     `404` (sin distinguir el motivo): el calendario o la clase no son del colegio o no existen, el
+         *     identificador no es un UUID, o no hay lista de esa clase ese día en ese calendario. Una fecha que no
+         *     existe es un `400` con `INVALID_FORMAT` en `date`.
+         */
+        get: operations["getDiningClassList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/dining/today": {
         parameters: {
             query?: never;
@@ -3624,6 +3671,43 @@ export interface components {
                 report: components["schemas"]["DiningReport"];
             };
         };
+        DiningClassListStudent: {
+            /** Format: uuid */
+            studentId: string;
+            /** @description Cierto si la ficha del alumno ya no existe; entonces los cinco datos de la ficha son `null` */
+            deleted: boolean;
+            lastName: string | null;
+            firstName: string | null;
+            /** @description Dato sensible, el que consta hoy en la ficha */
+            foodType: string | null;
+            /** @description Dato sensible, el que consta hoy en la ficha */
+            observations: string | null;
+            /** @description Nulo si la ficha no existe o el alumno no tiene comedor */
+            scholarship: boolean | null;
+            /** @description Si se añadió a mano ese día */
+            added: boolean;
+        };
+        DiningClassList: {
+            /** Format: uuid */
+            calendarId: string;
+            date: components["schemas"]["IsoDate"];
+            /** Format: uuid */
+            classId: string;
+            /** @description El nombre de la clase guardado en la lista de ese día */
+            className: string;
+            /** @description El nombre del curso guardado en la lista de ese día */
+            courseName: string;
+            /** @description Igual al número de `students`, con los alumnos borrados */
+            attendees: number;
+            students: components["schemas"]["DiningClassListStudent"][];
+        };
+        DiningClassListResponse: {
+            /** @constant */
+            success: true;
+            data: {
+                classList: components["schemas"]["DiningClassList"];
+            };
+        };
         DiningToday: {
             date: components["schemas"]["IsoDate"];
             status: components["schemas"]["DiningDayStatus"];
@@ -4090,6 +4174,28 @@ export interface components {
                  *       "error": {
                  *         "code": "NOT_FOUND",
                  *         "message": "El calendario del comedor no existe"
+                 *       }
+                 *     }
+                 */
+                "application/json": components["schemas"]["ErrorResponse"];
+            };
+        };
+        /**
+         * @description No hay lista que mostrar: el calendario o la clase no existen en el colegio de la persona que hace la
+         *     petición, un identificador no es un UUID, o la clase no tiene lista ese día en ese calendario. No se
+         *     distingue el caso.
+         */
+        DiningClassListNotFound: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "success": false,
+                 *       "error": {
+                 *         "code": "NOT_FOUND",
+                 *         "message": "La lista no existe"
                  *       }
                  *     }
                  */
@@ -9736,6 +9842,83 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["DiningCalendarNotFound"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    getDiningClassList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description Identificador del calendario del comedor. Un valor que no es un UUID se trata como un calendario
+                 *     inexistente (`404`), igual que el de otro colegio.
+                 */
+                id: components["parameters"]["DiningCalendarId"];
+                /**
+                 * @description Identificador de la clase. Un valor que no es un UUID se trata como una clase inexistente (`404`),
+                 *     igual que la de otro colegio.
+                 */
+                classId: components["parameters"]["DiningAttendanceClassId"];
+                /** @description Día de la lista, `AAAA-MM-DD`. Una fecha que no existe es un `400` con `INVALID_FORMAT` en `date`. */
+                date: components["parameters"]["DiningAttendanceDate"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Los alumnos de la lista (`students` vacío si la lista no tiene asistentes) */
+            200: {
+                headers: {
+                    "Cache-Control": components["headers"]["NoStore"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "success": true,
+                     *       "data": {
+                     *         "classList": {
+                     *           "calendarId": "0192f5a0-0000-7000-8000-000000000d01",
+                     *           "date": "2026-12-14",
+                     *           "classId": "0192f5a0-0000-7000-8000-0000000000e1",
+                     *           "className": "A",
+                     *           "courseName": "1º Primaria",
+                     *           "attendees": 2,
+                     *           "students": [
+                     *             {
+                     *               "studentId": "0192f5a0-0000-7000-8000-0000000000a1",
+                     *               "deleted": false,
+                     *               "lastName": "García López",
+                     *               "firstName": "Ana",
+                     *               "foodType": "Sin gluten",
+                     *               "observations": null,
+                     *               "scholarship": true,
+                     *               "added": false
+                     *             },
+                     *             {
+                     *               "studentId": "0192f5a0-0000-7000-8000-0000000000a9",
+                     *               "deleted": true,
+                     *               "lastName": null,
+                     *               "firstName": null,
+                     *               "foodType": null,
+                     *               "observations": null,
+                     *               "scholarship": null,
+                     *               "added": true
+                     *             }
+                     *           ]
+                     *         }
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["DiningClassListResponse"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["DiningClassListNotFound"];
             500: components["responses"]["InternalError"];
             503: components["responses"]["ServiceUnavailable"];
         };

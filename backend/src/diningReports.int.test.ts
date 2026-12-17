@@ -169,6 +169,10 @@ function client(harness: Harness, token: string) {
         .send({ changes: studentIds.map((studentId) => ({ studentId, attended: true })) }),
     report: (calendarId: string, query = '') =>
       request(harness.app).get(`${DINING}/calendars/${calendarId}/report${query}`).set(auth),
+    classList: (calendarId: string, classId: string, day: string) =>
+      request(harness.app)
+        .get(`${DINING}/calendars/${calendarId}/report/classes/${classId}/days/${day}/students`)
+        .set(auth),
     archive: (calendarId: string) =>
       request(harness.app)
         .post(`${DINING}/calendars/${calendarId}/archive`)
@@ -389,5 +393,112 @@ describe('dining report API', () => {
     await adminHttp.report(calendarId);
 
     expect(harness.logOutput()).not.toMatch(/Ana|Zapata|Luis|Abad/u);
+  });
+});
+
+interface ClassListBody {
+  classId: string;
+  className: string;
+  courseName: string;
+  attendees: number;
+  students: {
+    studentId: string;
+    deleted: boolean;
+    lastName: string | null;
+    firstName: string | null;
+    foodType: string | null;
+    observations: string | null;
+    scholarship: boolean | null;
+    added: boolean;
+  }[];
+}
+
+const classListOf = (response: request.Response) =>
+  (response.body as { data: { classList: ClassListBody } }).data.classList;
+
+describe('dining class list API', () => {
+  it('lists the attendees by last name with their data of today, the added mark and the deleted last', async () => {
+    const { adminHttp, world, calendarId } = await setup();
+    await testPrisma.student.update({
+      where: { id: world.ana },
+      data: { foodType: 'Sin gluten', observations: 'Alergia a las nueces' },
+    });
+    // Pablo no tiene comedor: consta como añadido a mano ese día.
+    await adminHttp.save(world.classA, '2026-11-09', [world.ana, world.luis, world.pablo]);
+    await testPrisma.student.delete({ where: { id: world.luis } });
+
+    const response = await adminHttp.classList(calendarId, world.classA, '2026-11-09');
+
+    expect(response.status).toBe(200);
+    expect(response.headers['cache-control']).toBe('no-store');
+    const list = classListOf(response);
+    expect(list).toMatchObject({ className: 'A', courseName: '1º Primaria', attendees: 3 });
+    expect(list.students.map(({ lastName }) => lastName)).toEqual(['Mora', 'Zapata', null]);
+    expect(list.students[0]).toMatchObject({ firstName: 'Pablo', added: true, deleted: false });
+    expect(list.students[1]).toMatchObject({
+      firstName: 'Ana',
+      foodType: 'Sin gluten',
+      observations: 'Alergia a las nueces',
+      scholarship: true,
+      added: false,
+    });
+    expect(list.students[2]).toMatchObject({
+      studentId: world.luis,
+      deleted: true,
+      firstName: null,
+      foodType: null,
+      observations: null,
+      scholarship: null,
+    });
+  });
+
+  it('answers 404 without a list that day, for another class of the school and for another school', async () => {
+    const { harness, adminHttp, world, calendarId } = await setup();
+    await adminHttp.save(world.classA, '2026-11-09', [world.ana]);
+    const other = await adminOf(harness, 'CEIP Dos', 'dos@example.com');
+    const otherHttp = client(harness, other.accessToken);
+
+    expect((await adminHttp.classList(calendarId, world.classB, '2026-11-09')).status).toBe(404);
+    expect((await adminHttp.classList(calendarId, world.classA, '2026-11-10')).status).toBe(404);
+    expect((await otherHttp.classList(calendarId, world.classA, '2026-11-09')).status).toBe(404);
+    expect((await adminHttp.classList(calendarId, 'no-es-uuid', '2026-11-09')).status).toBe(404);
+    expect((await adminHttp.classList('no-es-uuid', world.classA, '2026-11-09')).status).toBe(404);
+  });
+
+  it('answers 400 for a date that does not exist, 403 to a member and 401 without a token', async () => {
+    const { harness, adminHttp, memberHttp, world, calendarId } = await setup();
+    await adminHttp.save(world.classA, '2026-11-09', [world.ana]);
+
+    const bad = await adminHttp.classList(calendarId, world.classA, '2026-02-30');
+    expect(bad.status).toBe(400);
+    expect(bad.body).toMatchObject({
+      error: { code: 'VALIDATION_ERROR', details: [{ field: 'date', code: 'INVALID_FORMAT' }] },
+    });
+    const forbidden = await memberHttp.classList(calendarId, world.classA, '2026-11-09');
+    expect(forbidden.status).toBe(403);
+    expect(forbidden.body).toMatchObject({ error: { code: 'FORBIDDEN' } });
+    expect(
+      (
+        await request(harness.app).get(
+          `${DINING}/calendars/${calendarId}/report/classes/${world.classA}/days/2026-11-09/students`,
+        )
+      ).status,
+    ).toBe(401);
+  });
+
+  it('reads an archived calendar and logs nothing about the students', async () => {
+    const { harness, adminHttp, world, calendarId } = await setup();
+    await testPrisma.student.update({
+      where: { id: world.ana },
+      data: { foodType: 'Dietasecreta', observations: 'Observacionsecreta' },
+    });
+    await adminHttp.save(world.classA, '2026-11-09', [world.ana]);
+    expect((await adminHttp.archive(calendarId)).status).toBe(200);
+
+    const response = await adminHttp.classList(calendarId, world.classA, '2026-11-09');
+
+    expect(response.status).toBe(200);
+    expect(classListOf(response).students).toHaveLength(1);
+    expect(harness.logOutput()).not.toMatch(/Ana|Zapata|Dietasecreta|Observacionsecreta/u);
   });
 });
