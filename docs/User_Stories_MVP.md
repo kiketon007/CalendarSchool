@@ -6617,6 +6617,429 @@ Como administrador del colegio, quiero asignar a cada usuario una clase por defe
 
 ---
 
+## Módulo: Administración y mejoras de navegación
+
+Ocho historias, independientes entre sí salvo la indicada. Salen del uso real de la aplicación y no están en el PRD original: **requieren validación del responsable de producto antes de implementarse**. Lo que no está en la petición original lleva el tag `[Asumido]`.
+
+## Contexto
+
+- Hoy `/usuarios` ofrece los cambios en botones sueltos de cada fila: «Hacer miembro» / «Hacer administrador», «Clase por defecto» (modal, US-COMEDOR-8) y «Restablecer contraseña». US-USERS-MODAL los reúne en un único modal; no cambia la API.
+- Hoy los listados `/cursos`, `/profesores`, `/alumnos` y `/asignaturas` tienen un enlace «Editar» por fila, y `/reglas` un enlace «Editar» (administrador) o «Ver» (miembro) hacia la carga del curso o su cuadrícula. Las historias US-UI-EDIT_a a e añaden el nombre clicable **sin quitar** esos enlaces. `[Asumido]`
+- El «Tipo de comida» del alumno es hoy un texto libre de 0 a 255 caracteres (US14). US-CONFIG-MEALS solo crea el catálogo; **conectarlo con la ficha del alumno es otra historia posterior**.
+
+---
+
+### US-USERS-MODAL: Editar un usuario desde un modal en «Usuarios»
+
+#### Historia de usuario
+
+Como administrador del colegio, quiero editar los datos de un usuario en un único modal de `/usuarios`, para cambiar su rol, su clase por defecto y restablecer su contraseña sin buscar botones sueltos en la fila.
+
+#### Criterios de aceptación
+
+1. **Abrir el modal**
+   - Dado que soy administrador y veo a Marta (usuaria activa) en `/usuarios`,
+   - Cuando pulso «Editar» en su fila,
+   - Entonces se abre un modal titulado con su nombre completo que contiene la casilla «Hacer miembro», el selector «Clase por defecto» con su icono de información y el botón «Restablecer contraseña», con los valores actuales de Marta. `[Asumido]` (el botón «Editar» de la fila)
+
+2. **Casilla «Hacer miembro»**
+   - Dado que el modal de un usuario `ADMIN` está abierto,
+   - Cuando miro la casilla «Hacer miembro»,
+   - Entonces está desmarcada; en un usuario `MEMBER` está marcada. Marcarla y guardar lo deja como `MEMBER`; desmarcarla y guardar lo deja como `ADMIN`. `[Asumido]` (marcada = `MEMBER`)
+
+3. **Selector «Clase por defecto»**
+   - Dado que el modal está abierto,
+   - Cuando abro el selector «Clase por defecto»,
+   - Entonces ofrece las clases del colegio agrupadas por curso y la opción «Sin clase por defecto», con la clase actual ya elegida, igual que el modal de US-COMEDOR-8.
+
+4. **Icono de información**
+   - Dado que el modal está abierto,
+   - Cuando paso el ratón por el icono de información junto a «Clase por defecto», lo enfoco con el teclado o lo toco,
+   - Entonces aparece un texto que explica que esa es la clase que le sale elegida al usuario al pasar lista en el comedor y que puede elegir otra cuando quiera; el icono es un botón con nombre accesible y el texto se cierra con Escape.
+
+5. **Guardar los cambios**
+   - Dado que he cambiado la casilla y/o la clase por defecto,
+   - Cuando pulso «Guardar»,
+   - Entonces se aplican los dos cambios que hayan variado, el modal se cierra, la fila refleja el rol y la clase nuevos y aparece un aviso de confirmación; si no he cambiado nada, «Guardar» está deshabilitado. `[Asumido]` (un solo «Guardar» para rol y clase)
+
+6. **Cancelar**
+   - Dado que he cambiado algún valor sin guardar,
+   - Cuando pulso «Cancelar», la «×» o Escape,
+   - Entonces el modal se cierra y no cambia nada.
+
+7. **Restablecer contraseña**
+   - Dado que el modal está abierto,
+   - Cuando pulso «Restablecer contraseña»,
+   - Entonces se hace lo mismo que hoy con el botón de la fila (genera el enlace de restablecimiento y marca al usuario con «pendiente de restablecer»), con el aviso o el panel del enlace que ya existen; actúa al momento, sin esperar a «Guardar». `[Asumido]`
+
+8. **Restablecimiento pendiente**
+   - Dado que Marta ya tiene un restablecimiento pendiente,
+   - Cuando abro su modal,
+   - Entonces sigue disponible «Revocar restablecimiento» como en la fila actual. `[Asumido]`
+
+9. **Errores al guardar**
+   - Dado que el servidor rechaza el cambio (rol no permitido, clase inexistente o de otro colegio, usuario que ya no existe) o falla la red,
+   - Cuando pulso «Guardar»,
+   - Entonces el modal sigue abierto, muestra el error en el propio modal y no se pierde lo que había elegido; las reglas de negocio de cambio de rol y de clase por defecto son las actuales, sin cambios.
+
+10. **Un envío a la vez**
+    - Dado que pulso «Guardar» o «Restablecer contraseña»,
+    - Cuando la petición está en curso,
+    - Entonces los botones del modal están deshabilitados y una segunda pulsación no envía otra petición.
+
+11. **Solo administradores y usuarios activos**
+    - Dado que soy `MEMBER`, o el usuario de la fila está suspendido,
+    - Cuando miro `/usuarios`,
+    - Entonces un `MEMBER` no accede a la pantalla (como hoy) y la fila de un usuario suspendido no ofrece «Editar»: solo «Reactivar». `[Asumido]`
+
+12. **Fila sin botones sueltos**
+    - Dado que la fila de un usuario activo,
+    - Cuando miro sus acciones,
+    - Entonces solo muestra «Editar» y «Dar de baja» (este último no aparece en mi propia fila); «Hacer miembro», «Clase por defecto» y «Restablecer contraseña» solo se encuentran en el modal. `[Asumido]`
+
+13. **Accesibilidad**
+    - Dado que el modal está abierto,
+    - Cuando navego con el teclado,
+    - Entonces el foco entra en el modal, queda atrapado dentro, el orden es casilla → selector → icono → «Restablecer contraseña» → «Guardar» → «Cancelar», y al cerrarlo vuelve al botón «Editar» de la fila.
+
+**Requisitos no funcionales:** sin endpoints nuevos (se usan los de cambio de rol, clase por defecto y restablecimiento de contraseña ya existentes); el modal sustituye a `DefaultClassModal`, que se reutiliza o se integra; todos los textos van por i18n (`es.json` y `en.json`).
+
+---
+
+### US-CONFIG-MEALS: Configuración del colegio y tipos de comida
+
+#### Historia de usuario
+
+Como administrador del colegio, quiero una pantalla «Configuración» donde dar de alta los tipos de comida que ofrece el colegio, para usarlos más adelante como «Tipo de comida» de cada alumno.
+
+#### Criterios de aceptación
+
+1. **Entrada en el menú**
+   - Dado que soy administrador,
+   - Cuando miro el menú lateral,
+   - Entonces, dentro del grupo «Administración», aparece «Configuración» (debajo de «Usuarios») y me lleva a `/configuracion`. `[Asumido]` (la ruta y el orden)
+
+2. **Solo administradores**
+   - Dado que soy un usuario `MEMBER`,
+   - Cuando miro el menú o escribo `/configuracion` en la barra de direcciones,
+   - Entonces no veo la entrada y la ruta me lleva a `/onboarding`; si llamo a la API de tipos de comida, responde `403` y no cambia nada.
+
+3. **Pantalla de configuración**
+   - Dado que soy administrador en `/configuracion`,
+   - Cuando la pantalla carga,
+   - Entonces veo una sección «Tipos de comida» con el listado de los del colegio y el formulario para añadir uno; `[Asumido]` la pantalla se organiza en secciones para que se puedan añadir más opciones del colegio después.
+
+4. **Listado vacío**
+   - Dado que el colegio no tiene ningún tipo de comida,
+   - Cuando abro la sección,
+   - Entonces veo «Todavía no hay tipos de comida» y el formulario para añadir el primero.
+
+5. **Dar de alta un tipo**
+   - Dado que escribo «Vegetariana» en «Nombre» y pulso «Añadir»,
+   - Cuando el servidor lo acepta,
+   - Entonces «Vegetariana» aparece en el listado, el campo se vacía y aparece un aviso de confirmación.
+
+6. **Validación del nombre**
+   - Dado que intento añadir un tipo,
+   - Cuando el nombre está vacío o solo tiene espacios, o tiene más de 100 caracteres,
+   - Entonces se muestra el error en el campo y no se guarda nada; «Sin gluten», «Halal» y «Menú sin frutos secos (alergia)» se aceptan. `[Asumido]` (máximo de 100 caracteres)
+
+7. **Sin duplicados**
+   - Dado que ya existe «Vegetariana»,
+   - Cuando intento añadir «vegetariana » (otras mayúsculas o espacios sobrantes),
+   - Entonces se rechaza con el error «Ya existe un tipo de comida con ese nombre» y no se crea otro. `[Asumido]` (sin distinguir mayúsculas ni espacios en los extremos)
+
+8. **Orden del listado**
+   - Dado que el colegio tiene varios tipos,
+   - Cuando miro el listado,
+   - Entonces están ordenados alfabéticamente por nombre. `[Asumido]`
+
+9. **Aislamiento por colegio**
+   - Dado que dos colegios tienen tipos de comida distintos,
+   - Cuando un administrador consulta o añade tipos,
+   - Entonces solo ve y modifica los de su colegio, y el mismo nombre puede existir en dos colegios.
+
+10. **Sesión**
+    - Dado que la petición no tiene una sesión válida,
+    - Cuando se consulta o se añade un tipo de comida,
+    - Entonces la API responde `401` y no se modifica nada.
+
+11. **Error de carga o de guardado**
+    - Dado que falla la red o el servidor,
+    - Cuando abro la sección o pulso «Añadir»,
+    - Entonces se muestra un error con «Reintentar» (carga) o el error en el formulario sin perder lo escrito (alta).
+
+12. **Sin editar ni borrar por ahora**
+    - Dado que la petición pide solo dar de alta,
+    - Cuando miro el listado,
+    - Entonces no hay botones de editar, renombrar ni borrar; si hacen falta, será otra historia. `[Asumido]`
+
+13. **Sin efecto en alumnos**
+    - Dado que existen tipos de comida,
+    - Cuando abro la ficha de un alumno,
+    - Entonces el campo «Tipo de comida» sigue siendo el texto libre de hoy; el catálogo aún no se usa en ella. `[Asumido]`
+
+**Requisitos no funcionales:** el contrato (`docs/api-spec.yml`) añade `GET /api/meal-types` y `POST /api/meal-types` solo para `ADMIN` (con los errores comunes y un código de error nuevo para el duplicado, también en `ERROR_CODES`); el modelo de datos añade una tabla de tipos de comida por colegio con unicidad por colegio y nombre normalizado (migración revisada, `MODELO_DATOS.md` y diagrama al día); los nombres de tipos de comida no son datos personales y pueden constar en el registro de eventos con su identificador; textos por i18n; la ruta se protege con `RequireRole`.
+
+---
+
+### US-UI-EDIT_a: Nombre del curso clicable en `/cursos`
+
+#### Historia de usuario
+
+Como usuario del colegio, quiero pulsar el nombre de un curso en `/cursos`, para abrir su edición sin buscar el botón «Editar».
+
+#### Criterios de aceptación
+
+1. **Nombre como enlace**
+   - Dado que `/cursos` lista «1º Primaria»,
+   - Cuando miro su fila (tabla) o su tarjeta (móvil),
+   - Entonces el nombre es un enlace.
+
+2. **Destino**
+   - Dado que pulso el nombre «1º Primaria»,
+   - Cuando se resuelve la navegación,
+   - Entonces llego a `/cursos/<id>/editar`, la misma pantalla que abre «Editar».
+
+3. **Se mantienen las demás acciones**
+   - Dado que la fila tiene «Carga», «Profesores» y «Editar»,
+   - Cuando miro sus acciones,
+   - Entonces siguen ahí y funcionan igual. `[Asumido]`
+
+4. **Accesibilidad**
+   - Dado que navego con el teclado o un lector de pantalla,
+   - Cuando llego al nombre,
+   - Entonces es enfocable con Tab, se activa con Intro y se anuncia como enlace con el nombre del curso; el enlace es distinguible del texto normal sin depender solo del color.
+
+5. **Roles**
+   - Dado que soy `ADMIN` o `MEMBER`,
+   - Cuando miro `/cursos`,
+   - Entonces veo el nombre como enlace solo si hoy puedo editar; si el rol no puede editar cursos, el nombre sigue siendo texto. `[Asumido]`
+
+6. **Sin cambios en el listado**
+   - Dado que cambio el nombre a enlace,
+   - Cuando miro el listado,
+   - Entonces el orden, la paginación, los datos y los estados (carga, vacío y error) no cambian.
+
+---
+
+### US-UI-EDIT_b: Nombre del profesor clicable en `/profesores` y sin columna «Cargo»
+
+#### Historia de usuario
+
+Como usuario del colegio, quiero pulsar el nombre de un profesor en `/profesores` y no ver la columna «Cargo», para editar su ficha directamente y tener una tabla más limpia.
+
+#### Criterios de aceptación
+
+1. **Nombre como enlace**
+   - Dado que `/profesores` lista a «García, Ana»,
+   - Cuando miro su fila o su tarjeta,
+   - Entonces el nombre es un enlace que lleva a `/profesores/<id>/editar`, la misma pantalla que abre «Editar».
+
+2. **Se mantienen las demás acciones**
+   - Dado que la fila tiene «Editar» y «Disponibilidad»,
+   - Cuando miro sus acciones,
+   - Entonces siguen ahí y funcionan igual. `[Asumido]`
+
+3. **Sin columna «Cargo» en la tabla**
+   - Dado que veo la tabla (desde 768 px),
+   - Cuando miro las cabeceras,
+   - Entonces son «Nombre», «Asignaturas», «Tutoría» y «Acciones»; no hay «Cargo».
+
+4. **Sin «Cargo» en las tarjetas**
+   - Dado que veo el listado por debajo de 768 px,
+   - Cuando miro una tarjeta,
+   - Entonces no muestra el cargo. `[Asumido]` (mismo criterio que la tabla)
+
+5. **El cargo sigue existiendo**
+   - Dado que abro la edición de un profesor,
+   - Cuando miro el formulario,
+   - Entonces el campo «Cargo» sigue ahí, se guarda y se valida como hoy; solo se oculta en el listado. `[Asumido]`
+
+6. **Accesibilidad**
+   - Dado que navego con el teclado o un lector de pantalla,
+   - Cuando llego al nombre,
+   - Entonces es enfocable, se activa con Intro y se anuncia como enlace; sin la columna «Cargo» el nombre sigue siendo la cabecera de fila (`th scope="row"`).
+
+7. **Sin otros cambios**
+   - Dado que quito la columna,
+   - Cuando miro el listado,
+   - Entonces el orden, los datos y los estados (carga, vacío y error) no cambian.
+
+---
+
+### US-UI-EDIT_c: Nombre del alumno clicable en `/alumnos`
+
+#### Historia de usuario
+
+Como usuario del colegio, quiero pulsar el nombre de un alumno en `/alumnos`, para editar sus datos sin buscar el botón «Editar».
+
+#### Criterios de aceptación
+
+1. **Nombre como enlace**
+   - Dado que `/alumnos` lista a «García, Juan»,
+   - Cuando miro su fila o su tarjeta,
+   - Entonces el nombre es un enlace.
+
+2. **Destino**
+   - Dado que pulso el nombre,
+   - Cuando se resuelve la navegación,
+   - Entonces llego a `/alumnos/<id>/editar`, la misma pantalla que abre «Editar».
+
+3. **Con filtros y paginación**
+   - Dado que he filtrado o paginado el listado,
+   - Cuando entro en la edición de un alumno y vuelvo atrás o guardo,
+   - Entonces regreso al listado con los mismos filtros y la misma página, igual que con «Editar» hoy. `[Asumido]`
+
+4. **Se mantiene «Editar»**
+   - Dado que la fila tiene «Editar»,
+   - Cuando miro sus acciones,
+   - Entonces sigue ahí y funciona igual. `[Asumido]`
+
+5. **Datos sensibles**
+   - Dado que el nombre es ahora un enlace,
+   - Cuando miro el listado, la URL o el texto accesible,
+   - Entonces siguen sin aparecer el tipo de comida ni las observaciones, y en el registro de eventos no consta el nombre del alumno.
+
+6. **Accesibilidad**
+   - Dado que navego con el teclado o un lector de pantalla,
+   - Cuando llego al nombre,
+   - Entonces es enfocable, se activa con Intro y se anuncia como enlace; sigue siendo la cabecera de fila.
+
+---
+
+### US-UI-EDIT_d: Nombre de la asignatura clicable en `/asignaturas`
+
+#### Historia de usuario
+
+Como usuario del colegio, quiero pulsar el nombre de una asignatura en `/asignaturas`, para editar sus datos sin buscar el botón «Editar».
+
+#### Criterios de aceptación
+
+1. **Nombre como enlace**
+   - Dado que `/asignaturas` lista «Matemáticas»,
+   - Cuando miro su fila o tarjeta,
+   - Entonces el nombre es un enlace.
+
+2. **Destino**
+   - Dado que pulso «Matemáticas»,
+   - Cuando se resuelve la navegación,
+   - Entonces llego a `/asignaturas/<id>/editar`, la misma pantalla que abre «Editar».
+
+3. **Asignaturas inactivas**
+   - Dado que una asignatura está inactiva,
+   - Cuando miro el listado,
+   - Entonces su nombre también es enlace y conserva el distintivo de inactiva. `[Asumido]`
+
+4. **Se mantiene «Editar»**
+   - Dado que la fila tiene «Editar»,
+   - Cuando miro sus acciones,
+   - Entonces sigue ahí y funciona igual. `[Asumido]`
+
+5. **Color de la asignatura**
+   - Dado que el nombre va junto al color de la asignatura,
+   - Cuando lo pulso,
+   - Entonces el enlace abarca el nombre, no el color; el color sigue siendo decorativo.
+
+6. **Accesibilidad**
+   - Dado que navego con el teclado o un lector de pantalla,
+   - Cuando llego al nombre,
+   - Entonces es enfocable, se activa con Intro y se anuncia como enlace con el nombre de la asignatura.
+
+---
+
+### US-UI-EDIT_e: Curso clicable en el listado de reglas de reparto `/reglas`
+
+#### Historia de usuario
+
+Como usuario del colegio, quiero pulsar el curso de una regla en `/reglas`, para ir directamente a donde se edita esa regla.
+
+#### Criterios de aceptación
+
+1. **Curso como enlace**
+   - Dado que `/reglas` lista una regla de «Matemáticas» en «1º Primaria»,
+   - Cuando miro su fila o su fila de lista,
+   - Entonces el nombre del curso es un enlace.
+
+2. **Destino**
+   - Dado que pulso el curso de una regla,
+   - Cuando se resuelve la navegación,
+   - Entonces llego a la misma pantalla que abre el botón «Editar» de esa regla: la carga del curso para «máximo al día» y «bloques», y su cuadrícula de franjas para «franjas prohibidas» y «franjas preferidas». `[Asumido]` (las reglas se editan hoy ahí, no hay pantalla propia)
+
+3. **Rol `MEMBER`**
+   - Dado que soy `MEMBER`,
+   - Cuando pulso el curso,
+   - Entonces llego a la misma pantalla que su botón «Ver», en modo consulta, sin poder editar. `[Asumido]`
+
+4. **Se mantiene el botón**
+   - Dado que la regla tiene «Editar» (o «Ver»),
+   - Cuando miro sus acciones,
+   - Entonces sigue ahí y funciona igual. `[Asumido]`
+
+5. **Avisos y filtros**
+   - Dado que he filtrado por tipo, curso, texto o «Solo con avisos»,
+   - Cuando miro el listado,
+   - Entonces los filtros, los avisos de cada regla y el orden no cambian.
+
+6. **Accesibilidad**
+   - Dado que navego con el teclado o un lector de pantalla,
+   - Cuando llego al curso,
+   - Entonces es enfocable, se activa con Intro y se anuncia como enlace con el nombre del curso y la regla que abre; el enlace es distinguible sin depender solo del color.
+
+---
+
+### US-UI-MENU: «Comedor» primero y sin «Inicio» en el menú
+
+#### Historia de usuario
+
+Como usuario del colegio, quiero que «Comedor» sea la primera opción del menú lateral y de la portada y que el menú no tenga «Inicio», para llegar antes a la tarea que más hago a diario.
+
+#### Criterios de aceptación
+
+1. **Orden del menú lateral**
+   - Dado que inicio sesión (`ADMIN` o `MEMBER`),
+   - Cuando miro «Espacio de trabajo» del menú lateral,
+   - Entonces la primera opción es «Comedor», seguida de las demás en su orden actual: Cursos, Profesores, Alumnos, Calendarios, Asignaturas, Reglas y Horarios. `[Asumido]` (solo se mueve «Comedor»)
+
+2. **Sin «Inicio»**
+   - Dado que miro el menú lateral,
+   - Cuando busco «Inicio»,
+   - Entonces no existe.
+
+3. **Cómo llegar a la portada**
+   - Dado que `/onboarding` ya no tiene entrada en el menú,
+   - Cuando pulso la marca «CalendarSchool» de la barra lateral, o inicio sesión,
+   - Entonces llego a `/onboarding` como hoy. `[Asumido]`
+
+4. **Orden de la portada**
+   - Dado que estoy en `/onboarding`,
+   - Cuando miro las tarjetas de sección,
+   - Entonces la primera es «Comedor», seguida de las demás en su orden actual (Horarios, Cursos, Profesores, Alumnos, Calendarios, Asignaturas y Reglas). `[Asumido]`
+
+5. **Misma lista en menú y portada**
+   - Dado que cambio el orden de las dos listas,
+   - Cuando se ejecutan los tests,
+   - Entonces siguen cubriendo las mismas secciones (menú y tarjetas coinciden en destino, nombre e icono) y fallan si una sección falta o diverge.
+
+6. **Enlace activo**
+   - Dado que estoy en `/comedor` o una subruta (`/comedor/asistencia/:classId`),
+   - Cuando miro el menú,
+   - Entonces «Comedor» aparece activo con `aria-current="page"`; en `/onboarding` ninguna opción está activa. `[Asumido]`
+
+7. **Grupo «Administración»**
+   - Dado que soy `ADMIN`,
+   - Cuando miro el menú,
+   - Entonces «Administración» (Usuarios y, si se implementa US-CONFIG-MEALS, Configuración) no cambia de sitio ni de contenido; un `MEMBER` no lo ve.
+
+8. **Menú móvil**
+   - Dado que estoy por debajo de 992 px,
+   - Cuando abro el panel lateral,
+   - Entonces tiene el mismo orden y, al elegir un enlace, se cierra como hoy.
+
+**Requisitos no funcionales:** solo cambian `components/navigation.ts`, `pages/homeSections.ts` y sus tests (incluidos los que fijan «Inicio» y «Horarios primero»); se retiran la clave i18n `shell.home` y el campo `end` si ya no se usan; se actualiza el texto de US-UI-SHELL y US-UI-HOME, que hablan de «Inicio» y de «Horarios primero», y los E2E que navegan con «Inicio»; sin cambios de API ni de modelo de datos.
+
+---
+
 ## Resumen de Historias por Módulo
 
 | Módulo | Historias | CAs | Status |
@@ -6630,6 +7053,7 @@ Como administrador del colegio, quiero asignar a cada usuario una clase por defe
 | **Disponibilidad de Profesores** | US-PROF-AVAIL, US-PROF-ASSIGN (US-PROF-ASSIGN_b), US-PROF-SUMMARY (US-PROF-SUMMARY_b) | 48+ | US-PROF-AVAIL (disponibilidad horaria de un profesor), US-PROF-ASSIGN (profesor por asignatura y clase), US-PROF-ASSIGN_b (avisos de asignaciones que se pierden), US-PROF-SUMMARY (resumen de carga frente a 23 h lectivas) y US-PROF-SUMMARY_b (detalle de un profesor en el resumen) implementadas |
 | **Generación de Horarios (Fase 2)** | US-ALGO-CHECK, US-ALGO-RUN, US-ALGO-VIEW, US-ALGO-VIEW_b, US-ALGO-RUN_b, US-ALGO-CONFIRM, US-ALGO-CONFIRM_b, US-ALGO-ORTOOLS (mejora) | 25+ | Especificadas (8 US); implementadas 7: US-ALGO-CHECK, US-ALGO-RUN (motor y ejecución), US-ALGO-VIEW, US-ALGO-VIEW_b, US-ALGO-CONFIRM, US-ALGO-CONFIRM_b (horarios anteriores) y US-ALGO-RUN_b (mejora con las preferencias). US-ALGO-ORTOOLS está implementada en dos cambios (`us-algo-ortools-motor` y `us-algo-ortools-despliegue`, integrados y desplegados): un segundo motor con OR-Tools, que cada despliegue elige con la variable `SCHEDULE_ENGINE` del entorno `prod` de GitHub; por defecto, el motor actual. El motor por defecto es de TypeScript, en segundo plano con la base de datos (exploración del 2026-11-02) |
 | **Gestión del comedor** | US-COMEDOR-1 (calendario del comedor), US-COMEDOR-2, US-COMEDOR-3, US-COMEDOR-4 a 8 | 97 | US-COMEDOR-1, 2 y 3 implementadas (`us-comedor-calendario`, `us-comedor-asistencia` y `us-comedor-informes`); US-COMEDOR-4 (enlace a «Recuentos y coste» en `/comedor`) implementada (`us-comedor-enlace-informe`); 5 (sin tabla «Clases» en el HTML del día) implementada (`us-comedor-exportar-dia`); 6 (alumnos de cada clase del día, con exportación) implementada (`us-comedor-alumnos-clase`); 7 (días agrupados por meses en «Calendario», con exportación por meses) implementada (`us-comedor-meses-calendario`); 8 (clase por defecto de cada usuario) implementada (`us-comedor-clase-por-defecto`) |
+| **Administración y mejoras de navegación** | US-USERS-MODAL, US-CONFIG-MEALS, US-UI-EDIT_a a e, US-UI-MENU | 65 | Especificadas el 2026-12-18, pendientes de validación del responsable de producto; sin implementar |
 | **Interfaz de usuario** | US-UI-THEME, US-UI-SHELL, US-UI-LISTS_a, US-UI-LISTS_b, US-UI-LISTS_c, US-UI-HOME, US-UI-REST | 35+ | Historias técnicas para integrar el diseño de la maqueta (Bootstrap con tema); enriquecidas el 2026-11-06; implementadas 7: US-UI-THEME (tema en Sass, `PageHeader` y clases `cs-`), US-UI-SHELL (barra lateral, cabecera y menú de usuario), US-UI-LISTS_a (`/cursos` y `/calendarios`, con `ListSection`), US-UI-LISTS_b (`/profesores`, `/profesores/resumen` y `/alumnos`) US-UI-LISTS_c (`/asignaturas` y `/reglas`) US-UI-HOME (la portada, con banner y siete secciones enlazadas) y US-UI-REST_a (`/horarios`, con insignia de estado y tarjetas de cifras). Orden: THEME → SHELL → LISTS → HOME → REST |
 
 **Total Criterios de Aceptación (MVP):** 281+ CAs  
