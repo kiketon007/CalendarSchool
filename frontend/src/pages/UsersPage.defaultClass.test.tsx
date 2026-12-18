@@ -87,7 +87,17 @@ async function rowOf(user: SchoolUser): Promise<HTMLElement> {
 }
 
 const openButtonOf = (row: HTMLElement) =>
-  within(row).queryByRole('button', { name: /^Clase por defecto de / });
+  within(row).queryByRole('button', { name: /^Editar a / });
+
+/** Elige otra clase en el modal abierto y pulsa «Guardar». */
+async function saveClass(dialog: HTMLElement, classId: string) {
+  const user = userEvent.setup();
+  await user.selectOptions(
+    await within(dialog).findByRole('combobox', { name: texts.defaultClass.label }),
+    classId,
+  );
+  await user.click(within(dialog).getByRole('button', { name: texts.edit.save }));
+}
 
 describe('UsersPage default class', () => {
   let refresh: MockInstance<typeof sessionService.refresh>;
@@ -124,10 +134,8 @@ describe('UsersPage default class', () => {
     expect(openButtonOf(await rowOf(actor))).toBeInTheDocument();
     expect(openButtonOf(await rowOf(marta))).toBeInTheDocument();
     expect(openButtonOf(await rowOf(suspended))).not.toBeInTheDocument();
-    expect(openButtonOf(await rowOf(marta))).toHaveAccessibleName(
-      'Clase por defecto de Marta Núñez',
-    );
-    expect(openButtonOf(await rowOf(marta))).toHaveTextContent(texts.defaultClass.action);
+    expect(openButtonOf(await rowOf(marta))).toHaveAccessibleName('Editar a Marta Núñez');
+    expect(openButtonOf(await rowOf(marta))).toHaveTextContent(texts.edit.action);
   });
 
   it('opens the dialog of the user, with the current class chosen, and sends nothing on cancel', async () => {
@@ -136,11 +144,11 @@ describe('UsersPage default class', () => {
 
     await user.click(openButtonOf(await rowOf(marta))!);
 
-    const dialog = await screen.findByRole('dialog', { name: 'Clase por defecto de Marta Núñez' });
+    const dialog = await screen.findByRole('dialog', { name: 'Editar a Marta Núñez' });
     expect(
       await within(dialog).findByRole('combobox', { name: texts.defaultClass.label }),
     ).toHaveValue(CLASS_A_ID);
-    await user.click(within(dialog).getByRole('button', { name: texts.defaultClass.cancel }));
+    await user.click(within(dialog).getByRole('button', { name: texts.edit.cancel }));
     await waitFor(() => {
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     });
@@ -156,12 +164,7 @@ describe('UsersPage default class', () => {
     renderPage();
     await user.click(openButtonOf(await rowOf(luis))!);
     const dialog = await screen.findByRole('dialog');
-    await user.selectOptions(
-      await within(dialog).findByRole('combobox', { name: texts.defaultClass.label }),
-      CLASS_B_ID,
-    );
-
-    await user.click(within(dialog).getByRole('button', { name: texts.defaultClass.save }));
+    await saveClass(dialog, CLASS_B_ID);
 
     expect(await within(await rowOf(luis)).findByText('1º Primaria · B')).toBeVisible();
     await waitFor(() => {
@@ -180,13 +183,9 @@ describe('UsersPage default class', () => {
     renderPage();
     await user.click(openButtonOf(await rowOf(actor))!);
     const dialog = await screen.findByRole('dialog');
-    await user.selectOptions(
-      await within(dialog).findByRole('combobox', { name: texts.defaultClass.label }),
-      CLASS_A_ID,
-    );
     expect(refresh).toHaveBeenCalledTimes(1);
 
-    await user.click(within(dialog).getByRole('button', { name: texts.defaultClass.save }));
+    await saveClass(dialog, CLASS_A_ID);
 
     await waitFor(() => {
       expect(refresh).toHaveBeenCalledTimes(2);
@@ -199,12 +198,7 @@ describe('UsersPage default class', () => {
     renderPage();
     await user.click(openButtonOf(await rowOf(luis))!);
     const dialog = await screen.findByRole('dialog');
-    await user.selectOptions(
-      await within(dialog).findByRole('combobox', { name: texts.defaultClass.label }),
-      CLASS_B_ID,
-    );
-
-    await user.click(within(dialog).getByRole('button', { name: texts.defaultClass.save }));
+    await saveClass(dialog, CLASS_B_ID);
 
     expect(await screen.findByRole('alert')).toHaveTextContent(texts.errors.notFound);
     await waitFor(() => {
@@ -213,20 +207,15 @@ describe('UsersPage default class', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
-  it('shows a generic warning when saving fails', async () => {
+  it('shows a generic warning inside the modal when saving fails', async () => {
     const user = userEvent.setup();
     setDefaultClass.mockResolvedValue({ status: 'unavailable' });
     renderPage();
     await user.click(openButtonOf(await rowOf(luis))!);
     const dialog = await screen.findByRole('dialog');
-    await user.selectOptions(
-      await within(dialog).findByRole('combobox', { name: texts.defaultClass.label }),
-      CLASS_B_ID,
-    );
+    await saveClass(dialog, CLASS_B_ID);
 
-    await user.click(within(dialog).getByRole('button', { name: texts.defaultClass.save }));
-
-    expect(await screen.findByRole('alert')).toHaveTextContent(
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent(
       texts.errors.defaultClassUnavailable,
     );
     expect(within(await rowOf(luis)).getByText(texts.defaultClass.none)).toBeVisible();
@@ -238,12 +227,7 @@ describe('UsersPage default class', () => {
     renderPage();
     await user.click(openButtonOf(await rowOf(luis))!);
     const dialog = await screen.findByRole('dialog');
-    await user.selectOptions(
-      await within(dialog).findByRole('combobox', { name: texts.defaultClass.label }),
-      CLASS_B_ID,
-    );
-
-    await user.click(within(dialog).getByRole('button', { name: texts.defaultClass.save }));
+    await saveClass(dialog, CLASS_B_ID);
 
     expect(await screen.findByTestId('onboarding-page')).toBeInTheDocument();
   });

@@ -6640,69 +6640,84 @@ Como administrador del colegio, quiero editar los datos de un usuario en un úni
 1. **Abrir el modal**
    - Dado que soy administrador y veo a Marta (usuaria activa) en `/usuarios`,
    - Cuando pulso «Editar» en su fila,
-   - Entonces se abre un modal titulado con su nombre completo que contiene la casilla «Hacer miembro», el selector «Clase por defecto» con su icono de información y el botón «Restablecer contraseña», con los valores actuales de Marta. `[Asumido]` (el botón «Editar» de la fila)
+   - Entonces se abre un modal titulado con su nombre completo que contiene el grupo «Rol», el selector «Clase por defecto» con su texto de ayuda y el botón «Restablecer contraseña», con los valores actuales de Marta. `[Asumido]` (el botón «Editar» de la fila)
 
-2. **Casilla «Hacer miembro»**
-   - Dado que el modal de un usuario `ADMIN` está abierto,
-   - Cuando miro la casilla «Hacer miembro»,
-   - Entonces está desmarcada; en un usuario `MEMBER` está marcada. Marcarla y guardar lo deja como `MEMBER`; desmarcarla y guardar lo deja como `ADMIN`. `[Asumido]` (marcada = `MEMBER`)
+2. **Rol con dos opciones**
+   - Dado que el modal de un usuario está abierto,
+   - Cuando miro el grupo «Rol»,
+   - Entonces tiene dos opciones excluyentes, «Administrador» y «Miembro» (botones de radio en un `fieldset` con `legend` «Rol»), con la actual elegida; elegir la otra y guardar le cambia el rol. Sustituye a la casilla «Hacer miembro» de la petición original, que con el usuario ya miembro se leía como una acción pendiente.
 
 3. **Selector «Clase por defecto»**
    - Dado que el modal está abierto,
    - Cuando abro el selector «Clase por defecto»,
-   - Entonces ofrece las clases del colegio agrupadas por curso y la opción «Sin clase por defecto», con la clase actual ya elegida, igual que el modal de US-COMEDOR-8.
+   - Entonces ofrece las clases del colegio agrupadas por curso y la opción «Sin clase por defecto», con la clase actual ya elegida, igual que el modal de US-COMEDOR-8; si las clases no cargan, un aviso con «Reintentar» y el selector deshabilitado.
 
-4. **Icono de información**
+4. **Texto de ayuda de la clase por defecto**
    - Dado que el modal está abierto,
-   - Cuando paso el ratón por el icono de información junto a «Clase por defecto», lo enfoco con el teclado o lo toco,
-   - Entonces aparece un texto que explica que esa es la clase que le sale elegida al usuario al pasar lista en el comedor y que puede elegir otra cuando quiera; el icono es un botón con nombre accesible y el texto se cierra con Escape.
+   - Cuando miro el selector «Clase por defecto»,
+   - Entonces debajo hay un texto siempre visible, ligado al selector por `aria-describedby`, que explica que es la clase que le sale elegida al usuario al pasar lista en el comedor y que puede elegir otra cuando quiera. Sustituye al icono de información de la petición original: un texto visible funciona igual con ratón, teclado, pantalla táctil y lector de pantalla.
 
 5. **Guardar los cambios**
-   - Dado que he cambiado la casilla y/o la clase por defecto,
+   - Dado que he cambiado el rol y/o la clase por defecto,
    - Cuando pulso «Guardar»,
-   - Entonces se aplican los dos cambios que hayan variado, el modal se cierra, la fila refleja el rol y la clase nuevos y aparece un aviso de confirmación; si no he cambiado nada, «Guardar» está deshabilitado. `[Asumido]` (un solo «Guardar» para rol y clase)
+   - Entonces se envían **primero la clase por defecto y después el rol**, solo los que han cambiado; si los dos salen bien, el modal se cierra, la fila refleja el rol y la clase nuevos y aparece un aviso de confirmación; si no he cambiado nada, «Guardar» está deshabilitado. El orden importa: un administrador que se quita su propio rol ya no podría cambiar la clase después.
 
-6. **Cancelar**
-   - Dado que he cambiado algún valor sin guardar,
-   - Cuando pulso «Cancelar», la «×» o Escape,
+6. **Guardado parcial**
+   - Dado que he cambiado el rol y la clase,
+   - Cuando la clase se guarda y el rol se rechaza (p. ej. `409 LAST_ADMIN_REQUIRED`) o falla la red,
+   - Entonces el modal sigue abierto, la fila ya muestra la clase nueva y el modal dice qué se ha guardado («La clase por defecto se ha guardado») y qué no, con el motivo («El colegio debe tener al menos un administrador»); lo que había elegido se conserva y «Guardar» vuelve a enviar lo que aún difiere.
+
+7. **Errores al guardar**
+   - Dado que el servidor rechaza la clase (`classNotFound`: «Esa clase ya no existe», y se recargan las clases) o falla la primera petición,
+   - Cuando pulso «Guardar»,
+   - Entonces no se envía el rol, el modal sigue abierto con el error y no se pierde lo elegido. Un `404` del usuario cierra el modal, avisa y recarga la lista, y un `403` sale a `/onboarding`, como las demás acciones de la página. Las reglas de negocio de cambio de rol y de clase por defecto son las actuales.
+
+8. **Quitarse el propio rol**
+   - Dado que soy administrador, hay otro administrador activo y en mi propio modal elijo «Miembro»,
+   - Cuando guardo y el servidor lo acepta,
+   - Entonces se renueva mi sesión y la aplicación me lleva a `/onboarding`, como hoy con «Hacer miembro» en la fila.
+
+9. **Cancelar**
+   - Dado que he cambiado algún valor sin guardar y no hay un enlace de restablecimiento a la vista,
+   - Cuando pulso «Cancelar», la «×», Escape o fuera del modal,
    - Entonces el modal se cierra y no cambia nada.
 
-7. **Restablecer contraseña**
-   - Dado que el modal está abierto,
-   - Cuando pulso «Restablecer contraseña»,
-   - Entonces se hace lo mismo que hoy con el botón de la fila (genera el enlace de restablecimiento y marca al usuario con «pendiente de restablecer»), con el aviso o el panel del enlace que ya existen; actúa al momento, sin esperar a «Guardar». `[Asumido]`
+10. **Restablecer contraseña**
+    - Dado que el modal está abierto,
+    - Cuando pulso «Restablecer contraseña»,
+    - Entonces se genera al momento, sin esperar a «Guardar», el enlace de restablecimiento, el usuario queda marcado con «Restablecimiento pendiente» en la fila y el enlace aparece **dentro del modal** en el panel de siempre (título, campo, «Copiar», el aviso de que no se volverá a mostrar y «Hecho»). Los cambios de rol y de clase que hubiera sin guardar se conservan.
 
-8. **Restablecimiento pendiente**
-   - Dado que Marta ya tiene un restablecimiento pendiente,
-   - Cuando abro su modal,
-   - Entonces sigue disponible «Revocar restablecimiento» como en la fila actual. `[Asumido]`
+11. **El modal no se cierra con el enlace a la vista**
+    - Dado que el enlace de restablecimiento está a la vista en el modal,
+    - Cuando pulso Escape, fuera del modal, la «×», «Cancelar» o «Guardar»,
+    - Entonces no ocurre nada: la «×», «Cancelar» y «Guardar» están deshabilitados y Escape y el clic fuera no cierran el modal. Solo «Hecho» descarta el enlace, y entonces el modal sigue abierto con lo que tenía y vuelve a poder cerrarse y guardarse.
 
-9. **Errores al guardar**
-   - Dado que el servidor rechaza el cambio (rol no permitido, clase inexistente o de otro colegio, usuario que ya no existe) o falla la red,
-   - Cuando pulso «Guardar»,
-   - Entonces el modal sigue abierto, muestra el error en el propio modal y no se pierde lo que había elegido; las reglas de negocio de cambio de rol y de clase por defecto son las actuales, sin cambios.
+12. **Restablecimiento pendiente**
+    - Dado que Marta ya tiene un restablecimiento pendiente,
+    - Cuando abro su modal,
+    - Entonces está disponible «Revocar restablecimiento», que actúa al momento, quita la marca de la fila y, si su enlace estaba a la vista, lo descarta. `[Asumido]`
 
-10. **Un envío a la vez**
-    - Dado que pulso «Guardar» o «Restablecer contraseña»,
+13. **Un envío a la vez**
+    - Dado que pulso «Guardar», «Restablecer contraseña» o «Revocar restablecimiento»,
     - Cuando la petición está en curso,
-    - Entonces los botones del modal están deshabilitados y una segunda pulsación no envía otra petición.
+    - Entonces los botones del modal están deshabilitados, el modal no se cierra y una segunda pulsación no envía otra petición.
 
-11. **Solo administradores y usuarios activos**
+14. **Solo administradores y usuarios activos**
     - Dado que soy `MEMBER`, o el usuario de la fila está suspendido,
     - Cuando miro `/usuarios`,
     - Entonces un `MEMBER` no accede a la pantalla (como hoy) y la fila de un usuario suspendido no ofrece «Editar»: solo «Reactivar». `[Asumido]`
 
-12. **Fila sin botones sueltos**
+15. **Fila sin botones sueltos**
     - Dado que la fila de un usuario activo,
     - Cuando miro sus acciones,
-    - Entonces solo muestra «Editar» y «Dar de baja» (este último no aparece en mi propia fila); «Hacer miembro», «Clase por defecto» y «Restablecer contraseña» solo se encuentran en el modal. `[Asumido]`
+    - Entonces solo muestra «Editar» y «Dar de baja» (este último no aparece en mi propia fila); el rol, la clase por defecto y el restablecimiento de la contraseña solo se cambian en el modal. `[Asumido]`
 
-13. **Accesibilidad**
+16. **Accesibilidad**
     - Dado que el modal está abierto,
     - Cuando navego con el teclado,
-    - Entonces el foco entra en el modal, queda atrapado dentro, el orden es casilla → selector → icono → «Restablecer contraseña» → «Guardar» → «Cancelar», y al cerrarlo vuelve al botón «Editar» de la fila.
+    - Entonces el foco entra en el modal y queda atrapado dentro, el orden es «Rol» → «Clase por defecto» → «Restablecer contraseña» (y «Revocar restablecimiento») → «Guardar» → «Cancelar», los errores van en un `role="alert"` y el guardado parcial en un `role="status"` dentro del modal, y al cerrarlo el foco vuelve al botón «Editar» de la fila, cuyo nombre accesible es «Editar a {nombre}».
 
-**Requisitos no funcionales:** sin endpoints nuevos (se usan los de cambio de rol, clase por defecto y restablecimiento de contraseña ya existentes); el modal sustituye a `DefaultClassModal`, que se reutiliza o se integra; todos los textos van por i18n (`es.json` y `en.json`).
+**Requisitos no funcionales:** sin endpoints nuevos (se usan `PUT /api/users/{id}/default-class`, el cambio de rol y la generación y revocación del restablecimiento ya existentes, todos idempotentes); el modal sustituye a `DefaultClassModal` y reutiliza su carga de clases; `GeneratedLinkPanel` se pinta dentro del modal y deja de pintarse sobre la tabla; se modifican los requisitos «Acciones sobre los usuarios en la página» y «Clase por defecto en la página de usuarios» de `openspec/specs/school-users/` y los E2E que pulsan los botones de la fila; todos los textos van por i18n (`es.json` y `en.json`).
 
 ---
 
@@ -7053,7 +7068,7 @@ Como usuario del colegio, quiero que «Comedor» sea la primera opción del men�
 | **Disponibilidad de Profesores** | US-PROF-AVAIL, US-PROF-ASSIGN (US-PROF-ASSIGN_b), US-PROF-SUMMARY (US-PROF-SUMMARY_b) | 48+ | US-PROF-AVAIL (disponibilidad horaria de un profesor), US-PROF-ASSIGN (profesor por asignatura y clase), US-PROF-ASSIGN_b (avisos de asignaciones que se pierden), US-PROF-SUMMARY (resumen de carga frente a 23 h lectivas) y US-PROF-SUMMARY_b (detalle de un profesor en el resumen) implementadas |
 | **Generación de Horarios (Fase 2)** | US-ALGO-CHECK, US-ALGO-RUN, US-ALGO-VIEW, US-ALGO-VIEW_b, US-ALGO-RUN_b, US-ALGO-CONFIRM, US-ALGO-CONFIRM_b, US-ALGO-ORTOOLS (mejora) | 25+ | Especificadas (8 US); implementadas 7: US-ALGO-CHECK, US-ALGO-RUN (motor y ejecución), US-ALGO-VIEW, US-ALGO-VIEW_b, US-ALGO-CONFIRM, US-ALGO-CONFIRM_b (horarios anteriores) y US-ALGO-RUN_b (mejora con las preferencias). US-ALGO-ORTOOLS está implementada en dos cambios (`us-algo-ortools-motor` y `us-algo-ortools-despliegue`, integrados y desplegados): un segundo motor con OR-Tools, que cada despliegue elige con la variable `SCHEDULE_ENGINE` del entorno `prod` de GitHub; por defecto, el motor actual. El motor por defecto es de TypeScript, en segundo plano con la base de datos (exploración del 2026-11-02) |
 | **Gestión del comedor** | US-COMEDOR-1 (calendario del comedor), US-COMEDOR-2, US-COMEDOR-3, US-COMEDOR-4 a 8 | 97 | US-COMEDOR-1, 2 y 3 implementadas (`us-comedor-calendario`, `us-comedor-asistencia` y `us-comedor-informes`); US-COMEDOR-4 (enlace a «Recuentos y coste» en `/comedor`) implementada (`us-comedor-enlace-informe`); 5 (sin tabla «Clases» en el HTML del día) implementada (`us-comedor-exportar-dia`); 6 (alumnos de cada clase del día, con exportación) implementada (`us-comedor-alumnos-clase`); 7 (días agrupados por meses en «Calendario», con exportación por meses) implementada (`us-comedor-meses-calendario`); 8 (clase por defecto de cada usuario) implementada (`us-comedor-clase-por-defecto`) |
-| **Administración y mejoras de navegación** | US-USERS-MODAL, US-CONFIG-MEALS, US-UI-EDIT_a a e, US-UI-MENU | 65 | Especificadas el 2026-12-18, pendientes de validación del responsable de producto; sin implementar |
+| **Administración y mejoras de navegación** | US-USERS-MODAL, US-CONFIG-MEALS, US-UI-EDIT_a a e, US-UI-MENU | 68 | Especificadas el 2026-12-18 y validadas por el responsable de producto; US-USERS-MODAL implementada (2026-12-18, pendiente de integrar), el resto sin implementar |
 | **Interfaz de usuario** | US-UI-THEME, US-UI-SHELL, US-UI-LISTS_a, US-UI-LISTS_b, US-UI-LISTS_c, US-UI-HOME, US-UI-REST | 35+ | Historias técnicas para integrar el diseño de la maqueta (Bootstrap con tema); enriquecidas el 2026-11-06; implementadas 7: US-UI-THEME (tema en Sass, `PageHeader` y clases `cs-`), US-UI-SHELL (barra lateral, cabecera y menú de usuario), US-UI-LISTS_a (`/cursos` y `/calendarios`, con `ListSection`), US-UI-LISTS_b (`/profesores`, `/profesores/resumen` y `/alumnos`) US-UI-LISTS_c (`/asignaturas` y `/reglas`) US-UI-HOME (la portada, con banner y siete secciones enlazadas) y US-UI-REST_a (`/horarios`, con insignia de estado y tarjetas de cifras). Orden: THEME → SHELL → LISTS → HOME → REST |
 
 **Total Criterios de Aceptación (MVP):** 281+ CAs  

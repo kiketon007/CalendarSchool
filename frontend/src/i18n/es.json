@@ -48,8 +48,6 @@
     },
     "actions": {
       "header": "Acciones",
-      "makeAdmin": "Hacer administrador",
-      "makeMember": "Hacer miembro",
       "suspend": "Dar de baja",
       "reactivate": "Reactivar"
     },
@@ -94,16 +92,25 @@
     },
     "defaultClass": {
       "none": "Sin clase por defecto",
-      "action": "Clase por defecto",
-      "actionFor": "Clase por defecto de {{name}}",
       "title": "Clase por defecto de {{name}}",
       "label": "Clase por defecto",
       "loading": "Cargando las clases…",
       "loadError": "No se han podido cargar las clases.",
       "noClasses": "El colegio todavía no tiene clases.",
+      "gone": "Esa clase ya no existe."
+    },
+    "edit": {
+      "action": "Editar",
+      "actionFor": "Editar a {{name}}",
+      "title": "Editar a {{name}}",
+      "roleLegend": "Rol",
+      "roleAdmin": "Administrador",
+      "roleMember": "Miembro",
+      "classHelp": "Es la clase que esta persona verá elegida al pasar lista en el comedor. Puede elegir otra.",
       "save": "Guardar",
       "cancel": "Cancelar",
-      "gone": "Esa clase ya no existe."
+      "close": "Cerrar",
+      "classSaved": "La clase por defecto se ha guardado."
     }
   },
   "courses": {

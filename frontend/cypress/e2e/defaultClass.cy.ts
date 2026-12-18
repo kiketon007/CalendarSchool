@@ -77,17 +77,17 @@ describe('default class of a user', () => {
       rowOf(memberEmail).should('contain', classTexts.none);
 
       // Cancelar no envía nada.
-      rowOf(memberEmail).contains('button', classTexts.action).click();
+      rowOf(memberEmail).contains('button', texts.edit.action).click();
       cy.get('[role="dialog"]').should('contain', 'Miembro Prueba');
       cy.get('[role="dialog"]').find('select').should('have.value', '');
-      cy.get('[role="dialog"]').contains('button', classTexts.cancel).click();
+      cy.get('[role="dialog"]').contains('button', texts.edit.cancel).click();
       cy.get('[role="dialog"]').should('not.exist');
       rowOf(memberEmail).should('contain', classTexts.none);
 
       // Elegir «A» y guardar.
-      rowOf(memberEmail).contains('button', classTexts.action).click();
+      rowOf(memberEmail).contains('button', texts.edit.action).click();
       cy.get('[role="dialog"]').find('select').select('A');
-      cy.get('[role="dialog"]').contains('button', classTexts.save).click();
+      cy.get('[role="dialog"]').contains('button', texts.edit.save).click();
       cy.wait('@setDefaultClass').its('response.statusCode').should('equal', 200);
       cy.get('[role="dialog"]').should('not.exist');
       rowOf(memberEmail).should('contain', '1º Primaria · A');
@@ -119,9 +119,9 @@ describe('default class of a user', () => {
       cy.visit('/usuarios');
       cy.wait('@listUsers');
 
-      rowOf(admin.email).contains('button', classTexts.action).click();
+      rowOf(admin.email).contains('button', texts.edit.action).click();
       cy.get('[role="dialog"]').find('select').select('B');
-      cy.get('[role="dialog"]').contains('button', classTexts.save).click();
+      cy.get('[role="dialog"]').contains('button', texts.edit.save).click();
       cy.wait('@setDefaultClass').its('response.statusCode').should('equal', 200);
       rowOf(admin.email).should('contain', '1º Primaria · B');
 
@@ -160,8 +160,8 @@ describe('default class of a user', () => {
       cy.wait('@listUsers');
 
       rowOf(memberEmail).should('contain', texts.status.SUSPENDED);
-      rowOf(memberEmail).contains('button', classTexts.action).should('not.exist');
-      rowOf(admin.email).contains('button', classTexts.action).should('exist');
+      rowOf(memberEmail).contains('button', texts.edit.action).should('not.exist');
+      rowOf(admin.email).contains('button', texts.edit.action).should('exist');
     });
   });
 });

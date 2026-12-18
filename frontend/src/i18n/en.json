@@ -48,8 +48,6 @@
     },
     "actions": {
       "header": "Actions",
-      "makeAdmin": "Make administrator",
-      "makeMember": "Make member",
       "suspend": "Suspend",
       "reactivate": "Reactivate"
     },
@@ -94,16 +92,25 @@
     },
     "defaultClass": {
       "none": "No default class",
-      "action": "Default class",
-      "actionFor": "Default class of {{name}}",
       "title": "Default class of {{name}}",
       "label": "Default class",
       "loading": "Loading the classes…",
       "loadError": "The classes could not be loaded.",
       "noClasses": "The school has no classes yet.",
+      "gone": "That class no longer exists."
+    },
+    "edit": {
+      "action": "Edit",
+      "actionFor": "Edit {{name}}",
+      "title": "Edit {{name}}",
+      "roleLegend": "Role",
+      "roleAdmin": "Administrator",
+      "roleMember": "Member",
+      "classHelp": "This is the class this person will see selected when taking attendance in the dining hall. They can choose another.",
       "save": "Save",
       "cancel": "Cancel",
-      "gone": "That class no longer exists."
+      "close": "Close",
+      "classSaved": "The default class has been saved."
     }
   },
   "courses": {

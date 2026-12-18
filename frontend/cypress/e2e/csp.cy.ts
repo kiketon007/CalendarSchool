@@ -173,8 +173,14 @@ describe('Content-Security-Policy', () => {
     cy.get('[role="dialog"]').should('be.visible');
     cy.get('[role="dialog"]').contains('button', es.users.confirmSuspend.cancel).click();
     cy.get('[role="dialog"]').should('not.exist');
-    cy.contains('tr', user.email).contains('button', es.users.actions.makeMember).click();
-    cy.contains('[role="alert"]', es.users.errors.lastAdminRequired).should('be.visible');
+    cy.contains('tr', user.email).contains('button', es.users.edit.action).click();
+    cy.get('#edit-user-role-MEMBER').check();
+    cy.get('[role="dialog"]').contains('button', es.users.edit.save).click();
+    cy.get('[role="dialog"]')
+      .contains('[role="alert"]', es.users.errors.lastAdminRequired)
+      .should('be.visible');
+    cy.get('[role="dialog"]').contains('button', es.users.edit.cancel).click();
+    cy.get('[role="dialog"]').should('not.exist');
     // La sección de invitaciones y el panel con el enlace (generar y copiar) tampoco la violan.
     cy.contains('button', es.invitations.generate).click();
     cy.get('#invitation-link').should('be.visible');
