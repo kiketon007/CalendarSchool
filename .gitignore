@@ -50,3 +50,6 @@ solver-ortools/.venv/
 __pycache__/
 .pytest_cache/
 .ruff_cache/
+
+# Copia de seguridad que deja graphify al instalar su skill
+.claude/settings.json.graphify-bak
