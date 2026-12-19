@@ -220,7 +220,7 @@ describe('CoursesPage', () => {
         within(row)
           .getAllByRole('link')
           .map((link) => link.textContent),
-      ).toEqual(['Carga horaria', 'Profesores', 'Editar']);
+      ).toEqual(['1º Primaria', 'Carga horaria', 'Profesores', 'Editar']);
     });
 
     it('goes to the professors of the course when its link is pressed', async () => {
@@ -355,6 +355,105 @@ describe('CoursesPage', () => {
         'H3',
         'H3',
       ]);
+    });
+  });
+
+  describe('course name as a link to its edit page', () => {
+    it('makes the name in the row header a link to the edit page, for both roles', async () => {
+      list.mockResolvedValue({ status: 'loaded', courses });
+
+      renderPage();
+
+      const header = await screen.findByRole('rowheader', { name: '1º Primaria' });
+      const link = within(header).getByRole('link', { name: '1º Primaria' });
+      expect(link).toHaveAttribute('href', '/cursos/c1/editar');
+      expect(screen.getByRole('link', { name: '2º Primaria' })).toHaveAttribute(
+        'href',
+        '/cursos/c2/editar',
+      );
+    });
+
+    it('also links the name for an administrator', async () => {
+      refresh.mockResolvedValue({
+        status: 'authenticated',
+        data: { ...sessionData, user: { ...sessionData.user, role: 'ADMIN' } },
+      });
+      list.mockResolvedValue({ status: 'loaded', courses });
+
+      renderPage();
+
+      expect(await screen.findByRole('link', { name: '1º Primaria' })).toHaveAttribute(
+        'href',
+        '/cursos/c1/editar',
+      );
+    });
+
+    it('goes to the edit page when the name is pressed', async () => {
+      list.mockResolvedValue({ status: 'loaded', courses });
+      renderPage();
+
+      await userEvent.click(await screen.findByRole('link', { name: '2º Primaria' }));
+
+      expect(await screen.findByTestId('edit-course-page')).toBeInTheDocument();
+    });
+
+    it('keeps the workload, professors, edit and delete actions next to the name', async () => {
+      list.mockResolvedValue({ status: 'loaded', courses });
+
+      renderPage();
+
+      const row = (await screen.findByRole('rowheader', { name: '1º Primaria' })).closest('tr');
+      expect(
+        within(row as HTMLElement)
+          .getAllByRole('link')
+          .map((link) => link.getAttribute('href')),
+      ).toEqual([
+        '/cursos/c1/editar',
+        '/cursos/c1/carga',
+        '/cursos/c1/profesores',
+        '/cursos/c1/editar',
+      ]);
+      expect(
+        within(row as HTMLElement).getByRole('button', { name: 'Borrar 1º Primaria' }),
+      ).toBeVisible();
+    });
+
+    it('keeps the name as a link while a search narrows the list', async () => {
+      list.mockResolvedValue({ status: 'loaded', courses });
+      renderPage();
+
+      await userEvent.type(await screen.findByRole('searchbox'), '2º');
+
+      expect(screen.getByRole('status')).toHaveTextContent('Mostrando 1 de 2 cursos');
+      expect(screen.getByRole('link', { name: '2º Primaria' })).toHaveAttribute(
+        'href',
+        '/cursos/c2/editar',
+      );
+      expect(screen.queryByRole('link', { name: '1º Primaria' })).toBeNull();
+    });
+
+    it('makes the name in the card heading a link to the edit page', async () => {
+      list.mockResolvedValue({ status: 'loaded', courses });
+
+      renderPage('/cursos', MOBILE);
+
+      const heading = await screen.findByRole('heading', { level: 3, name: '1º Primaria' });
+      expect(within(heading).getByRole('link', { name: '1º Primaria' })).toHaveAttribute(
+        'href',
+        '/cursos/c1/editar',
+      );
+    });
+
+    it('has no accessibility violations on the table or the cards', async () => {
+      list.mockResolvedValue({ status: 'loaded', courses });
+      const wide = renderPage();
+      await screen.findByRole('table');
+      expect(await wcagViolations(wide.container)).toEqual([]);
+      wide.unmount();
+
+      renderPage('/cursos', MOBILE);
+      await screen.findByRole('heading', { level: 3, name: '1º Primaria' });
+      expect(await wcagViolations(document.body)).toEqual([]);
     });
   });
 

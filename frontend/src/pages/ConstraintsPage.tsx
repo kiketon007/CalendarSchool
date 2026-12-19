@@ -139,6 +139,22 @@ export function ConstraintsPage() {
     return {
       ruleName,
       detail,
+      // US-UI-EDIT_e: el curso lleva al mismo sitio que «Editar» o «Ver»; su nombre accesible empieza por el
+      // texto visible y dice la regla. Sin sesión autenticada es texto, como el botón.
+      course:
+        state.status === 'authenticated' ? (
+          <Link
+            to={ruleLink(rule)}
+            aria-label={t(
+              isAdmin ? 'constraints.courseEditAria' : 'constraints.courseViewAria',
+              names,
+            )}
+          >
+            {rule.course.name}
+          </Link>
+        ) : (
+          rule.course.name
+        ),
       link: state.status === 'authenticated' && (
         <Link
           to={ruleLink(rule)}
@@ -320,11 +336,11 @@ export function ConstraintsPage() {
                 </thead>
                 <tbody>
                   {visible.map((rule) => {
-                    const { ruleName, detail, link, warnings } = describe(rule);
+                    const { ruleName, detail, course, link, warnings } = describe(rule);
                     return (
                       <tr key={rule.id}>
                         <th scope="row" className="text-break">
-                          {rule.course.name}
+                          {course}
                         </th>
                         <td className="text-break">{subjectCell(rule)}</td>
                         <td>{ruleName}</td>
@@ -341,13 +357,13 @@ export function ConstraintsPage() {
             {visible.length > 0 && !isWide && (
               <ul aria-labelledby={LIST_TITLE_ID} className="list-unstyled mb-0">
                 {visible.map((rule) => {
-                  const { ruleName, detail, link, warnings } = describe(rule);
+                  const { ruleName, detail, course, link, warnings } = describe(rule);
                   return (
                     <li key={rule.id} className="cs-list-item">
                       <h3 className="h5 text-break">{rule.subject.name}</h3>
                       <dl className="mb-2">
                         <dt>{t('constraints.fields.course')}</dt>
-                        <dd>{rule.course.name}</dd>
+                        <dd>{course}</dd>
                         <dt>{t('constraints.fields.subject')}</dt>
                         <dd>{subjectCell(rule)}</dd>
                         <dt>{t('constraints.fields.rule')}</dt>

@@ -649,14 +649,12 @@
     "created": "Profesor «{{name}}» creado",
     "fields": {
       "name": "Nombre",
-      "position": "Cargo",
       "tutorship": "Tutoría",
       "subjects": "Asignaturas"
     },
     "positions": {
       "DIRECTOR": "Director",
-      "JEFE_ESTUDIOS": "Jefe de estudios",
-      "none": "Sin cargo"
+      "JEFE_ESTUDIOS": "Jefe de estudios"
     },
     "form": {
       "title": "Crear un profesor",
@@ -1328,6 +1326,8 @@
     "editAria": "Editar {{rule}} de {{subject}} en {{course}}",
     "view": "Ver",
     "viewAria": "Ver {{rule}} de {{subject}} en {{course}}",
+    "courseEditAria": "{{course}}: editar {{rule}} de {{subject}}",
+    "courseViewAria": "{{course}}: ver {{rule}} de {{subject}}",
     "eyebrow": "Generador de horarios",
     "listTitle": "Reglas del colegio",
     "results": "Mostrando {{shown}} de {{total}} reglas"

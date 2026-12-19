@@ -72,7 +72,6 @@ interface ProfessorRow {
   name: string;
   /** «Nombre Apellidos»: el del título del diálogo de borrado. */
   fullName: string;
-  position: string;
   /** «Inglés: 1º Primaria A, 1º Primaria B · Lengua: 2º Primaria A», o «Sin asignaturas». */
   subjectsText: string;
   /** Sin asignaturas: se pinta con el color secundario del tema. */
@@ -157,7 +156,6 @@ export function ProfessorsPage() {
           id: professor.id,
           name: `${professor.lastName}, ${professor.firstName}`,
           fullName: `${professor.firstName} ${professor.lastName}`,
-          position: t(`professors.positions.${professor.position ?? 'none'}`),
           subjectsText: subjectsTextOf(professor.subjects, t),
           hasNoSubjects: professor.subjects.length === 0,
           tutorship: professor.tutoredClass
@@ -195,11 +193,21 @@ export function ProfessorsPage() {
     searchRef.current?.focus();
   }
 
+  /** Destino de la edición del profesor: lo comparten el nombre y el enlace «Editar». */
+  function editPath(row: ProfessorRow) {
+    return `/profesores/${encodeURIComponent(row.id)}/editar`;
+  }
+
+  /** El nombre del profesor como enlace a su edición (US-UI-EDIT_b), para los dos roles; su nombre accesible es el nombre. */
+  function nameLink(row: ProfessorRow) {
+    return <Link to={editPath(row)}>{row.name}</Link>;
+  }
+
   /** El enlace «Editar» de un profesor; su nombre accesible incluye el nombre del profesor. */
   function editLink(row: ProfessorRow) {
     return (
       <Link
-        to={`/profesores/${encodeURIComponent(row.id)}/editar`}
+        to={editPath(row)}
         className="btn btn-outline-primary btn-sm"
         aria-label={t('professors.editLabel', { name: row.name })}
       >
@@ -408,7 +416,6 @@ export function ProfessorsPage() {
                 <thead>
                   <tr>
                     <th scope="col">{t('professors.fields.name')}</th>
-                    <th scope="col">{t('professors.fields.position')}</th>
                     <th scope="col">{t('professors.fields.subjects')}</th>
                     <th scope="col">{t('professors.fields.tutorship')}</th>
                     <th scope="col">{t('professors.actions')}</th>
@@ -418,9 +425,8 @@ export function ProfessorsPage() {
                   {pageRows.map((row) => (
                     <tr key={row.id}>
                       <th scope="row" className="text-break">
-                        {row.name}
+                        {nameLink(row)}
                       </th>
-                      <td>{row.position}</td>
                       <td className={row.hasNoSubjects ? 'text-body-secondary' : 'text-break'}>
                         {row.subjectsText}
                       </td>
@@ -444,10 +450,8 @@ export function ProfessorsPage() {
               <ul aria-labelledby={LIST_TITLE_ID} className="list-unstyled mb-0">
                 {pageRows.map((row) => (
                   <li key={row.id} className="cs-list-item">
-                    <h3 className="h5 text-break">{row.name}</h3>
+                    <h3 className="h5 text-break">{nameLink(row)}</h3>
                     <dl className="mb-0">
-                      <dt>{t('professors.fields.position')}</dt>
-                      <dd>{row.position}</dd>
                       <dt>{t('professors.fields.subjects')}</dt>
                       <dd className={row.hasNoSubjects ? 'text-body-secondary' : 'text-break'}>
                         {row.subjectsText}

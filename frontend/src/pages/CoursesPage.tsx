@@ -73,7 +73,7 @@ interface CourseRow {
  * desde 768 px y una tarjeta por curso por debajo (solo una de las dos, para que los lectores de
  * pantalla no lean el contenido dos veces) y un campo para buscar por nombre. La búsqueda filtra en el
  * navegador sin volver a pedir nada y vive solo en el estado de la página. La columna «Tutores»
- * lista las clases con tutor y su nombre («A: Ana García») o «Sin tutor» si ninguna lo tiene. Cada curso lleva un enlace «Carga horaria» a `/cursos/:id/carga` (US19, para los dos roles) y un enlace «Editar» a `/cursos/:id/editar`
+ * lista las clases con tutor y su nombre («A: Ana García») o «Sin tutor» si ninguna lo tiene. El nombre de cada curso es un enlace a `/cursos/:id/editar` (US-UI-EDIT_a, para los dos roles). Cada curso lleva un enlace «Carga horaria» a `/cursos/:id/carga` (US19, para los dos roles) y un enlace «Editar» a `/cursos/:id/editar`
  * (en su fila o en su tarjeta) y un botón «Borrar» que abre `DeleteCourseModal`: tras borrar, el curso sale
  * de la lista sin volver a pedirla, un aviso lo dice y el foco pasa al título (la fila ya no existe); si el
  * curso ya no existía, se vuelve a pedir la lista. El botón «Crear curso» siempre está disponible y, si se
@@ -201,11 +201,21 @@ export function CoursesPage() {
     );
   }
 
+  /** Destino de la edición del curso: lo comparten el nombre del curso y el enlace «Editar». */
+  function editPath(row: CourseRow) {
+    return `/cursos/${row.id}/editar`;
+  }
+
+  /** Nombre del curso como enlace a su edición (US-UI-EDIT_a), para los dos roles; su nombre accesible es el nombre. */
+  function nameLink(row: CourseRow) {
+    return <Link to={editPath(row)}>{row.name}</Link>;
+  }
+
   /** Enlace a la edición del curso; su nombre accesible dice a qué curso lleva. */
   function editLink(row: CourseRow) {
     return (
       <Link
-        to={`/cursos/${row.id}/editar`}
+        to={editPath(row)}
         className="btn btn-sm btn-outline-primary"
         aria-label={t('courses.actions.editCourse', { name: row.name })}
       >
@@ -399,7 +409,7 @@ export function CoursesPage() {
                 <tbody>
                   {rows.map((row) => (
                     <tr key={row.id}>
-                      <th scope="row">{row.name}</th>
+                      <th scope="row">{nameLink(row)}</th>
                       <td>{row.classes}</td>
                       <td>{row.tutors}</td>
                       <td>{row.students}</td>
@@ -422,7 +432,7 @@ export function CoursesPage() {
               <ul aria-labelledby={LIST_TITLE_ID} className="list-unstyled mb-0">
                 {rows.map((row) => (
                   <li key={row.id} className="cs-list-item">
-                    <h3 className="h5">{row.name}</h3>
+                    <h3 className="h5">{nameLink(row)}</h3>
                     <dl className="mb-0">
                       <dt>{t('courses.fields.classes')}</dt>
                       <dd>{row.classes}</dd>

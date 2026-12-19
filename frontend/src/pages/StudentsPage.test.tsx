@@ -956,6 +956,86 @@ describe('StudentsPage', () => {
   describe.each([
     ['a wide screen', DESKTOP],
     ['a narrow screen', MOBILE],
+  ])('name as a link to the edition on %s', (_name, width) => {
+    /** Donde va el nombre: la cabecera de su fila en la tabla y el `h3` en las filas de lista. */
+    const nameContainer = async (name: string) =>
+      width === DESKTOP
+        ? await screen.findByRole('rowheader', { name })
+        : await screen.findByRole('heading', { level: 3, name });
+    const nameLink = (name: string) => screen.getByRole('link', { name });
+
+    it('makes the name a link to the edition of the student, inside its row header or heading', async () => {
+      resolvedList({ status: 'loaded', students });
+      renderPage('/alumnos', width);
+
+      const container = await nameContainer('García, Juan');
+
+      expect(within(container).getByRole('link', { name: 'García, Juan' })).toHaveAttribute(
+        'href',
+        '/alumnos/s2/editar',
+      );
+      expect(nameLink('Álvarez, Ana')).toHaveAttribute('href', '/alumnos/s1/editar');
+    });
+
+    it('encodes the id in the address of the name link', async () => {
+      resolvedList({ status: 'loaded', students: [student('a/b c', 'Ana', 'Álvarez')] });
+      renderPage('/alumnos', width);
+
+      await screen.findByText('Álvarez, Ana');
+
+      expect(nameLink('Álvarez, Ana')).toHaveAttribute('href', '/alumnos/a%2Fb%20c/editar');
+    });
+
+    it('carries the filters and the page of the list, like the Edit link', async () => {
+      resolvedList({ status: 'loaded', students });
+      renderPage('/alumnos?curso=c1&comedor=si', width);
+      await findHeaderCount();
+
+      await userEvent.click(nameLink('García, Juan'));
+
+      expect(await screen.findByTestId('edit-destination')).toHaveTextContent(
+        '/alumnos/s2/editar {"listSearch":"?curso=c1&comedor=si"}',
+      );
+    });
+
+    it('goes to the edition with an empty search when the list has no filters', async () => {
+      resolvedList({ status: 'loaded', students });
+      renderPage('/alumnos', width);
+      await findHeaderCount();
+
+      await userEvent.click(nameLink('Álvarez, Ana'));
+
+      expect(await screen.findByTestId('edit-destination')).toHaveTextContent(
+        '/alumnos/s1/editar {"listSearch":""}',
+      );
+    });
+
+    it('keeps the Edit link and the Delete button, and the sensitive data out of the link', async () => {
+      resolvedList({ status: 'loaded', students });
+      renderPage('/alumnos', width);
+      await findHeaderCount();
+
+      expect(screen.getAllByRole('link', { name: /^Editar / })).toHaveLength(4);
+      expect(screen.getAllByRole('button', { name: /^Borrar / })).toHaveLength(4);
+      const link = nameLink('García, Juan');
+      expect(`${link.getAttribute('href') ?? ''}${link.textContent ?? ''}`).not.toMatch(
+        /Vegetariana|Observaciones/,
+      );
+    });
+
+    it('has no accessibility violations', async () => {
+      resolvedList({ status: 'loaded', students });
+
+      const { container } = renderPage('/alumnos', width);
+      await findHeaderCount();
+
+      expect(await wcagViolations(container)).toEqual([]);
+    });
+  });
+
+  describe.each([
+    ['a wide screen', DESKTOP],
+    ['a narrow screen', MOBILE],
   ])('edit action and update notice (US17) on %s', (_name, width) => {
     const editLink = (name: string) => screen.getByRole('link', { name: `Editar ${name}` });
 

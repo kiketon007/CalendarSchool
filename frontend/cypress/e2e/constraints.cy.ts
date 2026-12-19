@@ -263,6 +263,42 @@ describe('Listado de reglas de reparto', () => {
     });
   });
 
+  it('takes the administrator to the grid of the rule when the course is pressed, underlined, and the member to the workload', () => {
+    const admin = uniqueAdmin();
+    registerViaApi(admin);
+    setUpRules(({ courseId, religion }) => {
+      cy.visit('/onboarding');
+      openConstraints();
+      cy.get(`a[aria-label="1º Primaria: editar ${texts.types.FORBIDDEN_SLOTS} de Religión"]`)
+        .should('have.text', '1º Primaria')
+        .and('have.css', 'text-decoration-line', 'underline')
+        .click();
+      cy.location('pathname').should('equal', `/cursos/${courseId}/carga/${religion}/prohibidas`);
+
+      loginAsMember(admin);
+      openConstraints();
+      cy.get('a[aria-label="1º Primaria: ver Máximo al día de Inglés"]').click();
+      cy.location('pathname').should('equal', `/cursos/${courseId}/carga`);
+      cy.contains('button', es.workload.save).should('not.exist');
+    });
+  });
+
+  it('puts the course link in the Course field of each rule on a 360 px screen', () => {
+    registerViaApi(uniqueAdmin());
+    cy.viewport(360, 740);
+    setUpRules(({ courseId }) => {
+      cy.visit('/onboarding');
+      openNavigationPanel();
+      cy.contains(`[aria-label="${es.header.navigation}"] a`, es.header.constraints).click();
+      cy.wait('@getConstraints');
+      cy.get('a[aria-label="1º Primaria: editar Máximo al día de Inglés"]')
+        .closest('dd')
+        .should('exist');
+      cy.get('a[aria-label="1º Primaria: editar Máximo al día de Inglés"]').click();
+      cy.location('pathname').should('equal', `/cursos/${courseId}/carga`);
+    });
+  });
+
   it('tells a school without rules that there are none and links to the courses', () => {
     registerViaApi(uniqueAdmin());
     cy.visit('/onboarding');

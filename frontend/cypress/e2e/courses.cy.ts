@@ -372,6 +372,30 @@ describe('courses', () => {
       .should('not.exist');
   });
 
+  [
+    {
+      name: 'a table on a 1280 px screen',
+      width: 1280,
+      height: 800,
+      selector: 'tbody th[scope="row"] a',
+    },
+    { name: 'cards on a 360 px screen', width: 360, height: 740, selector: 'main li h3 a' },
+  ].forEach(({ name, width, height, selector }) => {
+    it(`opens the edition of the course when its name is pressed, underlined, in ${name}`, () => {
+      registerViaApi(uniqueAdmin());
+      createCourseViaApi('1º Primaria', ['A']);
+      cy.viewport(width, height);
+      cy.visit('/cursos');
+
+      cy.contains(selector, '1º Primaria')
+        .should('have.css', 'text-decoration-line', 'underline')
+        .click();
+
+      cy.location('pathname').should('match', /^\/cursos\/[^/]+\/editar$/);
+      nameField().should('have.value', '1º Primaria');
+    });
+  });
+
   it('keeps the table inside the page on a 1280 px screen, with a long course name and its actions, and names the block', () => {
     registerViaApi(uniqueAdmin());
     createCourseViaApi('Educación Infantil de tres años con un nombre bastante largo', ['A', 'B']);

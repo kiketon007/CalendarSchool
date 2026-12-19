@@ -151,7 +151,7 @@ describe('ProfessorsPage', () => {
   }
 
   describe('table on a wide screen', () => {
-    it('shows a table named by the title with Name, Position, Tutorship and Actions, and a row header per professor', async () => {
+    it('shows a table named by the title with Name, Subjects, Tutorship and Actions, without Position, and a row header per professor', async () => {
       list.mockResolvedValue({ status: 'loaded', professors });
 
       renderPage();
@@ -163,7 +163,6 @@ describe('ProfessorsPage', () => {
           .map((header) => header.textContent),
       ).toEqual([
         es.professors.fields.name,
-        es.professors.fields.position,
         es.professors.fields.subjects,
         es.professors.fields.tutorship,
         es.professors.actions,
@@ -175,7 +174,7 @@ describe('ProfessorsPage', () => {
       ).toEqual(['García, Ana', 'Pérez, Luis', 'Ruiz, Eva']);
     });
 
-    it('shows the position and the tutorship of each professor, "no position" and "no tutorship" when missing', async () => {
+    it('shows the subjects and the tutorship of each professor, never the position, and "no tutorship" when missing', async () => {
       list.mockResolvedValue({ status: 'loaded', professors });
 
       renderPage();
@@ -190,19 +189,16 @@ describe('ProfessorsPage', () => {
         rowOf('Ruiz, Eva'),
       ]);
       expect(director?.map((cell) => cell.textContent)).toEqual([
-        es.professors.positions.DIRECTOR,
         'Inglés: 1º Primaria A, 1º Primaria B · Lengua: 2º Primaria A',
         'Tutor de 1º Primaria A',
         `${es.professors.editLink}${es.professors.availability}${es.professors.deleteButton}`,
       ]);
       expect(headOfStudies?.map((cell) => cell.textContent)).toEqual([
-        es.professors.positions.JEFE_ESTUDIOS,
         es.professors.noSubjects,
         es.professors.noTutorship,
         `${es.professors.editLink}${es.professors.availability}${es.professors.deleteButton}`,
       ]);
       expect(none?.map((cell) => cell.textContent)).toEqual([
-        es.professors.positions.none,
         es.professors.noSubjects,
         es.professors.noTutorship,
         `${es.professors.editLink}${es.professors.availability}${es.professors.deleteButton}`,
@@ -237,10 +233,11 @@ describe('ProfessorsPage', () => {
       expect(screen.getAllByRole('link').map((link) => link.textContent)).toEqual([
         es.professors.summaryLink,
         es.professors.create,
-        ...Array.from({ length: 3 }, () => [
+        ...professors.flatMap((one) => [
+          `${one.lastName}, ${one.firstName}`,
           es.professors.editLink,
           es.professors.availability,
-        ]).flat(),
+        ]),
       ]);
       // La búsqueda ya existe (US11): sigue sin haber botones ni enlaces de historias futuras.
       expect(screen.getByRole('searchbox')).toBeInTheDocument();
@@ -261,7 +258,7 @@ describe('ProfessorsPage', () => {
       expect(screen.getAllByRole('listitem')).toHaveLength(3);
     });
 
-    it('shows the position and the tutorship in each card', async () => {
+    it('shows the subjects and the tutorship in each card, never the position', async () => {
       list.mockResolvedValue({ status: 'loaded', professors });
 
       renderPage('/profesores', MOBILE);
@@ -269,7 +266,8 @@ describe('ProfessorsPage', () => {
       const card = (await screen.findByRole('heading', { name: 'García, Ana' })).closest(
         'li',
       ) as HTMLElement;
-      expect(within(card).getByText(es.professors.positions.DIRECTOR)).toBeInTheDocument();
+      expect(within(card).queryByText(es.professors.positions.DIRECTOR)).toBeNull();
+      expect(within(card).queryByText('Cargo')).toBeNull();
       expect(within(card).getByText('Tutor de 1º Primaria A')).toBeInTheDocument();
       expect(
         within(card).getByText('Inglés: 1º Primaria A, 1º Primaria B · Lengua: 2º Primaria A'),
@@ -277,7 +275,7 @@ describe('ProfessorsPage', () => {
       const other = (await screen.findByRole('heading', { name: 'Ruiz, Eva' })).closest(
         'li',
       ) as HTMLElement;
-      expect(within(other).getByText(es.professors.positions.none)).toBeInTheDocument();
+      expect(within(other).queryByText('Sin cargo')).toBeNull();
       expect(within(other).getByText(es.professors.noTutorship)).toBeInTheDocument();
       expect(within(other).getByText(es.professors.noSubjects)).toBeInTheDocument();
     });
@@ -396,7 +394,7 @@ describe('ProfessorsPage', () => {
       renderPage('/profesores', width);
 
       const name = await screen.findByText('García, Ana');
-      expect(name).toHaveClass('text-break');
+      expect(name.closest('.text-break')).not.toBeNull();
     });
 
     it('shows neither the total nor the pagination without professors', async () => {
@@ -605,6 +603,64 @@ describe('ProfessorsPage', () => {
       expect(await wcagViolations(container)).toEqual([]);
 
       await userEvent.type(searchField(), 'zzz');
+      expect(await wcagViolations(container)).toEqual([]);
+    });
+  });
+
+  describe.each([
+    ['a wide screen', DESKTOP],
+    ['a narrow screen', MOBILE],
+  ])('name as a link to the edition on %s', (_name, width) => {
+    /** Donde va el nombre: la cabecera de su fila en la tabla y el `h3` en las filas de lista. */
+    const nameContainer = async (name: string) =>
+      width === DESKTOP
+        ? await screen.findByRole('rowheader', { name })
+        : await screen.findByRole('heading', { level: 3, name });
+
+    it('makes the name a link to the edition of the professor, inside its row header or heading', async () => {
+      list.mockResolvedValue({ status: 'loaded', professors });
+
+      renderPage('/profesores', width);
+
+      const link = within(await nameContainer('García, Ana')).getByRole('link', {
+        name: 'García, Ana',
+      });
+      expect(link).toHaveAttribute('href', '/profesores/p1/editar');
+      expect(screen.getByRole('link', { name: 'Pérez, Luis' })).toHaveAttribute(
+        'href',
+        '/profesores/p2/editar',
+      );
+    });
+
+    it('goes to the edition when the name is pressed', async () => {
+      list.mockResolvedValue({ status: 'loaded', professors });
+      renderPage('/profesores', width);
+
+      await userEvent.click(await screen.findByRole('link', { name: 'Ruiz, Eva' }));
+
+      expect(await screen.findByTestId('edit-professor-page')).toBeInTheDocument();
+    });
+
+    it('keeps the Edit and Availability links and the Delete button, and does not show the position', async () => {
+      list.mockResolvedValue({ status: 'loaded', professors });
+
+      renderPage('/profesores', width);
+
+      await screen.findByRole('link', { name: 'García, Ana' });
+      expect(screen.getAllByRole('link', { name: /^Editar / })).toHaveLength(3);
+      expect(screen.getAllByRole('link', { name: /^Disponibilidad de / })).toHaveLength(3);
+      expect(screen.getAllByRole('button', { name: /^Borrar / })).toHaveLength(3);
+      expect(screen.queryByText('Cargo')).toBeNull();
+      expect(screen.queryByText(es.professors.positions.DIRECTOR)).toBeNull();
+      expect(screen.queryByText(es.professors.positions.JEFE_ESTUDIOS)).toBeNull();
+    });
+
+    it('has no accessibility violations', async () => {
+      list.mockResolvedValue({ status: 'loaded', professors });
+
+      const { container } = renderPage('/profesores', width);
+      await screen.findByRole('link', { name: 'García, Ana' });
+
       expect(await wcagViolations(container)).toEqual([]);
     });
   });
