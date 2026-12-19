@@ -17,6 +17,7 @@ import {
 import { AccessLinkInvalid, InvitationNotFound } from '../../domain/accessLink/accessLinkErrors.js';
 import { CalendarAlreadyExists, CalendarNotFound } from '../../domain/calendar/calendarErrors.js';
 import { CourseAlreadyExists } from '../../domain/course/courseErrors.js';
+import { MealTypeAlreadyExists } from '../../domain/mealType/mealTypeErrors.js';
 import {
   SubjectAlreadyExists,
   SubjectCodeAlreadyExists,
@@ -542,6 +543,27 @@ describe('subject errors', () => {
     expect(response.body).toEqual({
       success: false,
       error: { code: 'NOT_FOUND', message: 'La asignatura no existe' },
+    });
+    expect(output()).toBe('');
+  });
+});
+
+describe('meal type errors', () => {
+  it('responds MealTypeAlreadyExists with 409 MEAL_TYPE_ALREADY_EXISTS and does not log it as a server error', async () => {
+    const { logger, output } = captureLogger();
+    const failingApp = express();
+    failingApp.post('/api/meal-types', () => Promise.reject(new MealTypeAlreadyExists()));
+    failingApp.use(errorHandler(logger));
+
+    const response = await request(failingApp).post('/api/meal-types');
+
+    expect(response.status).toBe(409);
+    expect(response.body).toEqual({
+      success: false,
+      error: {
+        code: 'MEAL_TYPE_ALREADY_EXISTS',
+        message: 'Ya existe un tipo de comida con ese nombre en el colegio',
+      },
     });
     expect(output()).toBe('');
   });

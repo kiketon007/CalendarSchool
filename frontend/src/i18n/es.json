@@ -8,6 +8,7 @@
     "navigation": "Navegación principal",
     "courses": "Cursos",
     "users": "Usuarios",
+    "settings": "Configuración",
     "professors": "Profesores",
     "students": "Alumnos",
     "calendars": "Calendarios",
@@ -489,6 +490,10 @@
       "users": {
         "name": "Usuarios",
         "description": "Invita a personas, cambia roles y gestiona el acceso de tu colegio."
+      },
+      "settings": {
+        "name": "Configuración",
+        "description": "Ajusta las opciones de tu colegio, como los tipos de comida que ofrece."
       }
     }
   },
@@ -1247,6 +1252,34 @@
     "count_one": "{{count}} asignatura",
     "count_other": "{{count}} asignaturas",
     "results": "Mostrando {{shown}} de {{total}} asignaturas"
+  },
+  "settings": {
+    "eyebrow": "Administración",
+    "title": "Configuración",
+    "description": "Las opciones de tu colegio. Por ahora, los tipos de comida que ofrece."
+  },
+  "mealTypes": {
+    "title": "Tipos de comida",
+    "count_one": "{{count}} tipo de comida",
+    "count_other": "{{count}} tipos de comida",
+    "loading": "Cargando los tipos de comida…",
+    "loadError": "No se han podido cargar los tipos de comida. Inténtalo de nuevo.",
+    "retry": "Reintentar",
+    "empty": "Todavía no hay tipos de comida",
+    "form": {
+      "name": "Nombre",
+      "add": "Añadir",
+      "adding": "Añadiendo…"
+    },
+    "added": "Tipo de comida «{{name}}» añadido",
+    "errors": {
+      "REQUIRED": "Escribe el nombre del tipo de comida.",
+      "INVALID_LENGTH": "El nombre no puede tener más de 100 caracteres.",
+      "INVALID_CHARACTERS": "El nombre contiene caracteres que no se admiten.",
+      "INVALID_FORMAT": "El nombre no es válido.",
+      "alreadyExists": "Ya existe un tipo de comida con ese nombre",
+      "createUnavailable": "No se ha podido añadir el tipo de comida. Inténtalo de nuevo."
+    }
   },
   "constraints": {
     "title": "Reglas de reparto",

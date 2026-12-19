@@ -134,6 +134,9 @@ describe('welcome screen', () => {
     cy.contains('[data-testid="onboarding-page"] a', es.onboarding.admin.users.name).should(
       'not.exist',
     );
+    cy.contains('[data-testid="onboarding-page"] a', es.onboarding.admin.settings.name).should(
+      'not.exist',
+    );
   });
 
   it('stacks the cards in one column on a 360 px screen without horizontal scrolling', () => {
@@ -145,7 +148,7 @@ describe('welcome screen', () => {
 
     expectEightSections();
     cardRects().then((rects) => {
-      expect(rects).to.have.length(9);
+      expect(rects).to.have.length(10);
       rects.forEach((rect, index) => {
         expect(rect.left).to.equal(rects[0]?.left);
         expect(rect.height).to.be.at.least(44);

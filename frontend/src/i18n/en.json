@@ -8,6 +8,7 @@
     "navigation": "Main navigation",
     "courses": "Courses",
     "users": "Users",
+    "settings": "Settings",
     "professors": "Professors",
     "students": "Students",
     "calendars": "Calendars",
@@ -489,6 +490,10 @@
       "users": {
         "name": "Users",
         "description": "Invite people, change roles and manage access to your school."
+      },
+      "settings": {
+        "name": "Settings",
+        "description": "Set up your school's options, such as the types of meal it offers."
       }
     }
   },
@@ -1247,6 +1252,34 @@
     "count_one": "{{count}} subject",
     "count_other": "{{count}} subjects",
     "results": "Showing {{shown}} of {{total}} subjects"
+  },
+  "settings": {
+    "eyebrow": "Administration",
+    "title": "Settings",
+    "description": "Your school's options. For now, the types of meal it offers."
+  },
+  "mealTypes": {
+    "title": "Meal types",
+    "count_one": "{{count}} meal type",
+    "count_other": "{{count}} meal types",
+    "loading": "Loading the meal types…",
+    "loadError": "The meal types could not be loaded. Please try again.",
+    "retry": "Retry",
+    "empty": "There are no meal types yet",
+    "form": {
+      "name": "Name",
+      "add": "Add",
+      "adding": "Adding…"
+    },
+    "added": "Meal type “{{name}}” added",
+    "errors": {
+      "REQUIRED": "Enter the name of the meal type.",
+      "INVALID_LENGTH": "The name cannot be longer than 100 characters.",
+      "INVALID_CHARACTERS": "The name contains characters that are not allowed.",
+      "INVALID_FORMAT": "The name is not valid.",
+      "alreadyExists": "A meal type with that name already exists",
+      "createUnavailable": "The meal type could not be added. Please try again."
+    }
   },
   "constraints": {
     "title": "Scheduling rules",

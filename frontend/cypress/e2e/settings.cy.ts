@@ -1,0 +1,186 @@
+import es from '../../src/i18n/es.json';
+
+const PASSWORD = 'Secreta123!';
+const APP_ORIGIN = 'http://localhost:4173';
+
+/** Cada ejecución del E2E parte de una base vacía; los datos únicos evitan choques entre tests. */
+const runId = Date.now();
+let sequence = 0;
+function uniqueAdmin() {
+  sequence += 1;
+  const id = `${runId}c${sequence}`;
+  return {
+    schoolName: `Colegio Configuracion ${id}`,
+    email: `configuracion.${id}@example.com`,
+    password: PASSWORD,
+    municipalityCode: '46250',
+    firstName: 'José María',
+    lastName: 'García-López',
+  };
+}
+type TestAdmin = ReturnType<typeof uniqueAdmin>;
+
+/** Alta directa por la API: deja la sesión del administrador en el navegador. */
+function registerViaApi(admin: TestAdmin) {
+  return cy.request({
+    method: 'POST',
+    url: '/api/auth/register',
+    body: { ...admin, privacyPolicyAccepted: true, captcha: { version: 'v3', token: 'e2e' } },
+  });
+}
+
+/** Crea un miembro del colegio y deja su sesión en el navegador. */
+function loginAsMember(admin: TestAdmin) {
+  const email = admin.email.replace('configuracion.', 'miembro.');
+  cy.task('createUser', { schoolEmail: admin.email, email, password: PASSWORD, role: 'MEMBER' });
+  cy.request({
+    method: 'POST',
+    url: '/api/auth/login',
+    headers: { Origin: APP_ORIGIN },
+    body: { email, password: PASSWORD, captcha: { version: 'v3', token: 'e2e' } },
+  });
+}
+
+const page = () => cy.get('[data-testid="settings-page"]');
+const nameField = () => cy.get('#meal-type-name');
+const addButton = () => page().contains('button', es.mealTypes.form.add);
+const items = () => page().find(`ul[aria-labelledby="meal-types-title"] > li`);
+const navigation = () => cy.get(`nav[aria-label="${es.header.navigation}"]`);
+
+function expectNoHorizontalScroll() {
+  cy.document().then((document) => {
+    expect(document.documentElement.scrollWidth).to.be.at.most(
+      document.documentElement.clientWidth,
+    );
+  });
+}
+
+describe('settings: meal types', () => {
+  beforeEach(() => {
+    cy.intercept('GET', '/api/meal-types').as('listMealTypes');
+    cy.intercept('POST', '/api/meal-types').as('createMealType');
+  });
+
+  it('lets an administrator add meal types, shows them in order and rejects a duplicate', () => {
+    registerViaApi(uniqueAdmin());
+    cy.visit('/onboarding');
+
+    navigation().contains('a', es.header.settings).click();
+
+    cy.location('pathname').should('equal', '/configuracion');
+    cy.wait('@listMealTypes').its('response.statusCode').should('equal', 200);
+    page().find('h1').should('have.text', es.settings.title);
+    page().contains('h2', es.mealTypes.title);
+    page().should('contain', es.mealTypes.empty);
+
+    nameField().type('Vegetariana');
+    addButton().click();
+    cy.wait('@createMealType').its('response.statusCode').should('equal', 201);
+    page().should('contain', 'Tipo de comida «Vegetariana» añadido');
+    nameField().should('have.value', '').and('have.focus');
+
+    cy.focused().type('  halal ');
+    addButton().click();
+    cy.wait('@createMealType').its('response.statusCode').should('equal', 201);
+
+    items().then((rows) => {
+      expect([...rows].map((row) => row.textContent)).to.deep.equal(['halal', 'Vegetariana']);
+    });
+    page().should('contain', '2 tipos de comida');
+    page().should('not.contain', es.mealTypes.empty);
+
+    nameField().type('VEGETARIANA ');
+    addButton().click();
+    cy.wait('@createMealType').its('response.statusCode').should('equal', 409);
+    page().should('contain', es.mealTypes.errors.alreadyExists);
+    nameField().should('have.attr', 'aria-invalid', 'true').and('have.value', 'VEGETARIANA ');
+    items().should('have.length', 2);
+
+    cy.reload();
+    cy.wait('@listMealTypes');
+    items().should('have.length', 2);
+    page().should('contain', 'Vegetariana').and('contain', 'halal');
+  });
+
+  it('validates the name in the browser without sending anything', () => {
+    registerViaApi(uniqueAdmin());
+    cy.visit('/configuracion');
+    cy.wait('@listMealTypes');
+
+    addButton().click();
+
+    page().should('contain', es.mealTypes.errors.REQUIRED);
+    nameField().should('have.focus');
+    cy.get('@createMealType.all').should('have.length', 0);
+  });
+
+  it('reaches the page from the card of the home page', () => {
+    registerViaApi(uniqueAdmin());
+    cy.visit('/onboarding');
+
+    cy.contains('[data-testid="onboarding-page"] a', es.onboarding.admin.settings.name).click();
+
+    cy.location('pathname').should('equal', '/configuracion');
+    cy.wait('@listMealTypes').its('response.statusCode').should('equal', 200);
+    navigation().contains('a', es.header.settings).should('have.attr', 'aria-current', 'page');
+  });
+
+  it('shows a member neither the entry nor the card and sends them home from the address', () => {
+    const admin = uniqueAdmin();
+    registerViaApi(admin);
+    loginAsMember(admin);
+
+    cy.visit('/onboarding');
+
+    navigation().should('not.contain', es.header.settings);
+    cy.get('[data-testid="onboarding-page"]').should(
+      'not.contain',
+      es.onboarding.admin.settings.name,
+    );
+
+    cy.visit('/configuracion');
+
+    cy.location('pathname').should('equal', '/onboarding');
+    cy.get('@listMealTypes.all').should('have.length', 0);
+  });
+
+  it('answers 403 to a member who calls the API directly', () => {
+    const admin = uniqueAdmin();
+    registerViaApi(admin);
+    loginAsMember(admin);
+
+    cy.request({ method: 'POST', url: '/api/auth/refresh', headers: { Origin: APP_ORIGIN } })
+      .its('body.data.session.accessToken')
+      .then((token: string) => {
+        cy.request({
+          url: '/api/meal-types',
+          headers: { Authorization: `Bearer ${token}` },
+          failOnStatusCode: false,
+        })
+          .its('status')
+          .should('equal', 403);
+      });
+  });
+
+  const VIEWPORTS: [number, number][] = [
+    [360, 740],
+    [1280, 800],
+  ];
+
+  VIEWPORTS.forEach(([width, height]) => {
+    it(`has no horizontal scrolling at ${String(width)} px, even with a name of 100 characters without spaces`, () => {
+      registerViaApi(uniqueAdmin());
+      cy.viewport(width, height);
+      cy.visit('/configuracion');
+      cy.wait('@listMealTypes');
+
+      nameField().type('a'.repeat(100));
+      addButton().click();
+      cy.wait('@createMealType').its('response.statusCode').should('equal', 201);
+
+      items().should('have.length', 1);
+      expectNoHorizontalScroll();
+      addButton().invoke('outerHeight').should('be.at.least', 44);
+    });
+  });
+});

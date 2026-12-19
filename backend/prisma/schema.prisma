@@ -149,6 +149,7 @@ model School {
   students                  Student[]
   calendars                 Calendar[]
   subjects                  Subject[]
+  mealTypes                 MealType[]
   schedulingConstraints     SchedulingConstraint[]
   professorUnavailabilities ProfessorUnavailability[]
   professorAssignments      ProfessorAssignment[]
@@ -425,6 +426,26 @@ model CalendarPeriod {
 
   @@unique([calendarId, position])
   @@map("calendar_periods")
+}
+
+/// Tipos de comida que ofrece un colegio (US-CONFIG-MEALS), un catálogo que gestiona el `ADMIN`. El nombre
+/// es único en el colegio sin distinguir mayúsculas (sí las tildes), como el de las asignaturas: la unicidad
+/// la garantiza el índice sobre `normalized_name`, así que dos altas simultáneas no crean dos filas. Aún no
+/// lo usa ningún alumno (`students.food_type` sigue siendo un texto libre).
+model MealType {
+  /// UUIDv7 generado por la aplicación.
+  id             String   @id @db.Uuid
+  schoolId       String   @map("school_id") @db.Uuid
+  /// Nombre tal como se muestra: recortado y con los espacios colapsados.
+  name           String   @db.VarChar(100)
+  /// Nombre en minúsculas, recortado y con los espacios colapsados; sirve para la unicidad.
+  normalizedName String   @map("normalized_name") @db.VarChar(100)
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz()
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz()
+  school         School   @relation(fields: [schoolId], references: [id])
+
+  @@unique([schoolId, normalizedName])
+  @@map("meal_types")
 }
 
 /// Asignaturas de un colegio (US-SUBJECT). El nombre es único en el colegio sin distinguir mayúsculas ni

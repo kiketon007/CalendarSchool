@@ -160,7 +160,7 @@ describe('OnboardingPage', () => {
       expect(screen.queryByRole('article')).toBeNull();
     });
 
-    it('shows the administration shortcut to Users only to an ADMIN', async () => {
+    it('shows the administration shortcuts to Users and Settings only to an ADMIN', async () => {
       refresh.mockResolvedValue({ status: 'authenticated', data: sessionData });
 
       renderAtOnboarding();
@@ -172,7 +172,20 @@ describe('OnboardingPage', () => {
       expect(
         screen.getByRole('link', { name: new RegExp(es.onboarding.admin.users.name) }),
       ).toHaveAttribute('href', '/usuarios');
-      expect(screen.getAllByRole('link')).toHaveLength(9);
+      expect(
+        screen.getByRole('link', { name: new RegExp(es.onboarding.admin.settings.name) }),
+      ).toHaveAttribute('href', '/configuracion');
+      expect(screen.getAllByRole('link')).toHaveLength(10);
+    });
+
+    it('puts Settings after Users in the administration section', async () => {
+      refresh.mockResolvedValue({ status: 'authenticated', data: sessionData });
+
+      renderAtOnboarding();
+
+      await screen.findByTestId('onboarding-page');
+      const hrefs = screen.getAllByRole('link').map((link) => link.getAttribute('href'));
+      expect(hrefs.slice(-2)).toEqual(['/usuarios', '/configuracion']);
     });
 
     it('hides the administration section from a MEMBER', async () => {
@@ -183,11 +196,15 @@ describe('OnboardingPage', () => {
       await screen.findByTestId('onboarding-page');
       expect(screen.queryByText(es.onboarding.admin.title)).toBeNull();
       expect(screen.queryByRole('link', { name: /usuarios/i })).toBeNull();
+      expect(
+        screen.queryByRole('link', { name: new RegExp(es.onboarding.admin.settings.name) }),
+      ).toBeNull();
+      expect(screen.queryByRole('link', { name: /configuración/i })).toBeNull();
     });
   });
 
   it.each([
-    ['an ADMIN', sessionData, ['H1', 'H2', ...Array<string>(8).fill('H3'), 'H2', 'H3']],
+    ['an ADMIN', sessionData, ['H1', 'H2', ...Array<string>(8).fill('H3'), 'H2', 'H3', 'H3']],
     ['a MEMBER', member, ['H1', 'H2', ...Array<string>(8).fill('H3')]],
   ])('orders the headings h1, h2 and h3 for %s', async (_who, data, expected) => {
     refresh.mockResolvedValue({ status: 'authenticated', data });

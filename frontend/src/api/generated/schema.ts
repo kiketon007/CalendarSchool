@@ -978,6 +978,53 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/meal-types": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lista los tipos de comida del colegio
+         * @description Devuelve los tipos de comida del colegio de la persona que hace la petición, y solo esos.
+         *     **Solo para el rol `ADMIN`**: un `MEMBER` recibe `403 FORBIDDEN`. Se autentica con el access
+         *     token y no exige la cabecera `Origin`. Ordenados por nombre según las reglas del castellano
+         *     (sin distinguir mayúsculas, con la «ñ» tras la «n» y las vocales con tilde junto a la suya) y,
+         *     a igualdad, por `id`; el orden lo da la aplicación, no la intercalación de la base de datos,
+         *     para que sea el mismo en todos los entornos. No admite paginación ni filtros: cualquier
+         *     parámetro se ignora. Un colegio sin tipos recibe `mealTypes: []`.
+         */
+        get: operations["listMealTypes"];
+        put?: never;
+        /**
+         * Da de alta un tipo de comida del colegio
+         * @description Crea un tipo de comida en el colegio de la persona que hace la petición. **Solo para el rol
+         *     `ADMIN`**: un `MEMBER` recibe `403 FORBIDDEN` sin que se valide el cuerpo ni se cree nada. Se
+         *     autentica con el access token y no exige la cabecera `Origin`. El colegio sale siempre de la
+         *     sesión: una propiedad `schoolId` del cuerpo se ignora.
+         *
+         *     **Nombre.** Antes de validar y de guardar se limpia: forma NFC, sin espacios en los extremos
+         *     y con cada tramo de espacios del interior reducido a uno. Lo guardado y lo devuelto es el
+         *     nombre limpio, que debe tener de 1 a 100 caracteres y ningún carácter de control (el
+         *     tabulador y el salto de línea cuentan como espacios y se colapsan). Se admiten letras con
+         *     tilde, dígitos, signos de puntuación y paréntesis.
+         *
+         *     **Unicidad.** El nombre es único en el colegio sin distinguir mayúsculas, sobre el nombre ya
+         *     limpio y distinguiendo las tildes («Vegetariana» y «Vegetaríana» son nombres distintos); un
+         *     duplicado responde `409 MEAL_TYPE_ALREADY_EXISTS`, también si dos altas iguales llegan a la
+         *     vez. Otro colegio sí puede tener el mismo nombre.
+         *
+         *     Errores de campo (`400`): `name` (`REQUIRED` si falta, está vacío o solo tiene espacios,
+         *     `INVALID_LENGTH` si supera 100 caracteres, `INVALID_CHARACTERS` si tiene caracteres de control).
+         */
+        post: operations["createMealType"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/constraints": {
         parameters: {
             query?: never;
@@ -3574,6 +3621,37 @@ export interface components {
                 subjects: components["schemas"]["Subject"][];
             };
         };
+        /** @description Tipo de comida del colegio. El colegio y el nombre normalizado no viajan en la respuesta. */
+        MealType: {
+            /** Format: uuid */
+            id: string;
+            /** @description Nombre ya limpio (NFC, sin espacios en los extremos y con los interiores colapsados), de 1 a 100 caracteres */
+            name: string;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        CreateMealTypeRequest: {
+            /**
+             * @description Nombre del tipo de comida. Se limpia antes de validarlo (de 1 a 100 caracteres, sin
+             *     caracteres de control). Único en el colegio sin distinguir mayúsculas y distinguiendo las tildes
+             * @example Sin gluten
+             */
+            name: string;
+        };
+        MealTypeResponse: {
+            /** @constant */
+            success: true;
+            data: {
+                mealType: components["schemas"]["MealType"];
+            };
+        };
+        MealTypeListResponse: {
+            /** @constant */
+            success: true;
+            data: {
+                mealTypes: components["schemas"]["MealType"][];
+            };
+        };
         /**
          * Format: date
          * @description Fecha de calendario `AAAA-MM-DD`, sin hora ni zona horaria. El «hoy» de las reglas del comedor es el de
@@ -3832,7 +3910,7 @@ export interface components {
          * @description Código de error estable que el frontend traduce por i18n
          * @enum {string}
          */
-        ErrorCode: "NOT_FOUND" | "INVALID_JSON" | "PAYLOAD_TOO_LARGE" | "UNSUPPORTED_MEDIA_TYPE" | "INTERNAL_ERROR" | "REQUEST_TIMEOUT" | "DATABASE_UNAVAILABLE" | "VALIDATION_ERROR" | "EMAIL_ALREADY_REGISTERED" | "SCHOOL_ALREADY_REGISTERED" | "CAPTCHA_CHALLENGE_REQUIRED" | "CAPTCHA_FAILED" | "TOO_MANY_REQUESTS" | "INVALID_SESSION" | "ORIGIN_NOT_ALLOWED" | "CAPTCHA_UNAVAILABLE" | "INVALID_CREDENTIALS" | "ACCOUNT_SUSPENDED" | "FORBIDDEN" | "LAST_ADMIN_REQUIRED" | "CANNOT_SUSPEND_SELF" | "USER_NOT_ACTIVE" | "ACCESS_LINK_INVALID" | "COURSE_ALREADY_EXISTS" | "COURSE_CHANGED" | "CLASS_ALREADY_HAS_TUTOR" | "PROFESSOR_ALREADY_TUTOR" | "CALENDAR_ALREADY_EXISTS" | "SUBJECT_ALREADY_EXISTS" | "SUBJECT_CODE_ALREADY_EXISTS" | "COURSE_HAS_NO_CALENDAR" | "SCHEDULE_NOT_READY" | "GENERATION_IN_PROGRESS" | "GENERATION_NOT_CANCELLABLE" | "SCHEDULE_NOT_DRAFT" | "DINING_CALENDAR_ALREADY_EXISTS" | "DINING_CALENDAR_ALREADY_ACTIVE" | "DINING_CALENDAR_ARCHIVED" | "DINING_DAY_NOT_OPEN" | "DINING_CALENDAR_DAYS_WITHOUT_LIST";
+        ErrorCode: "NOT_FOUND" | "INVALID_JSON" | "PAYLOAD_TOO_LARGE" | "UNSUPPORTED_MEDIA_TYPE" | "INTERNAL_ERROR" | "REQUEST_TIMEOUT" | "DATABASE_UNAVAILABLE" | "VALIDATION_ERROR" | "EMAIL_ALREADY_REGISTERED" | "SCHOOL_ALREADY_REGISTERED" | "CAPTCHA_CHALLENGE_REQUIRED" | "CAPTCHA_FAILED" | "TOO_MANY_REQUESTS" | "INVALID_SESSION" | "ORIGIN_NOT_ALLOWED" | "CAPTCHA_UNAVAILABLE" | "INVALID_CREDENTIALS" | "ACCOUNT_SUSPENDED" | "FORBIDDEN" | "LAST_ADMIN_REQUIRED" | "CANNOT_SUSPEND_SELF" | "USER_NOT_ACTIVE" | "ACCESS_LINK_INVALID" | "COURSE_ALREADY_EXISTS" | "COURSE_CHANGED" | "CLASS_ALREADY_HAS_TUTOR" | "PROFESSOR_ALREADY_TUTOR" | "CALENDAR_ALREADY_EXISTS" | "SUBJECT_ALREADY_EXISTS" | "SUBJECT_CODE_ALREADY_EXISTS" | "MEAL_TYPE_ALREADY_EXISTS" | "COURSE_HAS_NO_CALENDAR" | "SCHEDULE_NOT_READY" | "GENERATION_IN_PROGRESS" | "GENERATION_NOT_CANCELLABLE" | "SCHEDULE_NOT_DRAFT" | "DINING_CALENDAR_ALREADY_EXISTS" | "DINING_CALENDAR_ALREADY_ACTIVE" | "DINING_CALENDAR_ARCHIVED" | "DINING_DAY_NOT_OPEN" | "DINING_CALENDAR_DAYS_WITHOUT_LIST";
         ErrorResponse: {
             /** @constant */
             success: false;
@@ -6941,6 +7019,118 @@ export interface operations {
                      *       "error": {
                      *         "code": "COURSE_HAS_NO_CALENDAR",
                      *         "message": "El curso no tiene calendario"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    listMealTypes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Tipos de comida del colegio (una lista vacía si no tiene ninguno) */
+            200: {
+                headers: {
+                    "Cache-Control": components["headers"]["NoStore"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "success": true,
+                     *       "data": {
+                     *         "mealTypes": [
+                     *           {
+                     *             "id": "0192f5a0-0000-7000-8000-0000000000f1",
+                     *             "name": "Sin gluten",
+                     *             "createdAt": "2026-12-19T09:30:00.000Z"
+                     *           },
+                     *           {
+                     *             "id": "0192f5a0-0000-7000-8000-0000000000f2",
+                     *             "name": "Vegetariana",
+                     *             "createdAt": "2026-12-19T09:31:00.000Z"
+                     *           }
+                     *         ]
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["MealTypeListResponse"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    createMealType: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "name": "Sin gluten"
+                 *     }
+                 */
+                "application/json": components["schemas"]["CreateMealTypeRequest"];
+            };
+        };
+        responses: {
+            /** @description Tipo de comida creado */
+            201: {
+                headers: {
+                    "Cache-Control": components["headers"]["NoStore"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "success": true,
+                     *       "data": {
+                     *         "mealType": {
+                     *           "id": "0192f5a0-0000-7000-8000-0000000000f1",
+                     *           "name": "Sin gluten",
+                     *           "createdAt": "2026-12-19T09:30:00.000Z"
+                     *         }
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["MealTypeResponse"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            /**
+             * @description Ya existe en el colegio un tipo de comida con ese nombre (sin distinguir mayúsculas ni
+             *     espacios sobrantes, distinguiendo las tildes). No se crea nada.
+             */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "success": false,
+                     *       "error": {
+                     *         "code": "MEAL_TYPE_ALREADY_EXISTS",
+                     *         "message": "Ya existe un tipo de comida con ese nombre en el colegio"
                      *       }
                      *     }
                      */

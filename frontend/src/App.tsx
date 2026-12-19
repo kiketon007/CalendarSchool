@@ -35,6 +35,7 @@ import { ProfessorsPage } from './pages/ProfessorsPage';
 import { RegisterPage } from './pages/RegisterPage';
 import { StudentsPage } from './pages/StudentsPage';
 import { SubjectsPage } from './pages/SubjectsPage';
+import { SettingsPage } from './pages/SettingsPage';
 import { UsersPage } from './pages/UsersPage';
 import { AuthenticatedLayout } from './routes/AuthenticatedLayout';
 import { RequireRole } from './routes/RequireRole';
@@ -102,6 +103,7 @@ export function App() {
           <Route path="/comedor/calendarios/:id" element={<DiningCalendarPage />} />
           <Route path="/comedor/calendarios/:id/informe" element={<DiningReportPage />} />
           <Route path="/usuarios" element={<UsersPage />} />
+          <Route path="/configuracion" element={<SettingsPage />} />
         </Route>
       </Route>
     </Routes>

@@ -12,6 +12,7 @@ import { diningCalendarsService } from './services/diningCalendarsService';
 import { coursesService, type Course } from './services/coursesService';
 import { slotsService } from './services/slotsService';
 import { courseWorkloadService } from './services/courseWorkloadService';
+import { mealTypesService } from './services/mealTypesService';
 import { professorsService } from './services/professorsService';
 import { professorAvailabilityService } from './services/professorAvailabilityService';
 import { courseAssignmentsService } from './services/courseAssignmentsService';
@@ -273,6 +274,61 @@ describe('App', () => {
       renderApp('/onboarding');
       await screen.findByTestId('onboarding-page');
       expect(screen.queryByRole('link', { name: es.header.users })).not.toBeInTheDocument();
+    });
+  });
+
+  describe('settings route', () => {
+    let listMealTypes: MockInstance<typeof mealTypesService.list>;
+
+    beforeEach(() => {
+      listMealTypes = vi
+        .spyOn(mealTypesService, 'list')
+        .mockResolvedValue({ status: 'loaded', mealTypes: [] });
+    });
+
+    const memberSession: SessionData = {
+      ...sessionData,
+      user: { ...sessionData.user, role: 'MEMBER' },
+    };
+
+    it('renders the settings page at /configuracion for an administrator, inside the layout', async () => {
+      refresh.mockResolvedValue({ status: 'authenticated', data: sessionData });
+
+      renderApp('/configuracion');
+
+      expect(await screen.findByTestId('settings-page')).toBeInTheDocument();
+      expect(screen.getByRole('banner')).toBeInTheDocument();
+    });
+
+    it('sends a member who opens /configuracion to /onboarding without asking the API', async () => {
+      refresh.mockResolvedValue({ status: 'authenticated', data: memberSession });
+
+      renderApp('/configuracion');
+
+      expect(await screen.findByTestId('onboarding-page')).toBeInTheDocument();
+      expect(screen.queryByTestId('settings-page')).not.toBeInTheDocument();
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+      expect(listMealTypes).not.toHaveBeenCalled();
+    });
+
+    it('sends a visitor without a session who opens /configuracion to the login page', async () => {
+      renderApp('/configuracion');
+
+      expect(await screen.findByTestId('login-page')).toBeInTheDocument();
+      expect(screen.queryByTestId('settings-page')).not.toBeInTheDocument();
+    });
+
+    it('links to /configuracion from the navigation of an administrator and not of a member', async () => {
+      refresh.mockResolvedValue({ status: 'authenticated', data: sessionData });
+      const admin = renderApp('/onboarding');
+      await userEvent.click(await screen.findByRole('link', { name: es.header.settings }));
+      expect(await screen.findByTestId('settings-page')).toBeInTheDocument();
+      admin.unmount();
+
+      refresh.mockResolvedValue({ status: 'authenticated', data: memberSession });
+      renderApp('/onboarding');
+      await screen.findByTestId('onboarding-page');
+      expect(screen.queryByRole('link', { name: es.header.settings })).not.toBeInTheDocument();
     });
   });
 

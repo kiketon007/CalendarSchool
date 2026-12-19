@@ -123,7 +123,7 @@ describe('AppShell', () => {
       ]);
     });
 
-    it('shows the Administration group with Users to an administrator', async () => {
+    it('shows the Administration group with Users and then Settings to an administrator', async () => {
       refresh.mockResolvedValue(authenticated);
       renderShellAt('/onboarding', width);
 
@@ -131,13 +131,17 @@ describe('AppShell', () => {
         name: es.shell.administration,
       });
 
-      expect(within(group).getByRole('link', { name: es.header.users })).toHaveAttribute(
-        'href',
-        '/usuarios',
-      );
+      expect(
+        within(group)
+          .getAllByRole('link')
+          .map((link) => [link.textContent, link.getAttribute('href')]),
+      ).toEqual([
+        [es.header.users, '/usuarios'],
+        [es.header.settings, '/configuracion'],
+      ]);
     });
 
-    it('does not show the Administration group nor Users to a member', async () => {
+    it('does not show the Administration group, Users nor Settings to a member', async () => {
       refresh.mockResolvedValue(memberSession);
       renderShellAt('/onboarding', width);
 
@@ -145,6 +149,7 @@ describe('AppShell', () => {
 
       expect(screen.queryByText(es.shell.administration)).not.toBeInTheDocument();
       expect(screen.queryByRole('link', { name: es.header.users })).not.toBeInTheDocument();
+      expect(screen.queryByRole('link', { name: es.header.settings })).not.toBeInTheDocument();
     });
 
     it.each([
@@ -158,6 +163,7 @@ describe('AppShell', () => {
       ['/reglas', es.header.constraints],
       ['/horarios/borrador', es.header.schedule],
       ['/usuarios', es.header.users],
+      ['/configuracion', es.header.settings],
     ])('marks only one link as the current page on %s', async (path, label) => {
       refresh.mockResolvedValue(authenticated);
       const { container } = renderShellAt(path, width);

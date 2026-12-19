@@ -4,6 +4,7 @@ import Container from 'react-bootstrap/Container';
 import Row from 'react-bootstrap/Row';
 import { Trans, useTranslation } from 'react-i18next';
 import { FeatureCard } from '../components/FeatureCard';
+import { SettingsIcon } from '../components/icons/SettingsIcon';
 import { UserCogIcon } from '../components/icons/UserCogIcon';
 import { useSession } from '../session/SessionProvider';
 import { longDate } from '../utils/longDate';
@@ -75,6 +76,14 @@ export function OnboardingPage() {
                 icon={<UserCogIcon />}
                 to="/usuarios"
                 tone="yellow"
+              />
+            </Col>
+            <Col>
+              <FeatureCard
+                textKey="onboarding.admin.settings"
+                icon={<SettingsIcon />}
+                to="/configuracion"
+                tone="mint"
               />
             </Col>
           </Row>

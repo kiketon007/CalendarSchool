@@ -13,6 +13,9 @@ export const SUBJECT_NAME_UNIQUE_INDEX = 'subjects_school_id_normalized_name_key
 /** Índice único del código normalizado de una asignatura dentro de su colegio (los nulos no cuentan). */
 export const SUBJECT_CODE_UNIQUE_INDEX = 'subjects_school_id_normalized_code_key';
 
+/** Índice único del nombre normalizado de un tipo de comida dentro de su colegio. */
+export const MEAL_TYPE_NAME_UNIQUE_INDEX = 'meal_types_school_id_normalized_name_key';
+
 /** Índice único del tutor de una clase: un profesor tutoriza como mucho una clase. */
 export const CLASS_TUTOR_UNIQUE_INDEX = 'classes_tutor_id_key';
 
