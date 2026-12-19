@@ -58,6 +58,8 @@ tags:
     description: Calendarios base del horario del colegio (sesiones y recreos) y los cursos que los siguen
   - name: Subjects
     description: Asignaturas del colegio, con los cursos en los que se imparten y sus sesiones semanales
+  - name: MealTypes
+    description: Tipos de comida que ofrece el colegio (catálogo de la pantalla «Configuración»)
   - name: Constraints
     description: Listado de las reglas de reparto del colegio (máximo al día, bloques, franjas prohibidas y preferidas)
   - name: Schedule
@@ -2364,6 +2366,122 @@ paths:
                 error:
                   code: COURSE_HAS_NO_CALENDAR
                   message: El curso no tiene calendario
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /api/meal-types:
+    get:
+      tags: [MealTypes]
+      operationId: listMealTypes
+      summary: Lista los tipos de comida del colegio
+      security:
+        - bearerAuth: []
+      description: |
+        Devuelve los tipos de comida del colegio de la persona que hace la petición, y solo esos.
+        **Solo para el rol `ADMIN`**: un `MEMBER` recibe `403 FORBIDDEN`. Se autentica con el access
+        token y no exige la cabecera `Origin`. Ordenados por nombre según las reglas del castellano
+        (sin distinguir mayúsculas, con la «ñ» tras la «n» y las vocales con tilde junto a la suya) y,
+        a igualdad, por `id`; el orden lo da la aplicación, no la intercalación de la base de datos,
+        para que sea el mismo en todos los entornos. No admite paginación ni filtros: cualquier
+        parámetro se ignora. Un colegio sin tipos recibe `mealTypes: []`.
+      responses:
+        '200':
+          description: Tipos de comida del colegio (una lista vacía si no tiene ninguno)
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NoStore'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MealTypeListResponse'
+              example:
+                success: true
+                data:
+                  mealTypes:
+                    - id: 0192f5a0-0000-7000-8000-0000000000f1
+                      name: Sin gluten
+                      createdAt: '2026-12-19T09:30:00.000Z'
+                    - id: 0192f5a0-0000-7000-8000-0000000000f2
+                      name: Vegetariana
+                      createdAt: '2026-12-19T09:31:00.000Z'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+    post:
+      tags: [MealTypes]
+      operationId: createMealType
+      summary: Da de alta un tipo de comida del colegio
+      security:
+        - bearerAuth: []
+      description: |
+        Crea un tipo de comida en el colegio de la persona que hace la petición. **Solo para el rol
+        `ADMIN`**: un `MEMBER` recibe `403 FORBIDDEN` sin que se valide el cuerpo ni se cree nada. Se
+        autentica con el access token y no exige la cabecera `Origin`. El colegio sale siempre de la
+        sesión: una propiedad `schoolId` del cuerpo se ignora.
+
+        **Nombre.** Antes de validar y de guardar se limpia: forma NFC, sin espacios en los extremos
+        y con cada tramo de espacios del interior reducido a uno. Lo guardado y lo devuelto es el
+        nombre limpio, que debe tener de 1 a 100 caracteres y ningún carácter de control (el
+        tabulador y el salto de línea cuentan como espacios y se colapsan). Se admiten letras con
+        tilde, dígitos, signos de puntuación y paréntesis.
+
+        **Unicidad.** El nombre es único en el colegio sin distinguir mayúsculas, sobre el nombre ya
+        limpio y distinguiendo las tildes («Vegetariana» y «Vegetaríana» son nombres distintos); un
+        duplicado responde `409 MEAL_TYPE_ALREADY_EXISTS`, también si dos altas iguales llegan a la
+        vez. Otro colegio sí puede tener el mismo nombre.
+
+        Errores de campo (`400`): `name` (`REQUIRED` si falta, está vacío o solo tiene espacios,
+        `INVALID_LENGTH` si supera 100 caracteres, `INVALID_CHARACTERS` si tiene caracteres de control).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateMealTypeRequest'
+            example:
+              name: Sin gluten
+      responses:
+        '201':
+          description: Tipo de comida creado
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NoStore'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MealTypeResponse'
+              example:
+                success: true
+                data:
+                  mealType:
+                    id: 0192f5a0-0000-7000-8000-0000000000f1
+                    name: Sin gluten
+                    createdAt: '2026-12-19T09:30:00.000Z'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          description: |
+            Ya existe en el colegio un tipo de comida con ese nombre (sin distinguir mayúsculas ni
+            espacios sobrantes, distinguiendo las tildes). No se crea nada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                success: false
+                error:
+                  code: MEAL_TYPE_ALREADY_EXISTS
+                  message: Ya existe un tipo de comida con ese nombre en el colegio
         '500':
           $ref: '#/components/responses/InternalError'
         '503':
@@ -8380,6 +8498,64 @@ components:
               type: array
               items:
                 $ref: '#/components/schemas/Subject'
+    MealType:
+      type: object
+      required: [id, name, createdAt]
+      additionalProperties: false
+      description: Tipo de comida del colegio. El colegio y el nombre normalizado no viajan en la respuesta.
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          description: Nombre ya limpio (NFC, sin espacios en los extremos y con los interiores colapsados), de 1 a 100 caracteres
+        createdAt:
+          type: string
+          format: date-time
+    CreateMealTypeRequest:
+      type: object
+      required: [name]
+      additionalProperties: false
+      properties:
+        name:
+          type: string
+          description: |
+            Nombre del tipo de comida. Se limpia antes de validarlo (de 1 a 100 caracteres, sin
+            caracteres de control). Único en el colegio sin distinguir mayúsculas y distinguiendo las tildes
+          example: Sin gluten
+    MealTypeResponse:
+      type: object
+      required: [success, data]
+      additionalProperties: false
+      properties:
+        success:
+          type: boolean
+          const: true
+        data:
+          type: object
+          required: [mealType]
+          additionalProperties: false
+          properties:
+            mealType:
+              $ref: '#/components/schemas/MealType'
+    MealTypeListResponse:
+      type: object
+      required: [success, data]
+      additionalProperties: false
+      properties:
+        success:
+          type: boolean
+          const: true
+        data:
+          type: object
+          required: [mealTypes]
+          additionalProperties: false
+          properties:
+            mealTypes:
+              type: array
+              items:
+                $ref: '#/components/schemas/MealType'
     IsoDate:
       type: string
       format: date
@@ -8913,6 +9089,7 @@ components:
         - CALENDAR_ALREADY_EXISTS
         - SUBJECT_ALREADY_EXISTS
         - SUBJECT_CODE_ALREADY_EXISTS
+        - MEAL_TYPE_ALREADY_EXISTS
         - COURSE_HAS_NO_CALENDAR
         - SCHEDULE_NOT_READY
         - GENERATION_IN_PROGRESS

@@ -1,0 +1,65 @@
+{
+  "_comment": "Tabla de ejemplos del nombre de un tipo de comida (US-CONFIG-MEALS), compartida por los tests del backend y del frontend. 'value': null = campo ausente. Un valor {repeat, times, prefix?, suffix?} se expande a prefix + repeat×times + suffix. Un valor {raw: x} se usa tal cual (x puede ser un número o cualquier otro tipo). 'code' es el código de campo que debe devolver la validación del nombre. 'cleaned' son pares {input, clean}: el nombre limpio (NFC, sin espacios en los extremos y con los tramos de espacios interiores reducidos a uno; el tabulador, el salto de línea y el espacio de no separación cuentan como espacios) que se guarda y se devuelve. 'sameName' son pares de nombres que el colegio considera el mismo (sin distinguir mayúsculas, sobre el nombre ya limpio) y 'differentName' pares que son nombres distintos (las tildes distinguen). 'order' son listas ya en el orden alfabético del castellano en que se devuelven (la «ñ» tras la «n», las tildes junto a su vocal y sin distinguir mayúsculas).",
+  "name": {
+    "valid": [
+      "Vegetariana",
+      "Sin gluten",
+      "Halal",
+      "Menú sin frutos secos (alergia)",
+      "Sin lactosa, sin huevo",
+      "Kosher / Halal",
+      "Dieta blanda 2",
+      "Ñoquis",
+      "  Sin   gluten  ",
+      "Sin\tgluten",
+      "Sin\ngluten",
+      "Sin gluten",
+      "A",
+      { "repeat": "a", "times": 100 },
+      { "repeat": "a", "times": 100, "prefix": "  ", "suffix": "   " }
+    ],
+    "invalid": [
+      { "value": null, "code": "REQUIRED" },
+      { "value": "", "code": "REQUIRED" },
+      { "value": "   ", "code": "REQUIRED" },
+      { "value": "\t\n", "code": "REQUIRED" },
+      { "value": { "repeat": "a", "times": 101 }, "code": "INVALID_LENGTH" },
+      { "value": { "repeat": "a", "times": 101, "prefix": "  " }, "code": "INVALID_LENGTH" },
+      { "value": "Sin\u0007gluten", "code": "INVALID_CHARACTERS" },
+      { "value": "\u0000Halal", "code": "INVALID_CHARACTERS" },
+      { "value": "Halal\u007f", "code": "INVALID_CHARACTERS" },
+      { "value": { "raw": 5 }, "code": "INVALID_FORMAT" },
+      { "value": { "raw": true }, "code": "INVALID_FORMAT" },
+      { "value": { "raw": ["Halal"] }, "code": "INVALID_FORMAT" }
+    ]
+  },
+  "cleaned": [
+    { "input": "Vegetariana", "clean": "Vegetariana" },
+    { "input": "  Sin   gluten ", "clean": "Sin gluten" },
+    { "input": "Sin\tgluten", "clean": "Sin gluten" },
+    { "input": "\nHalal\n", "clean": "Halal" },
+    { "input": "Sin gluten", "clean": "Sin gluten" },
+    { "input": "Menú  sin   frutos secos  (alergia)", "clean": "Menú sin frutos secos (alergia)" },
+    { "input": "Café", "clean": "Café" }
+  ],
+  "sameName": [
+    ["Vegetariana", "vegetariana "],
+    ["Vegetariana", "VEGETARIANA"],
+    ["Vegetariana", " Vegetariana"],
+    ["Sin gluten", "  sin   GLUTEN"],
+    ["Ñoquis", "ñoquis"],
+    ["Café", "Café"]
+  ],
+  "differentName": [
+    ["Vegetariana", "Vegetaríana"],
+    ["Sin gluten", "Singluten"],
+    ["Ñoquis", "Noquis"],
+    ["Halal", "Halal 2"]
+  ],
+  "order": [
+    ["halal", "Sin gluten", "Vegetariana"],
+    ["Árabe", "Normal", "Ñoquis"],
+    ["Ana", "Ángel", "Beatriz"],
+    ["Dieta 2", "Dieta 10"]
+  ]
+}

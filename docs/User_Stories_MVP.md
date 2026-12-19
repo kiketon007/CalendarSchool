@@ -6752,44 +6752,49 @@ Como administrador del colegio, quiero una pantalla «Configuración» donde dar
 5. **Dar de alta un tipo**
    - Dado que escribo «Vegetariana» en «Nombre» y pulso «Añadir»,
    - Cuando el servidor lo acepta,
-   - Entonces «Vegetariana» aparece en el listado, el campo se vacía y aparece un aviso de confirmación.
+   - Entonces «Vegetariana» aparece en el listado en su sitio, el campo se vacía y conserva el foco para añadir otro, y un aviso de confirmación (`role="status"`) lo anuncia.
 
 6. **Validación del nombre**
    - Dado que intento añadir un tipo,
-   - Cuando el nombre está vacío o solo tiene espacios, o tiene más de 100 caracteres,
-   - Entonces se muestra el error en el campo y no se guarda nada; «Sin gluten», «Halal» y «Menú sin frutos secos (alergia)» se aceptan. `[Asumido]` (máximo de 100 caracteres)
+   - Cuando el nombre está vacío o solo tiene espacios, o tiene más de 100 caracteres (contados tras limpiarlo),
+   - Entonces se muestra el error en el campo y no se guarda nada; «Sin gluten», «Halal» y «Menú sin frutos secos (alergia)» se aceptan. Al guardar, el nombre se limpia: se quitan los espacios de los extremos y los espacios seguidos del interior quedan en uno («  Sin   gluten » se guarda como «Sin gluten»). `[Asumido]` (máximo de 100 caracteres)
 
 7. **Sin duplicados**
    - Dado que ya existe «Vegetariana»,
-   - Cuando intento añadir «vegetariana » (otras mayúsculas o espacios sobrantes),
-   - Entonces se rechaza con el error «Ya existe un tipo de comida con ese nombre» y no se crea otro. `[Asumido]` (sin distinguir mayúsculas ni espacios en los extremos)
+   - Cuando intento añadir «vegetariana » o «VEGETARIANA» (otras mayúsculas o espacios sobrantes, en los extremos o en el interior),
+   - Entonces se rechaza con el error «Ya existe un tipo de comida con ese nombre» y no se crea otro. Las tildes sí distinguen: «Vegetaríana» es otro nombre. La comparación es sobre el nombre ya limpio y sin distinguir mayúsculas.
 
 8. **Orden del listado**
    - Dado que el colegio tiene varios tipos,
    - Cuando miro el listado,
-   - Entonces están ordenados alfabéticamente por nombre. `[Asumido]`
+   - Entonces están ordenados alfabéticamente por nombre según las reglas del castellano (sin distinguir mayúsculas, con la «ñ» tras la «n» y las tildes junto a su vocal), igual en todos los entornos: el orden lo da el backend, no la intercalación de la base de datos.
 
-9. **Aislamiento por colegio**
-   - Dado que dos colegios tienen tipos de comida distintos,
-   - Cuando un administrador consulta o añade tipos,
-   - Entonces solo ve y modifica los de su colegio, y el mismo nombre puede existir en dos colegios.
+9. **Tarjeta en la bienvenida**
+   - Dado que soy administrador en `/onboarding`,
+   - Cuando miro el bloque «Administración»,
+   - Entonces, además de «Usuarios», veo la tarjeta «Configuración» que me lleva a `/configuracion`; un `MEMBER` no ve ninguna de las dos.
 
-10. **Sesión**
+10. **Aislamiento por colegio**
+    - Dado que dos colegios tienen tipos de comida distintos,
+    - Cuando un administrador consulta o añade tipos,
+    - Entonces solo ve y modifica los de su colegio, y el mismo nombre puede existir en dos colegios.
+
+11. **Sesión**
     - Dado que la petición no tiene una sesión válida,
     - Cuando se consulta o se añade un tipo de comida,
     - Entonces la API responde `401` y no se modifica nada.
 
-11. **Error de carga o de guardado**
+12. **Error de carga o de guardado**
     - Dado que falla la red o el servidor,
     - Cuando abro la sección o pulso «Añadir»,
     - Entonces se muestra un error con «Reintentar» (carga) o el error en el formulario sin perder lo escrito (alta).
 
-12. **Sin editar ni borrar por ahora**
+13. **Sin editar ni borrar por ahora**
     - Dado que la petición pide solo dar de alta,
     - Cuando miro el listado,
     - Entonces no hay botones de editar, renombrar ni borrar; si hacen falta, será otra historia. `[Asumido]`
 
-13. **Sin efecto en alumnos**
+14. **Sin efecto en alumnos**
     - Dado que existen tipos de comida,
     - Cuando abro la ficha de un alumno,
     - Entonces el campo «Tipo de comida» sigue siendo el texto libre de hoy; el catálogo aún no se usa en ella. `[Asumido]`
@@ -7068,7 +7073,7 @@ Como usuario del colegio, quiero que «Comedor» sea la primera opción del men�
 | **Disponibilidad de Profesores** | US-PROF-AVAIL, US-PROF-ASSIGN (US-PROF-ASSIGN_b), US-PROF-SUMMARY (US-PROF-SUMMARY_b) | 48+ | US-PROF-AVAIL (disponibilidad horaria de un profesor), US-PROF-ASSIGN (profesor por asignatura y clase), US-PROF-ASSIGN_b (avisos de asignaciones que se pierden), US-PROF-SUMMARY (resumen de carga frente a 23 h lectivas) y US-PROF-SUMMARY_b (detalle de un profesor en el resumen) implementadas |
 | **Generación de Horarios (Fase 2)** | US-ALGO-CHECK, US-ALGO-RUN, US-ALGO-VIEW, US-ALGO-VIEW_b, US-ALGO-RUN_b, US-ALGO-CONFIRM, US-ALGO-CONFIRM_b, US-ALGO-ORTOOLS (mejora) | 25+ | Especificadas (8 US); implementadas 7: US-ALGO-CHECK, US-ALGO-RUN (motor y ejecución), US-ALGO-VIEW, US-ALGO-VIEW_b, US-ALGO-CONFIRM, US-ALGO-CONFIRM_b (horarios anteriores) y US-ALGO-RUN_b (mejora con las preferencias). US-ALGO-ORTOOLS está implementada en dos cambios (`us-algo-ortools-motor` y `us-algo-ortools-despliegue`, integrados y desplegados): un segundo motor con OR-Tools, que cada despliegue elige con la variable `SCHEDULE_ENGINE` del entorno `prod` de GitHub; por defecto, el motor actual. El motor por defecto es de TypeScript, en segundo plano con la base de datos (exploración del 2026-11-02) |
 | **Gestión del comedor** | US-COMEDOR-1 (calendario del comedor), US-COMEDOR-2, US-COMEDOR-3, US-COMEDOR-4 a 8 | 97 | US-COMEDOR-1, 2 y 3 implementadas (`us-comedor-calendario`, `us-comedor-asistencia` y `us-comedor-informes`); US-COMEDOR-4 (enlace a «Recuentos y coste» en `/comedor`) implementada (`us-comedor-enlace-informe`); 5 (sin tabla «Clases» en el HTML del día) implementada (`us-comedor-exportar-dia`); 6 (alumnos de cada clase del día, con exportación) implementada (`us-comedor-alumnos-clase`); 7 (días agrupados por meses en «Calendario», con exportación por meses) implementada (`us-comedor-meses-calendario`); 8 (clase por defecto de cada usuario) implementada (`us-comedor-clase-por-defecto`) |
-| **Administración y mejoras de navegación** | US-USERS-MODAL, US-CONFIG-MEALS, US-UI-EDIT_a a e, US-UI-MENU | 68 | Especificadas el 2026-12-18 y validadas por el responsable de producto; US-USERS-MODAL implementada y desplegada (2026-12-19), el resto sin implementar |
+| **Administración y mejoras de navegación** | US-USERS-MODAL, US-CONFIG-MEALS, US-UI-EDIT_a a e, US-UI-MENU | 68 | Especificadas el 2026-12-18 y validadas por el responsable de producto; US-USERS-MODAL implementada y desplegada (2026-12-19), US-CONFIG-MEALS implementada (2026-12-19, pendiente de integrar), el resto sin implementar |
 | **Interfaz de usuario** | US-UI-THEME, US-UI-SHELL, US-UI-LISTS_a, US-UI-LISTS_b, US-UI-LISTS_c, US-UI-HOME, US-UI-REST | 35+ | Historias técnicas para integrar el diseño de la maqueta (Bootstrap con tema); enriquecidas el 2026-11-06; implementadas 7: US-UI-THEME (tema en Sass, `PageHeader` y clases `cs-`), US-UI-SHELL (barra lateral, cabecera y menú de usuario), US-UI-LISTS_a (`/cursos` y `/calendarios`, con `ListSection`), US-UI-LISTS_b (`/profesores`, `/profesores/resumen` y `/alumnos`) US-UI-LISTS_c (`/asignaturas` y `/reglas`) US-UI-HOME (la portada, con banner y siete secciones enlazadas) y US-UI-REST_a (`/horarios`, con insignia de estado y tarjetas de cifras). Orden: THEME → SHELL → LISTS → HOME → REST |
 
 **Total Criterios de Aceptación (MVP):** 281+ CAs  

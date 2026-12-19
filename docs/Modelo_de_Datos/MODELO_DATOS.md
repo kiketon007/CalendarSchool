@@ -5,7 +5,7 @@
 **Base de datos:** PostgreSQL 17 (la misma versión mayor en local, en CI y en Supabase), gestionada con Prisma
 **Fuente de verdad:** `backend/prisma/schema.prisma` y sus migraciones (`backend/prisma/migrations/`). Este documento las describe; si difieren, manda el esquema. El modelo se construye de forma incremental: cada historia añade sus tablas en el esquema y actualiza aquí la sección correspondiente.
 
-> **Qué cambió en la v3.0.** El modelo está **migrado por completo** a PostgreSQL: las 26 tablas de abajo existen. La v2.1 (MySQL, sin aislamiento por colegio, con aulas, restricciones genéricas, vistas y disparadores) ya no describe nada del producto. Su historia está en el control de versiones; lo que desaparece y por qué está en [Cambios respecto a la v2.1](#cambios-respecto-a-la-v21). El DDL de la v2.1 (`MODELO_DATOS_SQL_DDAL.sql`, MySQL) se eliminó del repositorio y solo queda en el historial de git: no lo uses para generar esquemas.
+> **Qué cambió en la v3.0.** El modelo está **migrado por completo** a PostgreSQL: las 27 tablas de abajo existen. La v2.1 (MySQL, sin aislamiento por colegio, con aulas, restricciones genéricas, vistas y disparadores) ya no describe nada del producto. Su historia está en el control de versiones; lo que desaparece y por qué está en [Cambios respecto a la v2.1](#cambios-respecto-a-la-v21). El DDL de la v2.1 (`MODELO_DATOS_SQL_DDAL.sql`, MySQL) se eliminó del repositorio y solo queda en el historial de git: no lo uses para generar esquemas.
 
 ## Resumen
 
@@ -18,6 +18,7 @@
 | 5. Asignaturas y reglas | `subjects`, `subject_courses`, `scheduling_constraints`, `scheduling_constraint_slots` | Asignaturas, su carga por curso y las reglas de reparto |
 | 6. Horarios generados | `schedules`, `schedule_entries`, `schedule_generations` | Borrador, horario oficial y ejecuciones del generador |
 | 7. Comedor | `dining_calendars`, `dining_closed_days`, `dining_prices`, `dining_attendance_lists`, `dining_attendances` | Calendario del comedor del curso, sus días sin comedor, el precio por tramos y las listas de asistencia diaria por clase |
+| 8. Configuración del colegio | `meal_types` | Catálogo de tipos de comida que ofrece el colegio |
 
 El diagrama entidad-relación está en [`MODELO_DATOS_DIAGRAMA.md`](./MODELO_DATOS_DIAGRAMA.md).
 
@@ -62,6 +63,7 @@ El diagrama entidad-relación está en [`MODELO_DATOS_DIAGRAMA.md`](./MODELO_DAT
 | `dining_attendance_lists.class_name` y `course_name` | `DiningAttendanceList` | `20261216081230_add_dining_list_names` | US-COMEDOR-3 |
 | `users.default_class_id` | `User`, `SchoolClass` | `20261217170755_user_default_class` | US-COMEDOR-8 |
 | `schedule_generations.engine` (columna) | `ScheduleGeneration` | `20261110093415_schedule_generation_engine` | US-ALGO-ORTOOLS |
+| `meal_types` | `MealType` | `20261219114811_meal_types` | US-CONFIG-MEALS |
 
 `20261006201558_init` es la migración inicial vacía. US08, US-SUBJECT_b/c, US19, US20, US-PROF-SUMMARY y las historias de ver el horario no tienen migración: reutilizan tablas existentes.
 
@@ -536,6 +538,22 @@ Una fila por alumno y lista. **`student_id` no tiene clave ajena**: la fila se c
 | `updated_by` | UUID | NOT NULL, FK → `users.id` | |
 | `updated_at` | TIMESTAMPTZ | NOT NULL | |
 
+## Módulo 8: Configuración del colegio
+
+### meal_types
+
+Tipos de comida que ofrece un colegio (US-CONFIG-MEALS): un catálogo que gestiona el `ADMIN` desde «Configuración». Por ahora solo se da de alta y se lista: no se edita ni se borra, y **ningún alumno lo usa todavía** (`students.food_type` sigue siendo un texto libre).
+
+| Columna | Tipo | Restricciones | Descripción |
+|---|---|---|---|
+| `id` | UUID | PK | UUIDv7 |
+| `school_id` | UUID | NOT NULL, FK → `schools.id` | |
+| `name` | VARCHAR(100) | NOT NULL | Nombre tal como se muestra: NFC, sin espacios en los extremos y con los interiores colapsados |
+| `normalized_name` | VARCHAR(100) | NOT NULL | El nombre en minúsculas (`toLocaleLowerCase('es')`); sirve para la unicidad. Conserva las tildes: «Vegetariana» y «Vegetaríana» son nombres distintos |
+| `created_at`, `updated_at` | TIMESTAMPTZ | NOT NULL | |
+
+Índices: PK `id`; UNIQUE (`school_id`, `normalized_name`), que es la garantía de la unicidad sin consulta previa (dos altas simultáneas dan una fila y un `409`). El nombre del índice (`meal_types_school_id_normalized_name_key`) lo usa `violatedUniqueIndex` para distinguir el duplicado. No hay `CHECK` escritos a mano. El orden alfabético lo da la aplicación con `Intl.Collator('es')`, no la intercalación de la base.
+
 ## Reglas de borrado y cascadas
 
 | Al borrar… | Se borra en cascada | Queda con `NULL` | Lo impide (`RESTRICT`) |
@@ -552,6 +570,7 @@ Una fila por alumno y lista. **`student_id` no tiene clave ajena**: la fila se c
 ## Datos personales y sensibles
 
 - **Menores:** `students.food_type` y `students.observations` pueden ser datos de salud. No salen en el listado de alumnos ni en los logs, y hay tests que buscan esos textos en todo el log.
+- **Tipos de comida:** `meal_types.name` es un catálogo del colegio, no un dato personal, y puede constar en el log con su identificador. **Solo mientras no esté ligado a ningún alumno**: cuando una historia enlace un alumno con un tipo («Ana → Sin gluten» sería un dato de salud), esa relación pasará a ser sensible y no podrá ir al log.
 - **IP:** solo en `rate_limit_attempts.key` (24 horas) y en los logs de actividad (30 días). `refresh_tokens` no la guarda.
 - **Secretos:** `password_hash` (Bcrypt), `refresh_tokens.token_hash` y `access_links.token_hash` (SHA-256). Nunca el valor en claro.
 - **Política de privacidad:** `users.privacy_policy_accepted_at` y `privacy_policy_version` dejan constancia de qué texto se aceptó y cuándo.

@@ -81,8 +81,13 @@ describe('application frame', () => {
       navigation().contains('p', es.shell.administration).should('be.visible');
       navigation()
         .find(`ul[aria-labelledby="shell-administration"] a`)
-        .should('have.length', 1)
-        .and('contain', es.header.users);
+        .should('have.length', 2)
+        .then((links) => {
+          expect([...links].map((link) => link.textContent)).to.deep.equal([
+            es.header.users,
+            es.header.settings,
+          ]);
+        });
     });
 
     it('does not show the Administration group to a member', () => {
@@ -95,6 +100,7 @@ describe('application frame', () => {
       navigation().should('be.visible');
       navigation().should('not.contain', es.shell.administration);
       navigation().should('not.contain', es.header.users);
+      navigation().should('not.contain', es.header.settings);
     });
 
     it('marks the section as the current page in its subroutes, and only that one', () => {

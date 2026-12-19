@@ -27,6 +27,7 @@ erDiagram
 
     schools ||--o{ professors : "school_id"
     schools ||--o{ dining_calendars : "school_id"
+    schools ||--o{ meal_types : "school_id"
     dining_calendars ||--o{ dining_closed_days : "calendar_id (CASCADE)"
     dining_calendars ||--o{ dining_prices : "calendar_id (CASCADE)"
     dining_calendars ||--o{ dining_attendance_lists : "calendar_id"
@@ -174,6 +175,11 @@ erDiagram
         smallint start_minute
         smallint end_minute
     }
+    meal_types {
+        uuid id PK
+        uuid school_id FK
+        varchar normalized_name "UK con school_id"
+    }
     subjects {
         uuid id PK
         uuid school_id FK
@@ -244,6 +250,7 @@ erDiagram
 | 5. Asignaturas y reglas | `subjects`, `subject_courses`, `scheduling_constraints`, `scheduling_constraint_slots` | `subject_courses` (clave `(subject_id, course_id)`) es la pareja de la que cuelgan reglas y asignaciones |
 | 6. Horarios generados | `schedules`, `schedule_entries`, `schedule_generations` | La generación produce un borrador (`schedules`) con sus entradas |
 | 7. Comedor | `dining_calendars`, `dining_closed_days`, `dining_prices` | Un calendario vigente por colegio (índice parcial); los días y los tramos de precio cuelgan de él con `CASCADE` |
+| 8. Configuración del colegio | `meal_types` | Catálogo de tipos de comida del colegio; el nombre normalizado es único por colegio |
 
 ## 3. Flujos de datos principales
 

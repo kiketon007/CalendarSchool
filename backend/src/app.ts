@@ -32,6 +32,8 @@ import type { CreateCalendar } from './application/calendars/createCalendar.js';
 import type { GetCalendar } from './application/calendars/getCalendar.js';
 import type { ListCalendars } from './application/calendars/listCalendars.js';
 import type { UpdateCalendar } from './application/calendars/updateCalendar.js';
+import type { CreateMealType } from './application/mealTypes/createMealType.js';
+import type { ListMealTypes } from './application/mealTypes/listMealTypes.js';
 import type { CreateSubject } from './application/subjects/createSubject.js';
 import type { GetSubject } from './application/subjects/getSubject.js';
 import type { ListSubjects } from './application/subjects/listSubjects.js';
@@ -79,6 +81,7 @@ import { studentsRouter } from './presentation/students/studentsRouter.js';
 import { calendarsRouter } from './presentation/calendars/calendarsRouter.js';
 import { diningCalendarsRouter } from './presentation/dining/diningCalendarsRouter.js';
 import { diningAttendanceRouter } from './presentation/dining/diningAttendanceRouter.js';
+import { mealTypesRouter } from './presentation/mealTypes/mealTypesRouter.js';
 import { subjectsRouter } from './presentation/subjects/subjectsRouter.js';
 import { constraintsRouter } from './presentation/constraints/constraintsRouter.js';
 import type { CancelGeneration } from './application/schedule/cancelGeneration.js';
@@ -165,6 +168,8 @@ export interface AppDependencies {
   saveDiningAttendance: Pick<SaveDiningAttendance, 'execute'>;
   createSubject: Pick<CreateSubject, 'execute'>;
   listSubjects: Pick<ListSubjects, 'execute'>;
+  createMealType: Pick<CreateMealType, 'execute'>;
+  listMealTypes: Pick<ListMealTypes, 'execute'>;
   listConstraints: Pick<ListConstraints, 'execute'>;
   getScheduleReadiness: Pick<GetScheduleReadiness, 'execute'>;
   startGeneration: Pick<StartGeneration, 'execute'>;
@@ -267,6 +272,8 @@ export function createApp({
   saveDiningAttendance,
   createSubject,
   listSubjects,
+  createMealType,
+  listMealTypes,
   listConstraints,
   getScheduleReadiness,
   startGeneration,
@@ -472,6 +479,11 @@ export function createApp({
       deleteSubject,
       logger,
     }),
+  );
+  // Los tipos de comida del colegio (US-CONFIG-MEALS): solo para el `ADMIN`, también la lectura.
+  api.use(
+    '/meal-types',
+    mealTypesRouter({ authenticateRequest, createMealType, listMealTypes, logger }),
   );
   // El listado de las reglas de reparto del colegio (US20): solo lectura para los dos roles.
   api.use('/constraints', constraintsRouter({ authenticateRequest, listConstraints, logger }));

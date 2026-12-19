@@ -68,6 +68,8 @@ export const defaultDependencies: Pick<
   | 'saveDiningAttendance'
   | 'createSubject'
   | 'listSubjects'
+  | 'createMealType'
+  | 'listMealTypes'
   | 'listConstraints'
   | 'getScheduleReadiness'
   | 'startGeneration'
@@ -263,6 +265,12 @@ export const defaultDependencies: Pick<
   },
   listSubjects: {
     execute: () => Promise.reject(new Error('listSubjects no debería llamarse')),
+  },
+  createMealType: {
+    execute: () => Promise.reject(new Error('createMealType no debería llamarse')),
+  },
+  listMealTypes: {
+    execute: () => Promise.reject(new Error('listMealTypes no debería llamarse')),
   },
   listConstraints: {
     execute: () => Promise.reject(new Error('listConstraints no debería llamarse')),

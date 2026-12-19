@@ -83,6 +83,11 @@ $day-panel-bg: #fafaff;
   border-radius: $border-radius;
 }
 
+// Botón de un formulario de una línea (por ejemplo, «Añadir»): 44 px de alto, como pide WCAG 2.5.8.
+.cs-form-action {
+  min-height: 2.75rem;
+}
+
 // Etiqueta de una sección dentro de una tarjeta (no es un encabezado); 12 px es el mínimo legible.
 .cs-section-label {
   margin-bottom: 0.5rem;

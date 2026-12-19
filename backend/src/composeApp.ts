@@ -67,6 +67,8 @@ import { GetDiningAttendance } from './application/dining/getDiningAttendance.js
 import { SaveDiningAttendance } from './application/dining/saveDiningAttendance.js';
 import { createMadridClock } from './infrastructure/time/madridClock.js';
 import type { Clock } from './domain/time/clock.js';
+import { CreateMealType } from './application/mealTypes/createMealType.js';
+import { ListMealTypes } from './application/mealTypes/listMealTypes.js';
 import { CreateSubject } from './application/subjects/createSubject.js';
 import { GetSubject } from './application/subjects/getSubject.js';
 import { ListSubjects } from './application/subjects/listSubjects.js';
@@ -123,6 +125,7 @@ import { PrismaProfessorsSummaryRepository } from './infrastructure/prisma/prism
 import { PrismaSchedulingProblemRepository } from './infrastructure/prisma/prismaSchedulingProblemRepository.js';
 import { PrismaCourseWorkloadRepository } from './infrastructure/prisma/prismaCourseWorkloadRepository.js';
 import { PrismaSubjectSlotsRepository } from './infrastructure/prisma/prismaSubjectSlotsRepository.js';
+import { PrismaMealTypeRepository } from './infrastructure/prisma/prismaMealTypeRepository.js';
 import { PrismaSubjectRepository } from './infrastructure/prisma/prismaSubjectRepository.js';
 import { PrismaAttemptRepository } from './infrastructure/prisma/prismaAttemptRepository.js';
 import { PrismaDatabasePing } from './infrastructure/prisma/prismaDatabasePing.js';
@@ -229,6 +232,7 @@ export function composeApp(
     idGenerator.generate(),
   );
   const subjectRepository = new PrismaSubjectRepository(prisma);
+  const mealTypeRepository = new PrismaMealTypeRepository(prisma);
   const constraintListRepository = new PrismaConstraintListRepository(prisma);
   const professorsSummaryRepository = new PrismaProfessorsSummaryRepository(prisma);
   const schedulingProblemRepository = new PrismaSchedulingProblemRepository(prisma);
@@ -408,6 +412,8 @@ export function composeApp(
     saveDiningAttendance: new SaveDiningAttendance({ diningAttendanceRepository, clock, logger }),
     createSubject: new CreateSubject({ subjectRepository, idGenerator, logger }),
     listSubjects: new ListSubjects({ subjectRepository }),
+    createMealType: new CreateMealType({ mealTypeRepository, idGenerator, logger }),
+    listMealTypes: new ListMealTypes({ mealTypeRepository }),
     listConstraints: new ListConstraints({ constraintListRepository }),
     getScheduleReadiness: new GetScheduleReadiness({ schedulingProblemRepository }),
     startGeneration: new StartGeneration({

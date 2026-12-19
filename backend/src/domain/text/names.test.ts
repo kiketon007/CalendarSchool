@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cleanName, normalizeName } from './courseNames.js';
+import { cleanName, normalizeName } from './names.js';
 
 describe('cleanName', () => {
   it.each([

@@ -6,6 +6,7 @@ import { HouseIcon } from './icons/HouseIcon';
 import type { IconProps } from './icons/IconProps';
 import { LibraryIcon } from './icons/LibraryIcon';
 import { PresentationIcon } from './icons/PresentationIcon';
+import { SettingsIcon } from './icons/SettingsIcon';
 import { SlidersHorizontalIcon } from './icons/SlidersHorizontalIcon';
 import { UserCogIcon } from './icons/UserCogIcon';
 import { UsersRoundIcon } from './icons/UsersRoundIcon';
@@ -35,4 +36,5 @@ export const WORKSPACE_LINKS: readonly NavItem[] = [
 /** «Administración» de la barra lateral: solo para el rol `ADMIN`. */
 export const ADMIN_LINKS: readonly NavItem[] = [
   { to: '/usuarios', labelKey: 'header.users', Icon: UserCogIcon },
+  { to: '/configuracion', labelKey: 'header.settings', Icon: SettingsIcon },
 ];

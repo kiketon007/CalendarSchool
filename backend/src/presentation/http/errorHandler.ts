@@ -43,6 +43,7 @@ import {
   DiningDayNotOpen,
 } from '../../domain/dining/diningErrors.js';
 import { StudentNotFound } from '../../domain/student/studentErrors.js';
+import { MealTypeAlreadyExists } from '../../domain/mealType/mealTypeErrors.js';
 import {
   SubjectAlreadyExists,
   SubjectCodeAlreadyExists,
@@ -223,6 +224,9 @@ function domainError(error: unknown): AppError | undefined {
   }
   if (error instanceof SubjectCodeAlreadyExists) {
     return new AppError('SUBJECT_CODE_ALREADY_EXISTS', 409, error.message);
+  }
+  if (error instanceof MealTypeAlreadyExists) {
+    return new AppError('MEAL_TYPE_ALREADY_EXISTS', 409, error.message);
   }
   if (error instanceof CourseChanged) {
     return new AppError('COURSE_CHANGED', 409, error.message);
