@@ -8,45 +8,23 @@ import Table from 'react-bootstrap/Table';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 import { ConfirmSuspendModal } from '../components/ConfirmSuspendModal';
-import { DefaultClassModal, type DefaultClassFailure } from '../components/DefaultClassModal';
-import { GeneratedLinkPanel } from '../components/GeneratedLinkPanel';
+import { EditUserModal } from '../components/EditUserModal';
 import { InvitationsSection } from '../components/InvitationsSection';
-import {
-  usersService,
-  type GeneratePasswordResetOutcome,
-  type RevokePasswordResetOutcome,
-  type SchoolUser,
-  type UserActionOutcome,
-} from '../services/usersService';
+import { usersService, type SchoolUser, type UserActionOutcome } from '../services/usersService';
 import { useSession } from '../session/SessionProvider';
 import { classLabel } from '../utils/defaultClass';
 
 type ListState =
   { status: 'loading' } | { status: 'loaded'; users: SchoolUser[] } | { status: 'error' };
 
-/** Rechazos de una acción que se muestran al administrador; cada uno tiene su texto en `users.errors`. */
+/** Rechazos de la baja o la reactivación que se muestran al administrador; cada uno tiene su texto en `users.errors`. */
 type ActionError =
-  | 'lastAdminRequired'
-  | 'cannotSuspendSelf'
-  | 'userNotActive'
-  | 'notFound'
-  | 'unavailable'
-  | 'defaultClassUnavailable'
-  | 'passwordResetUserNotActive'
-  | 'passwordResetUnavailable'
-  | 'passwordResetRevokeUnavailable';
-
-/** Enlace de restablecimiento recién generado: solo vive en el estado de la página, nunca en almacenamiento. */
-interface GeneratedReset {
-  userId: string;
-  userName: string;
-  url: string;
-}
+  'lastAdminRequired' | 'cannotSuspendSelf' | 'userNotActive' | 'notFound' | 'unavailable';
 
 /**
  * Usuarios del colegio, solo para administradores: cuelga de `AuthenticatedLayout` y de
- * `RequireRole`. Muestra la lista tal como la ordena el servidor y deja cambiar el rol, dar de baja
- * (con confirmación) y reactivar, y debajo monta las invitaciones (`InvitationsSection`), que fallan
+ * `RequireRole`. Muestra la lista tal como la ordena el servidor y deja editar un usuario (rol, clase por defecto y
+ * contraseña, en el modal «Editar»), darlo de baja (con confirmación) y reactivarlo, y debajo monta las invitaciones (`InvitationsSection`), que fallan
  * por separado y comparten la salida a Onboarding. Si la petición falla ofrece reintentarla; si el servidor responde
  * `403` (el rol cambió con la página abierta) renueva la sesión y lleva a Onboarding sin mensaje; si
  * la sesión se perdió no hace nada, porque el layout ya redirige.
@@ -66,10 +44,12 @@ export function UsersPage() {
   // El usuario de la baja se conserva al cerrar el diálogo para que su texto no cambie mientras se oculta.
   const [suspendTarget, setSuspendTarget] = useState<SchoolUser | null>(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
-  // Igual que la baja: el usuario de la clase por defecto se conserva al cerrar el diálogo.
-  const [defaultClassTarget, setDefaultClassTarget] = useState<SchoolUser | null>(null);
-  const [defaultClassOpen, setDefaultClassOpen] = useState(false);
-  const [generatedReset, setGeneratedReset] = useState<GeneratedReset | null>(null);
+  // El modal «Editar» muestra siempre al usuario de la lista (la fuente de verdad, que se sustituye con cada
+  // cambio): solo se guarda su id, y al cerrar se conserva para que el texto no cambie mientras se oculta.
+  const [editId, setEditId] = useState<string | null>(null);
+  const [editOpen, setEditOpen] = useState(false);
+  // Usuarios más recientes, para comparar con lo que llega aunque el modal entregue dos cambios seguidos.
+  const usersRef = useRef<SchoolUser[]>([]);
   // Para no actualizar nada tras desmontar (la respuesta puede llegar con la página ya cerrada).
   const mounted = useRef(false);
   // Intento ya pedido: en modo estricto el efecto se ejecuta dos veces, pero la lista se pide una.
@@ -102,6 +82,7 @@ export function UsersPage() {
       }
       switch (outcome.status) {
         case 'loaded':
+          usersRef.current = outcome.users;
           setList({ status: 'loaded', users: outcome.users });
           break;
         case 'forbidden':
@@ -123,6 +104,7 @@ export function UsersPage() {
   }
 
   function replaceUser(user: SchoolUser) {
+    usersRef.current = usersRef.current.map((u) => (u.id === user.id ? user : u));
     setList((current) =>
       current.status === 'loaded'
         ? { status: 'loaded', users: current.users.map((u) => (u.id === user.id ? user : u)) }
@@ -155,77 +137,6 @@ export function UsersPage() {
   function reloadAfterNotFound() {
     setActionError('notFound');
     setAttempt((current) => current + 1);
-  }
-
-  /** Genera el enlace de restablecimiento del usuario y lo muestra una sola vez. */
-  async function generatePasswordReset(user: SchoolUser) {
-    if (!beginAction(user.id)) {
-      return;
-    }
-    const outcome: GeneratePasswordResetOutcome = await usersService.generatePasswordReset(
-      authorizedFetch,
-      user.id,
-    );
-    if (!endAction(user.id)) {
-      return;
-    }
-    switch (outcome.status) {
-      case 'created':
-        replaceUser({ ...user, passwordResetPending: true });
-        setGeneratedReset({
-          userId: user.id,
-          userName: `${user.firstName} ${user.lastName}`,
-          url: outcome.url,
-        });
-        break;
-      case 'userNotActive':
-        setActionError('passwordResetUserNotActive');
-        break;
-      case 'notFound':
-        reloadAfterNotFound();
-        break;
-      case 'forbidden':
-        leaveForOnboarding();
-        break;
-      case 'unauthenticated':
-        // `AuthenticatedLayout` ya lleva a /login al quedar la sesión sin validez.
-        break;
-      case 'unavailable':
-        setActionError('passwordResetUnavailable');
-        break;
-    }
-  }
-
-  /** Revoca el restablecimiento pendiente del usuario; si su enlace seguía en pantalla, lo descarta. */
-  async function revokePasswordReset(user: SchoolUser) {
-    if (!beginAction(user.id)) {
-      return;
-    }
-    const outcome: RevokePasswordResetOutcome = await usersService.revokePasswordReset(
-      authorizedFetch,
-      user.id,
-    );
-    if (!endAction(user.id)) {
-      return;
-    }
-    switch (outcome.status) {
-      case 'revoked':
-        replaceUser({ ...user, passwordResetPending: false });
-        setGeneratedReset((current) => (current?.userId === user.id ? null : current));
-        break;
-      case 'notFound':
-        reloadAfterNotFound();
-        break;
-      case 'forbidden':
-        leaveForOnboarding();
-        break;
-      case 'unauthenticated':
-        // `AuthenticatedLayout` ya lleva a /login al quedar la sesión sin validez.
-        break;
-      case 'unavailable':
-        setActionError('passwordResetRevokeUnavailable');
-        break;
-    }
   }
 
   /** Envía una acción sobre un usuario y aplica su resultado; ignora un segundo envío mientras la primera sigue en curso. */
@@ -262,32 +173,30 @@ export function UsersPage() {
     }
   }
 
-  /** La clase por defecto quedó guardada: se sustituye la fila y, si es la propia, se renueva la sesión para que `/comedor` la vea. */
-  function defaultClassUpdated(user: SchoolUser) {
-    setDefaultClassOpen(false);
+  /**
+   * El modal «Editar» guardó un cambio: se sustituye la fila y, si es la del propio administrador y cambió su rol
+   * o su clase, se renueva la sesión (la clase para que `/comedor` la vea, el rol para que la guarda lo lleve a Onboarding).
+   */
+  function userUpdated(user: SchoolUser) {
+    const previous = usersRef.current.find((u) => u.id === user.id);
     replaceUser(user);
-    if (user.id === actorId) {
+    if (
+      user.id === actorId &&
+      previous !== undefined &&
+      (previous.role !== user.role || previous.defaultClass?.id !== user.defaultClass?.id)
+    ) {
       void refresh();
     }
   }
 
-  /** El guardado de la clase por defecto falló fuera del diálogo: se cierra y se sigue el camino de las demás acciones. */
-  function defaultClassFailed(failure: DefaultClassFailure) {
-    setDefaultClassOpen(false);
-    switch (failure) {
-      case 'notFound':
-        reloadAfterNotFound();
-        break;
-      case 'forbidden':
-        leaveForOnboarding();
-        break;
-      case 'unauthenticated':
-        // `AuthenticatedLayout` ya lleva a /login al quedar la sesión sin validez.
-        break;
-      case 'unavailable':
-        setActionError('defaultClassUnavailable');
-        break;
-    }
+  function editGone() {
+    setEditOpen(false);
+    reloadAfterNotFound();
+  }
+
+  function editForbidden() {
+    setEditOpen(false);
+    leaveForOnboarding();
   }
 
   function confirmSuspend() {
@@ -323,17 +232,6 @@ export function UsersPage() {
         <Alert variant="danger" role="alert">
           {t(`users.errors.${actionError}`)}
         </Alert>
-      )}
-
-      {generatedReset !== null && (
-        <GeneratedLinkPanel
-          url={generatedReset.url}
-          idPrefix="password-reset"
-          title={t('users.passwordReset.link.title', { name: generatedReset.userName })}
-          label={t('users.passwordReset.link.label')}
-          warning={t('users.passwordReset.link.warning')}
-          onDone={() => setGeneratedReset(null)}
-        />
       )}
 
       {list.status === 'loaded' && (
@@ -385,21 +283,16 @@ export function UsersPage() {
                             variant="outline-primary"
                             size="sm"
                             disabled={isPending}
-                            onClick={() =>
-                              void runAction(user, () =>
-                                usersService.changeRole(
-                                  authorizedFetch,
-                                  user.id,
-                                  user.role === 'ADMIN' ? 'MEMBER' : 'ADMIN',
-                                ),
-                              )
-                            }
+                            aria-label={t('users.edit.actionFor', {
+                              name: `${user.firstName} ${user.lastName}`,
+                              interpolation: { escapeValue: false },
+                            })}
+                            onClick={() => {
+                              setEditId(user.id);
+                              setEditOpen(true);
+                            }}
                           >
-                            {t(
-                              user.role === 'ADMIN'
-                                ? 'users.actions.makeMember'
-                                : 'users.actions.makeAdmin',
-                            )}
+                            {t('users.edit.action')}
                           </Button>
                           {!isSelf && (
                             <Button
@@ -412,39 +305,6 @@ export function UsersPage() {
                               }}
                             >
                               {t('users.actions.suspend')}
-                            </Button>
-                          )}
-                          <Button
-                            variant="outline-secondary"
-                            size="sm"
-                            disabled={isPending}
-                            aria-label={t('users.defaultClass.actionFor', {
-                              name: `${user.firstName} ${user.lastName}`,
-                              interpolation: { escapeValue: false },
-                            })}
-                            onClick={() => {
-                              setDefaultClassTarget(user);
-                              setDefaultClassOpen(true);
-                            }}
-                          >
-                            {t('users.defaultClass.action')}
-                          </Button>
-                          <Button
-                            variant="outline-secondary"
-                            size="sm"
-                            disabled={isPending}
-                            onClick={() => void generatePasswordReset(user)}
-                          >
-                            {t('users.passwordReset.action')}
-                          </Button>
-                          {user.passwordResetPending && (
-                            <Button
-                              variant="outline-secondary"
-                              size="sm"
-                              disabled={isPending}
-                              onClick={() => void revokePasswordReset(user)}
-                            >
-                              {t('users.passwordReset.revoke')}
                             </Button>
                           )}
                         </>
@@ -473,14 +333,15 @@ export function UsersPage() {
 
       <InvitationsSection onForbidden={leaveForOnboarding} />
 
-      <DefaultClassModal
-        show={defaultClassOpen}
-        user={defaultClassTarget}
-        onCancel={() => {
-          setDefaultClassOpen(false);
+      <EditUserModal
+        show={editOpen}
+        user={list.status === 'loaded' ? (list.users.find((u) => u.id === editId) ?? null) : null}
+        onClose={() => {
+          setEditOpen(false);
         }}
-        onUpdated={defaultClassUpdated}
-        onFailed={defaultClassFailed}
+        onUserUpdated={userUpdated}
+        onGone={editGone}
+        onForbidden={editForbidden}
       />
       <ConfirmSuspendModal
         show={confirmOpen}

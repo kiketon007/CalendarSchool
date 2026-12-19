@@ -42,6 +42,14 @@ const rowOf = (email: string) =>
 const usersLink = () => cy.contains('a', es.header.users);
 const texts = es.users;
 
+/** Abre el modal «Editar» de la fila, elige el rol y pulsa «Guardar». */
+function saveRoleFromModal(email: string, role: 'ADMIN' | 'MEMBER') {
+  rowOf(email).contains('button', texts.edit.action).click();
+  cy.get('[role="dialog"]').should('be.visible');
+  cy.get(`#edit-user-role-${role}`).check();
+  cy.get('[role="dialog"]').contains('button', texts.edit.save).click();
+}
+
 describe('school users management', () => {
   beforeEach(() => {
     cy.intercept('GET', '/api/users').as('listUsers');
@@ -57,12 +65,11 @@ describe('school users management', () => {
       cy.visit('/usuarios');
       cy.wait('@listUsers');
 
-      rowOf(memberEmail).contains('button', texts.actions.makeAdmin).click();
+      saveRoleFromModal(memberEmail, 'ADMIN');
 
       cy.wait('@changeRole').its('response.statusCode').should('equal', 200);
-      rowOf(memberEmail)
-        .should('contain', texts.role.ADMIN)
-        .and('contain', texts.actions.makeMember);
+      cy.get('[role="dialog"]').should('not.exist');
+      rowOf(memberEmail).should('contain', texts.role.ADMIN);
       cy.get('[role="alert"]').should('not.exist');
     });
   });
@@ -129,10 +136,16 @@ describe('school users management', () => {
 
     rowOf(admin.email).should('contain', texts.you);
     rowOf(admin.email).contains('button', texts.actions.suspend).should('not.exist');
-    rowOf(admin.email).contains('button', texts.actions.makeMember).click();
+    saveRoleFromModal(admin.email, 'MEMBER');
 
     cy.wait('@changeRole').its('response.statusCode').should('equal', 409);
-    cy.contains('[role="alert"]', texts.errors.lastAdminRequired).should('be.visible');
+    // El aviso va dentro del modal, que sigue abierto con «Miembro» elegido.
+    cy.get('[role="dialog"]')
+      .contains('[role="alert"]', texts.errors.lastAdminRequired)
+      .should('be.visible');
+    cy.get('#edit-user-role-MEMBER').should('be.checked');
+    cy.get('[role="dialog"]').contains('button', texts.edit.cancel).click();
+    cy.get('[role="dialog"]').should('not.exist');
     rowOf(admin.email).should('contain', texts.role.ADMIN);
     cy.location('pathname').should('equal', '/usuarios');
   });
@@ -144,7 +157,7 @@ describe('school users management', () => {
       cy.visit('/usuarios');
       cy.wait('@listUsers');
 
-      rowOf(admin.email).contains('button', texts.actions.makeMember).click();
+      saveRoleFromModal(admin.email, 'MEMBER');
 
       cy.wait('@changeRole').its('response.statusCode').should('equal', 200);
       cy.location('pathname').should('equal', '/onboarding');

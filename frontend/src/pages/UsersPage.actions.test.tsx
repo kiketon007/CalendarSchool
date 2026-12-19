@@ -6,10 +6,12 @@ import { MemoryRouter, Route, Routes } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
 import es from '../i18n/es.json';
 import '../i18n/i18n';
+import { coursesService } from '../services/coursesService';
 import { invitationsService } from '../services/invitationsService';
 import { sessionService, type SessionData } from '../services/sessionService';
 import { usersService, type SchoolUser, type UserActionOutcome } from '../services/usersService';
 import { SessionProvider } from '../session/SessionProvider';
+import { courses } from '../testSupport/dining';
 import { UsersPage } from './UsersPage';
 
 const ACTOR_ID = '0192f5a0-0000-7000-8000-0000000000a1';
@@ -95,6 +97,29 @@ async function rowOf(user: SchoolUser): Promise<HTMLElement> {
   return cell.closest('tr')!;
 }
 
+const editName = (user: SchoolUser) => `Editar a ${user.firstName} ${user.lastName}`;
+
+/** Abre el modal «Editar» del usuario. */
+async function openEditor(user: SchoolUser): Promise<HTMLElement> {
+  await userEvent.click(within(await rowOf(user)).getByRole('button', { name: editName(user) }));
+  return screen.findByRole('dialog', { name: editName(user) });
+}
+
+/** Elige un rol en el modal abierto y pulsa «Guardar». */
+async function saveRole(dialog: HTMLElement, role: 'roleAdmin' | 'roleMember') {
+  await userEvent.click(within(dialog).getByRole('radio', { name: texts.edit[role] }));
+  await userEvent.click(within(dialog).getByRole('button', { name: texts.edit.save }));
+}
+
+/** Da de baja al usuario confirmando el diálogo. */
+async function suspendUser(user: SchoolUser) {
+  await userEvent.click(
+    within(await rowOf(user)).getByRole('button', { name: texts.actions.suspend }),
+  );
+  const dialog = await screen.findByRole('dialog');
+  await userEvent.click(within(dialog).getByRole('button', { name: texts.confirmSuspend.confirm }));
+}
+
 const updated = (user: SchoolUser): UserActionOutcome => ({ status: 'updated', user });
 
 /** Una promesa que se resuelve a mano, para observar el estado de la fila mientras la petición está en curso. */
@@ -131,6 +156,7 @@ describe('UsersPage actions', () => {
     list = vi.spyOn(usersService, 'list').mockResolvedValue({ status: 'loaded', users });
     // La sección de invitaciones se prueba aparte (`InvitationsSection.test.tsx`): aquí no pide nada real.
     vi.spyOn(invitationsService, 'list').mockResolvedValue({ status: 'loaded', invitations: [] });
+    vi.spyOn(coursesService, 'list').mockResolvedValue({ status: 'loaded', courses });
     changeRole = vi.spyOn(usersService, 'changeRole');
     suspend = vi.spyOn(usersService, 'suspend');
     reactivate = vi.spyOn(usersService, 'reactivate');
@@ -141,24 +167,15 @@ describe('UsersPage actions', () => {
   });
 
   describe('which actions each row offers', () => {
-    it('offers make administrator and suspend for an active member', async () => {
+    it('offers only edit and suspend for another active user', async () => {
       renderPage();
 
-      const row = within(await rowOf(member));
-
-      expect(row.getByRole('button', { name: texts.actions.makeAdmin })).toBeEnabled();
-      expect(row.getByRole('button', { name: texts.actions.suspend })).toBeEnabled();
-      expect(row.queryByRole('button', { name: texts.actions.makeMember })).not.toBeInTheDocument();
-      expect(row.queryByRole('button', { name: texts.actions.reactivate })).not.toBeInTheDocument();
-    });
-
-    it('offers make member and suspend for another active administrator', async () => {
-      renderPage();
-
-      const row = within(await rowOf(otherAdmin));
-
-      expect(row.getByRole('button', { name: texts.actions.makeMember })).toBeEnabled();
-      expect(row.getByRole('button', { name: texts.actions.suspend })).toBeEnabled();
+      for (const target of [member, otherAdmin]) {
+        const row = within(await rowOf(target));
+        expect(row.getByRole('button', { name: editName(target) })).toBeEnabled();
+        expect(row.getByRole('button', { name: texts.actions.suspend })).toBeEnabled();
+        expect(row.getAllByRole('button')).toHaveLength(2);
+      }
     });
 
     it('offers only reactivate for a suspended user', async () => {
@@ -170,32 +187,55 @@ describe('UsersPage actions', () => {
       expect(row.getAllByRole('button')).toHaveLength(1);
     });
 
-    it('marks the own row with (you) and does not offer to suspend oneself', async () => {
+    it('marks the own row with (you), offers edit and does not offer to suspend oneself', async () => {
       renderPage();
 
       const own = await rowOf(actor);
 
       expect(own).toHaveTextContent(texts.you);
       const row = within(own);
-      expect(row.getByRole('button', { name: texts.actions.makeMember })).toBeEnabled();
+      expect(row.getByRole('button', { name: editName(actor) })).toBeEnabled();
       expect(row.queryByRole('button', { name: texts.actions.suspend })).not.toBeInTheDocument();
+      expect(row.getAllByRole('button')).toHaveLength(1);
       expect(await rowOf(member)).not.toHaveTextContent(texts.you);
+    });
+
+    it('no longer offers the reset button in the row', async () => {
+      renderPage();
+      const row = within(await rowOf(member));
+
+      expect(
+        row.queryByRole('button', { name: texts.passwordReset.action }),
+      ).not.toBeInTheDocument();
     });
   });
 
-  describe('changing the role and reactivating', () => {
-    it('sends the new role and replaces the row without asking for the list again', async () => {
+  describe('editing and reactivating', () => {
+    it('opens the modal of the user and returns the focus to its button when closed', async () => {
+      renderPage();
+      const dialog = await openEditor(member);
+
+      await userEvent.click(within(dialog).getByRole('button', { name: texts.edit.cancel }));
+
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+      expect(
+        within(await rowOf(member)).getByRole('button', { name: editName(member) }),
+      ).toHaveFocus();
+      expect(changeRole).not.toHaveBeenCalled();
+    });
+
+    it('sends the new role from the modal and replaces the row without asking for the list again', async () => {
       changeRole.mockResolvedValue(updated({ ...member, role: 'ADMIN' }));
       renderPage();
       const row = await rowOf(member);
+      const dialog = await openEditor(member);
 
-      await userEvent.click(within(row).getByRole('button', { name: texts.actions.makeAdmin }));
+      await saveRole(dialog, 'roleAdmin');
 
-      expect(changeRole).toHaveBeenCalledExactlyOnceWith(expect.any(Function), member.id, 'ADMIN');
+      await waitFor(() => expect(changeRole).toHaveBeenCalledOnce());
+      expect(changeRole).toHaveBeenCalledWith(expect.any(Function), member.id, 'ADMIN');
       await waitFor(() => expect(row).toHaveTextContent(texts.role.ADMIN));
-      expect(
-        within(row).getByRole('button', { name: texts.actions.makeMember }),
-      ).toBeInTheDocument();
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
       expect(list).toHaveBeenCalledOnce();
     });
 
@@ -209,49 +249,47 @@ describe('UsersPage actions', () => {
       expect(reactivate).toHaveBeenCalledExactlyOnceWith(expect.any(Function), suspended.id);
       await waitFor(() => expect(row).toHaveTextContent(texts.status.ACTIVE));
       expect(within(row).getByRole('button', { name: texts.actions.suspend })).toBeInTheDocument();
+      expect(within(row).getByRole('button', { name: editName(suspended) })).toBeInTheDocument();
     });
 
     it('sends a single request on a double click and disables the buttons of the row meanwhile', async () => {
       const pending = deferred<UserActionOutcome>();
-      changeRole.mockReturnValue(pending.promise);
+      reactivate.mockReturnValue(pending.promise);
       renderPage(true);
-      const row = await rowOf(member);
-      const makeAdmin = within(row).getByRole('button', { name: texts.actions.makeAdmin });
+      const row = await rowOf(suspended);
 
-      await userEvent.dblClick(makeAdmin);
+      await userEvent.dblClick(within(row).getByRole('button', { name: texts.actions.reactivate }));
 
-      expect(changeRole).toHaveBeenCalledOnce();
+      expect(reactivate).toHaveBeenCalledOnce();
       for (const button of within(row).getAllByRole('button')) {
         expect(button).toBeDisabled();
       }
-      pending.resolve(updated({ ...member, role: 'ADMIN' }));
-      await waitFor(() => expect(row).toHaveTextContent(texts.role.ADMIN));
+      pending.resolve(updated({ ...suspended, status: 'ACTIVE' }));
+      await waitFor(() => expect(row).toHaveTextContent(texts.status.ACTIVE));
       for (const button of within(row).getAllByRole('button')) {
         expect(button).toBeEnabled();
       }
     });
 
     it('keeps the other rows available while one request is in progress', async () => {
-      changeRole.mockReturnValue(new Promise<UserActionOutcome>(() => undefined));
+      reactivate.mockReturnValue(new Promise<UserActionOutcome>(() => undefined));
       renderPage();
       await userEvent.click(
-        within(await rowOf(member)).getByRole('button', { name: texts.actions.makeAdmin }),
+        within(await rowOf(suspended)).getByRole('button', { name: texts.actions.reactivate }),
       );
 
       const other = within(await rowOf(otherAdmin));
 
-      expect(other.getByRole('button', { name: texts.actions.makeMember })).toBeEnabled();
+      expect(other.getByRole('button', { name: editName(otherAdmin) })).toBeEnabled();
     });
 
     it('renews the session when the administrator makes themselves a member', async () => {
       changeRole.mockResolvedValue(updated({ ...actor, role: 'MEMBER' }));
       renderPage();
-      await rowOf(actor);
+      const dialog = await openEditor(actor);
       refresh.mockClear();
 
-      await userEvent.click(
-        within(await rowOf(actor)).getByRole('button', { name: texts.actions.makeMember }),
-      );
+      await saveRole(dialog, 'roleMember');
 
       await waitFor(() => expect(refresh).toHaveBeenCalledOnce());
     });
@@ -259,15 +297,52 @@ describe('UsersPage actions', () => {
     it('does not renew the session when the role change is about someone else', async () => {
       changeRole.mockResolvedValue(updated({ ...otherAdmin, role: 'MEMBER' }));
       renderPage();
-      await rowOf(actor);
+      const dialog = await openEditor(otherAdmin);
       refresh.mockClear();
 
-      await userEvent.click(
-        within(await rowOf(otherAdmin)).getByRole('button', { name: texts.actions.makeMember }),
-      );
+      await saveRole(dialog, 'roleMember');
 
       await waitFor(() => expect(changeRole).toHaveBeenCalledOnce());
       expect(refresh).not.toHaveBeenCalled();
+    });
+
+    it('shows the lastAdminRequired message inside the modal, not over the table', async () => {
+      changeRole.mockResolvedValue({ status: 'lastAdminRequired' });
+      renderPage();
+      const dialog = await openEditor(actor);
+
+      await saveRole(dialog, 'roleMember');
+
+      expect(await within(dialog).findByRole('alert')).toHaveTextContent(
+        texts.errors.lastAdminRequired,
+      );
+      expect(dialog).toBeVisible();
+      expect(await rowOf(actor)).toHaveTextContent(texts.role.ADMIN);
+    });
+
+    it('says the user is no longer available and reloads the list when the modal gets a 404', async () => {
+      changeRole.mockResolvedValue({ status: 'notFound' });
+      renderPage();
+      const dialog = await openEditor(member);
+      list.mockResolvedValue({ status: 'loaded', users: [actor, otherAdmin] });
+
+      await saveRole(dialog, 'roleAdmin');
+
+      expect(await screen.findByRole('alert')).toHaveTextContent(texts.errors.notFound);
+      await waitFor(() => expect(list).toHaveBeenCalledTimes(2));
+      await waitFor(() => expect(screen.queryByText(member.email)).not.toBeInTheDocument());
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    });
+
+    it('renews the session and goes to onboarding when the modal gets a 403', async () => {
+      changeRole.mockResolvedValue({ status: 'forbidden' });
+      renderPage();
+      const dialog = await openEditor(member);
+
+      await saveRole(dialog, 'roleAdmin');
+
+      expect(await screen.findByTestId('onboarding-page')).toBeInTheDocument();
+      expect(refresh).toHaveBeenCalledTimes(2);
     });
   });
 
@@ -328,54 +403,51 @@ describe('UsersPage actions', () => {
     ] as const)(
       'shows the %s message in an alert and leaves the row as it was',
       async (status, message) => {
-        changeRole.mockResolvedValue({ status });
+        suspend.mockResolvedValue({ status });
         renderPage();
         const row = await rowOf(member);
 
-        await userEvent.click(within(row).getByRole('button', { name: texts.actions.makeAdmin }));
+        await suspendUser(member);
 
         expect(await screen.findByRole('alert')).toHaveTextContent(message);
-        expect(row).toHaveTextContent(texts.role.MEMBER);
-        expect(within(row).getByRole('button', { name: texts.actions.makeAdmin })).toBeEnabled();
+        expect(row).toHaveTextContent(texts.status.ACTIVE);
+        expect(within(row).getByRole('button', { name: texts.actions.suspend })).toBeEnabled();
         expect(list).toHaveBeenCalledOnce();
       },
     );
 
     it('says the user is no longer available and loads the list again on a 404', async () => {
-      changeRole.mockResolvedValue({ status: 'notFound' });
+      reactivate.mockResolvedValue({ status: 'notFound' });
       renderPage();
-      const row = await rowOf(member);
+      const row = await rowOf(suspended);
       list.mockResolvedValue({ status: 'loaded', users: [actor, otherAdmin] });
 
-      await userEvent.click(within(row).getByRole('button', { name: texts.actions.makeAdmin }));
+      await userEvent.click(within(row).getByRole('button', { name: texts.actions.reactivate }));
 
       expect(await screen.findByRole('alert')).toHaveTextContent(texts.errors.notFound);
       await waitFor(() => expect(list).toHaveBeenCalledTimes(2));
-      await waitFor(() => expect(screen.queryByText(member.email)).not.toBeInTheDocument());
+      await waitFor(() => expect(screen.queryByText(suspended.email)).not.toBeInTheDocument());
     });
 
     it('clears the previous alert when another action starts', async () => {
-      changeRole.mockResolvedValueOnce({ status: 'lastAdminRequired' });
+      reactivate.mockResolvedValueOnce({ status: 'unavailable' });
       renderPage();
-      await userEvent.click(
-        within(await rowOf(member)).getByRole('button', { name: texts.actions.makeAdmin }),
-      );
+      const row = await rowOf(suspended);
+      await userEvent.click(within(row).getByRole('button', { name: texts.actions.reactivate }));
       await screen.findByRole('alert');
-      changeRole.mockReturnValue(new Promise<UserActionOutcome>(() => undefined));
+      reactivate.mockReturnValue(new Promise<UserActionOutcome>(() => undefined));
 
-      await userEvent.click(
-        within(await rowOf(otherAdmin)).getByRole('button', { name: texts.actions.makeMember }),
-      );
+      await userEvent.click(within(row).getByRole('button', { name: texts.actions.reactivate }));
 
       expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     });
 
     it('renews the session and goes to onboarding on a 403', async () => {
-      changeRole.mockResolvedValue({ status: 'forbidden' });
+      reactivate.mockResolvedValue({ status: 'forbidden' });
       renderPage();
 
       await userEvent.click(
-        within(await rowOf(member)).getByRole('button', { name: texts.actions.makeAdmin }),
+        within(await rowOf(suspended)).getByRole('button', { name: texts.actions.reactivate }),
       );
 
       expect(await screen.findByTestId('onboarding-page')).toBeInTheDocument();
@@ -383,23 +455,23 @@ describe('UsersPage actions', () => {
     });
 
     it('does nothing visible when the session is lost: the layout redirects', async () => {
-      changeRole.mockResolvedValue({ status: 'unauthenticated' });
+      reactivate.mockResolvedValue({ status: 'unauthenticated' });
       renderPage();
-      const row = await rowOf(member);
+      const row = await rowOf(suspended);
 
-      await userEvent.click(within(row).getByRole('button', { name: texts.actions.makeAdmin }));
+      await userEvent.click(within(row).getByRole('button', { name: texts.actions.reactivate }));
 
-      await waitFor(() => expect(changeRole).toHaveBeenCalledOnce());
+      await waitFor(() => expect(reactivate).toHaveBeenCalledOnce());
       expect(screen.queryByRole('alert')).not.toBeInTheDocument();
-      expect(within(row).getByRole('button', { name: texts.actions.makeAdmin })).toBeEnabled();
+      expect(within(row).getByRole('button', { name: texts.actions.reactivate })).toBeEnabled();
     });
   });
 
   it('has no WCAG 2.1 AA violations with the actions and an alert', async () => {
-    changeRole.mockResolvedValue({ status: 'lastAdminRequired' });
+    reactivate.mockResolvedValue({ status: 'unavailable' });
     const { container } = renderPage();
     await userEvent.click(
-      within(await rowOf(member)).getByRole('button', { name: texts.actions.makeAdmin }),
+      within(await rowOf(suspended)).getByRole('button', { name: texts.actions.reactivate }),
     );
     await screen.findByRole('alert');
 

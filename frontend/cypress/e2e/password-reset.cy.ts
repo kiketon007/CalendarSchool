@@ -68,18 +68,29 @@ describe('password reset', () => {
       },
     });
     cy.wait('@listUsers');
-    rowOf(admin.memberEmail).contains('button', userTexts.passwordReset.action).click();
+    rowOf(admin.memberEmail).contains('button', userTexts.edit.action).click();
+    cy.get('[role="dialog"]').contains('button', userTexts.passwordReset.action).click();
     cy.wait('@generate').its('response.statusCode').should('equal', 201);
 
-    // El enlace aparece una vez, con su aviso, y la fila queda marcada sin volver a pedir la lista.
-    cy.contains(userTexts.passwordReset.link.warning).should('be.visible');
+    // El enlace aparece una vez, dentro del modal y con su aviso, y la fila queda marcada sin volver a pedir la lista.
+    cy.get('[role="dialog"]').contains(userTexts.passwordReset.link.warning).should('be.visible');
     pendingBadge(admin.memberEmail).should('be.visible');
     cy.contains('button', es.invitations.link.copy).click();
     cy.get('@writeText').should('have.been.calledOnce');
+
+    // Con el enlace a la vista el modal no se cierra: Escape no hace nada y «Cancelar» está deshabilitado.
+    cy.get('body').type('{esc}');
+    cy.get('[role="dialog"]').should('be.visible');
+    cy.get('[role="dialog"]').contains('button', userTexts.edit.cancel).should('be.disabled');
     cy.get('#password-reset-link')
       .invoke('val')
       .then((url) => {
         const link = String(url);
+        // «Hecho» descarta el enlace y devuelve el cierre al modal.
+        cy.contains('button', es.invitations.link.done).click();
+        cy.get('#password-reset-link').should('not.exist');
+        cy.get('[role="dialog"]').contains('button', userTexts.edit.cancel).click();
+        cy.get('[role="dialog"]').should('not.exist');
         expect(link).to.contain('/restablecer#');
         const token = link.slice(link.indexOf('#') + 1);
 
@@ -121,7 +132,8 @@ describe('password reset', () => {
       cy.wait('@listUsers');
       pendingBadge(admin.memberEmail).should('be.visible');
 
-      rowOf(admin.memberEmail).contains('button', userTexts.passwordReset.revoke).click();
+      rowOf(admin.memberEmail).contains('button', userTexts.edit.action).click();
+      cy.get('[role="dialog"]').contains('button', userTexts.passwordReset.revoke).click();
       cy.wait('@revoke').its('response.statusCode').should('equal', 204);
       rowOf(admin.memberEmail).contains(userTexts.passwordReset.pending).should('not.exist');
 
