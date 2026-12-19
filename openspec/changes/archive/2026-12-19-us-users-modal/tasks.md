@@ -109,6 +109,6 @@ No hay endpoints nuevos: se comprueba con `curl` el comportamiento de los existe
 
 ## 9. Despliegue y comprobación en producción
 
-- [ ] 9.1 Abrir la PR con los grupos 0–8 y, tras integrarla la persona usuaria, verificar el despliegue automático y el smoke test
-- [ ] 9.2 Comprobar en producción que `/usuarios` sirve la SPA con la CSP y que el bundle contiene el cambio, y que la persona usuaria, con un navegador real, edita un usuario desde el modal
-- [ ] 9.3 Documentar el resultado en `reports/<fecha>-step-9-production-users-modal.md`
+- [x] 9.1 Abrir la PR con los grupos 0–8 y, tras integrarla la persona usuaria, verificar el despliegue automático y el smoke test
+- [x] 9.2 Comprobar en producción que `/usuarios` sirve la SPA con la CSP y que el bundle contiene el cambio, y que la persona usuaria, con un navegador real, edita un usuario desde el modal
+- [x] 9.3 Documentar el resultado en `reports/<fecha>-step-9-production-users-modal.md`
