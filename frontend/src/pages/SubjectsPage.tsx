@@ -402,7 +402,12 @@ function SubjectItem({
             <div className="d-flex flex-wrap align-items-center gap-2 mb-2">
               <SubjectColorSwatch color={subject.color} />
               <h3 id={titleId} className="h5 mb-0 text-break">
-                {subject.name}
+                {canEdit ? (
+                  // US-UI-EDIT_d: solo el `ADMIN` edita; el enlace abarca el nombre, no el color ni el código.
+                  <Link to={`/asignaturas/${subject.id}/editar`}>{subject.name}</Link>
+                ) : (
+                  subject.name
+                )}
               </h3>
               {subject.code !== null && (
                 <span className="text-body-secondary text-break">

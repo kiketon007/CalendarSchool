@@ -438,6 +438,29 @@ describe('Asignaturas: edición', () => {
     nameField().should('be.visible');
   }
 
+  it('opens the edition when the name of the subject is pressed, underlined, on a wide and on a narrow screen', () => {
+    registerViaApi(uniqueAdmin());
+    createCourseViaApi('1º Primaria', (courseId) => {
+      createSubjectViaApi({ name: 'Inglés', code: 'ING', courseIds: [courseId] });
+    });
+
+    [
+      [1280, 800],
+      [360, 740],
+    ].forEach(([width, height]) => {
+      cy.viewport(width, height);
+      cy.visit('/asignaturas');
+      cy.wait('@listSubjects');
+
+      cy.contains('article h3 a', 'Inglés')
+        .should('have.css', 'text-decoration-line', 'underline')
+        .click();
+
+      cy.location('pathname').should('match', /^\/asignaturas\/[0-9a-f-]{36}\/editar$/u);
+      nameField().should('have.value', 'Inglés');
+    });
+  });
+
   it('opens with Save disabled, renames, and shows the notice and the new name in the list', () => {
     registerViaApi(uniqueAdmin());
     createCourseViaApi('1º Primaria', (courseId) => {
@@ -632,6 +655,8 @@ describe('Asignaturas: edición', () => {
 
     subjectCard('Inglés').should('be.visible');
     cy.get('a[aria-label^="Editar"]').should('not.exist');
+    // Sin permiso para editar, el nombre sigue siendo texto (US-UI-EDIT_d).
+    cy.contains('article h3', 'Inglés').find('a').should('not.exist');
     cy.get<string>('@subjectId').then((subjectId) => {
       cy.visit(`/asignaturas/${subjectId}/editar`);
     });

@@ -106,6 +106,10 @@ describe('SubjectsPage', () => {
           <Routes>
             <Route path="/asignaturas" element={<SubjectsPage />} />
             <Route path="/asignaturas/nueva" element={<div data-testid="create-subject-page" />} />
+            <Route
+              path="/asignaturas/:id/editar"
+              element={<div data-testid="edit-subject-page" />}
+            />
           </Routes>
         </SessionProvider>
       </MemoryRouter>
@@ -468,7 +472,7 @@ describe('SubjectsPage', () => {
         'href',
         '/asignaturas/sub-2/editar',
       );
-      expect(within(article('Inglés')).getAllByRole('link')).toHaveLength(1);
+      expect(within(article('Inglés')).getAllByRole('link')).toHaveLength(2);
     });
 
     it('offers to edit a subject without courses and an inactive one too', async () => {
@@ -486,6 +490,78 @@ describe('SubjectsPage', () => {
       await screen.findByRole('article', { name: 'Inglés' });
 
       expect(screen.queryByRole('link', { name: /^Editar/u })).not.toBeInTheDocument();
+    });
+
+    it('makes the name of each subject a link to its edition for an administrator, inside the heading', async () => {
+      signInAs('ADMIN');
+      loaded(english, programming);
+      renderPage();
+
+      const heading = await screen.findByRole('heading', { level: 3, name: 'Inglés' });
+
+      expect(within(heading).getByRole('link', { name: 'Inglés' })).toHaveAttribute(
+        'href',
+        '/asignaturas/sub-1/editar',
+      );
+      expect(screen.getByRole('link', { name: 'Programación' })).toHaveAttribute(
+        'href',
+        '/asignaturas/sub-2/editar',
+      );
+      expect(article('Inglés')).toBeInTheDocument();
+    });
+
+    it('also links the name of an inactive subject, which keeps its badge', async () => {
+      signInAs('ADMIN');
+      loaded(french);
+      renderPage();
+
+      expect(await screen.findByRole('link', { name: 'Francés' })).toHaveAttribute(
+        'href',
+        '/asignaturas/sub-3/editar',
+      );
+      expect(within(article('Francés')).getByText('Inactiva')).toBeInTheDocument();
+    });
+
+    it('leaves the color and the code out of the name link', async () => {
+      signInAs('ADMIN');
+      loaded(english);
+      renderPage();
+
+      const link = await screen.findByRole('link', { name: 'Inglés' });
+
+      expect(link).toHaveTextContent(/^Inglés$/u);
+      expect(within(link).queryByRole('img')).not.toBeInTheDocument();
+      expect(within(article('Inglés')).getByRole('img', { name: 'Color: Azul' })).toBeVisible();
+    });
+
+    it('goes to the edition when the name is pressed', async () => {
+      signInAs('ADMIN');
+      loaded(english);
+      renderPage('/asignaturas');
+      const user = userEvent.setup();
+
+      await user.click(await screen.findByRole('link', { name: 'Inglés' }));
+
+      expect(await screen.findByTestId('edit-subject-page')).toBeInTheDocument();
+    });
+
+    it('has no accessibility violations with the name links of an administrator', async () => {
+      signInAs('ADMIN');
+      loaded(english, programming, french);
+
+      const { container } = renderPage();
+      await screen.findByRole('link', { name: 'Inglés' });
+
+      expect(await wcagViolations(container)).toEqual([]);
+    });
+
+    it('keeps the name of a subject as plain text for a member', async () => {
+      loaded(english);
+      renderPage();
+
+      const heading = await screen.findByRole('heading', { level: 3, name: 'Inglés' });
+
+      expect(within(heading).queryByRole('link')).not.toBeInTheDocument();
     });
 
     it('shows the empty state with the button to an administrator', async () => {

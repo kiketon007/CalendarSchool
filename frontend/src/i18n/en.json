@@ -649,14 +649,12 @@
     "created": "Professor “{{name}}” created",
     "fields": {
       "name": "Name",
-      "position": "Position",
       "tutorship": "Tutorship",
       "subjects": "Subjects"
     },
     "positions": {
       "DIRECTOR": "Headteacher",
-      "JEFE_ESTUDIOS": "Head of studies",
-      "none": "No position"
+      "JEFE_ESTUDIOS": "Head of studies"
     },
     "form": {
       "title": "Create a professor",
@@ -1328,6 +1326,8 @@
     "editAria": "Edit {{rule}} of {{subject}} in {{course}}",
     "view": "View",
     "viewAria": "View {{rule}} of {{subject}} in {{course}}",
+    "courseEditAria": "{{course}}: edit {{rule}} of {{subject}}",
+    "courseViewAria": "{{course}}: view {{rule}} of {{subject}}",
     "eyebrow": "Timetable generator",
     "listTitle": "School rules",
     "results": "Showing {{shown}} of {{total}} rules"

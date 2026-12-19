@@ -231,11 +231,25 @@ export function StudentsPage() {
     document.getElementById(LIST_TITLE_ID)?.scrollIntoView({ block: 'start' });
   }
 
+  /** Destino de la edición del alumno: lo comparten el nombre y el enlace «Editar». */
+  function editPath(row: StudentRow) {
+    return `/alumnos/${encodeURIComponent(row.id)}/editar`;
+  }
+
+  /** Nombre del alumno como enlace a su edición (US-UI-EDIT_c), para los dos roles; lleva la búsqueda del listado como «Editar». */
+  function nameLink(row: StudentRow) {
+    return (
+      <Link to={editPath(row)} state={{ listSearch: location.search }}>
+        {row.name}
+      </Link>
+    );
+  }
+
   /** Enlace «Editar» de un alumno: lleva la búsqueda del listado para volver a él con los mismos filtros. */
   function editLink(row: StudentRow) {
     return (
       <Link
-        to={`/alumnos/${encodeURIComponent(row.id)}/editar`}
+        to={editPath(row)}
         state={{ listSearch: location.search }}
         className="btn btn-outline-primary btn-sm"
         aria-label={t('students.editLabel', { name: row.name })}
@@ -427,7 +441,7 @@ export function StudentsPage() {
                   {pageRows.map((row) => (
                     <tr key={row.id}>
                       <th scope="row" className="text-break">
-                        {row.name}
+                        {nameLink(row)}
                       </th>
                       <td className={row.hasNoCourse ? 'text-body-secondary' : undefined}>
                         {row.courseClass}
@@ -444,7 +458,7 @@ export function StudentsPage() {
               <ul aria-labelledby={LIST_TITLE_ID} className="list-unstyled mb-0">
                 {pageRows.map((row) => (
                   <li key={row.id} className="cs-list-item">
-                    <h3 className="h5 text-break">{row.name}</h3>
+                    <h3 className="h5 text-break">{nameLink(row)}</h3>
                     <dl className="mb-0">
                       <dt>{t('students.fields.courseClass')}</dt>
                       <dd className={row.hasNoCourse ? 'text-body-secondary' : undefined}>

@@ -451,7 +451,116 @@ describe('ConstraintsPage', () => {
     });
   });
 
+  describe.each([
+    ['a wide screen', DESKTOP],
+    ['a phone', PHONE],
+  ])('course name as a link on %s', (_name, width) => {
+    it.each([
+      ['ADMIN', 'editar'],
+      ['MEMBER', 'ver'],
+    ] as const)(
+      'links the course of each rule to where %s %s it, with the rule in its accessible name',
+      async (role, verb) => {
+        signInAs(role);
+        loaded(...all);
+        renderPage(width);
+
+        await screen.findAllByText('Inglés');
+
+        const link = (name: string) => screen.getByRole('link', { name });
+        expect(link(`1º Primaria: ${verb} Máximo al día de Inglés`)).toHaveAttribute(
+          'href',
+          '/cursos/course-1/carga',
+        );
+        expect(link(`2º Primaria: ${verb} Bloques de Música`)).toHaveAttribute(
+          'href',
+          '/cursos/course-2/carga',
+        );
+        expect(link(`1º Primaria: ${verb} Franjas prohibidas de Religión`)).toHaveAttribute(
+          'href',
+          '/cursos/course-1/carga/subject-2/prohibidas',
+        );
+        expect(link(`10º Primaria: ${verb} Franjas preferidas de Inglés`)).toHaveAttribute(
+          'href',
+          '/cursos/course-10/carga/subject-1/preferidas',
+        );
+      },
+    );
+
+    it('starts the accessible name with the visible text of the link', async () => {
+      signInAs('ADMIN');
+      loaded(...all);
+      renderPage(width);
+
+      await screen.findAllByText('Inglés');
+
+      for (const link of screen.getAllByRole('link', { name: /: editar / })) {
+        expect(link.getAttribute('aria-label')).toMatch(new RegExp(`^${link.textContent ?? ''}`));
+      }
+    });
+
+    it('keeps the Edit or View button of each rule next to the course link', async () => {
+      signInAs('ADMIN');
+      loaded(...all);
+      renderPage(width);
+
+      await screen.findAllByText('Inglés');
+
+      expect(screen.getAllByRole('link', { name: /^Editar / })).toHaveLength(4);
+      expect(screen.getAllByRole('link', { name: /: editar / })).toHaveLength(4);
+    });
+
+    it('goes to the workload of the course when the course is pressed', async () => {
+      const user = userEvent.setup();
+      signInAs('MEMBER');
+      loaded(maxRule);
+      renderPage(width);
+
+      await user.click(
+        await screen.findByRole('link', { name: '1º Primaria: ver Máximo al día de Inglés' }),
+      );
+
+      expect(screen.getByTestId('workload-page')).toBeInTheDocument();
+    });
+
+    it('has no accessibility violations', async () => {
+      signInAs('ADMIN');
+      loaded(...all);
+
+      const { container } = renderPage(width);
+      await screen.findAllByText('Inglés');
+
+      expect(await wcagViolations(container)).toEqual([]);
+    });
+  });
+
+  it('draws the course as plain text while the session is not authenticated', async () => {
+    refresh.mockReturnValue(new Promise(() => undefined));
+    loaded(maxRule);
+    renderPage(DESKTOP);
+
+    const header = await screen.findByRole('rowheader', { name: '1º Primaria' });
+
+    expect(within(header).queryByRole('link')).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /1º Primaria/u })).not.toBeInTheDocument();
+  });
+
   describe('the table on a wide screen', () => {
+    it('puts the course link in the row header of each rule', async () => {
+      signInAs('ADMIN');
+      loaded(maxRule, blockRule);
+      renderPage(DESKTOP);
+
+      const headers = await screen.findAllByRole('rowheader');
+
+      expect(headers.map((header) => header.textContent)).toEqual(['1º Primaria', '2º Primaria']);
+      expect(
+        within(headers[0] as HTMLElement).getByRole('link', {
+          name: '1º Primaria: editar Máximo al día de Inglés',
+        }),
+      ).toBeVisible();
+    });
+
     it('is named by the title, with column headers and the course as the header of each row', async () => {
       loaded(maxRule, forbiddenRule);
       renderPage(DESKTOP);
@@ -488,6 +597,20 @@ describe('ConstraintsPage', () => {
   });
 
   describe('cards on a phone', () => {
+    it('puts the course link in the course field and leaves the subject heading as text', async () => {
+      signInAs('ADMIN');
+      loaded(maxRule);
+      renderPage(PHONE);
+
+      const heading = await screen.findByRole('heading', { level: 3, name: 'Inglés' });
+
+      expect(within(heading).queryByRole('link')).not.toBeInTheDocument();
+      const card = heading.closest('li') as HTMLElement;
+      expect(
+        within(card).getByRole('link', { name: '1º Primaria: editar Máximo al día de Inglés' }),
+      ).toHaveTextContent(/^1º Primaria$/u);
+    });
+
     it('draws a list of cards and no table, each with a heading of its subject', async () => {
       loaded(maxRule, forbiddenRule);
       renderPage(PHONE);

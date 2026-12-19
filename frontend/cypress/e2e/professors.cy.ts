@@ -171,9 +171,10 @@ describe('professors', () => {
     cy.contains('[role="status"]', es.professors.created.replace('{{name}}', 'Ana García')).should(
       'be.visible',
     );
-    professorRow('García, Ana')
-      .should('contain', es.professors.positions.DIRECTOR)
-      .and('contain', 'Tutor de 1º Primaria A');
+    professorRow('García, Ana').should('contain', 'Tutor de 1º Primaria A');
+    // El cargo ya no se ve en el listado (US-UI-EDIT_b): solo en el formulario.
+    cy.get('thead th').should('have.length', 4).and('not.contain', 'Cargo');
+    professorRow('García, Ana').should('not.contain', es.professors.positions.DIRECTOR);
 
     cy.contains('[aria-label="' + es.header.navigation + '"] a', es.header.courses).click();
     cy.contains('tbody th[scope="row"]', '1º Primaria')
@@ -685,7 +686,28 @@ describe('professors', () => {
       cy.contains('[role="status"]', edit.updated.replace('{{name}}', 'Ana María García')).should(
         'be.visible',
       );
-      professorRow('García, Ana María').should('contain', edit.positions.DIRECTOR);
+      professorRow('García, Ana María').should('not.contain', edit.positions.DIRECTOR);
+      cy.contains('tbody th[scope="row"] a', 'García, Ana María').click();
+      cy.location('pathname').should('match', /\/profesores\/[^/]+\/editar$/);
+      positionField().find('option:selected').should('have.text', edit.positions.DIRECTOR);
+    });
+
+    it('opens the edition when the name is pressed, on a wide and on a narrow screen', () => {
+      registerViaApi(uniqueAdmin());
+      createProfessorViaApi('Ana', 'García');
+      cy.visit('/profesores');
+
+      cy.contains('tbody th[scope="row"] a', 'García, Ana')
+        .should('have.css', 'text-decoration-line', 'underline')
+        .click();
+      cy.location('pathname').should('match', /\/profesores\/[^/]+\/editar$/);
+      firstNameField().should('have.value', 'Ana');
+
+      cy.viewport(360, 740);
+      cy.visit('/profesores');
+      cy.contains('main li h3 a', 'García, Ana').click();
+      cy.location('pathname').should('match', /\/profesores\/[^/]+\/editar$/);
+      firstNameField().should('have.value', 'Ana');
     });
 
     it('moves the tutorship to a free class and shows it in the list and in "Tutores"', () => {

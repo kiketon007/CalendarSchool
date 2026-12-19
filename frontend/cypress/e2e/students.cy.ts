@@ -695,6 +695,37 @@ describe('students', () => {
       });
     });
 
+    it('opens the edition when the name is pressed and goes back to the same filtered list, with the name underlined and no sensitive data in the link', () => {
+      populate();
+      cy.visit('/alumnos?comedor=si');
+      shownRows().should('have.length', 1);
+
+      cy.contains('tbody th[scope="row"] a', 'García López, Juan')
+        .should('have.css', 'text-decoration-line', 'underline')
+        .should('have.attr', 'href')
+        .and('match', /^\/alumnos\/[0-9a-f-]{36}\/editar$/);
+      cy.contains('tbody th[scope="row"] a', 'García López, Juan').click();
+
+      cy.location('pathname').should('match', /^\/alumnos\/[0-9a-f-]{36}\/editar$/);
+      firstNameField().should('have.value', 'Juan');
+      cy.contains('a', form.cancel).click();
+
+      cy.location('pathname').should('equal', '/alumnos');
+      cy.location('search').should('equal', '?comedor=si');
+      shownRows().should('have.length', 1).and('have.text', 'García López, Juan');
+    });
+
+    it('opens the edition from the name in the rows of a 360 px screen', () => {
+      populate();
+      cy.viewport(360, 740);
+      cy.visit('/alumnos');
+
+      cy.contains('main li h3 a', 'García López, Juan').click();
+
+      cy.location('pathname').should('match', /^\/alumnos\/[0-9a-f-]{36}\/editar$/);
+      firstNameField().should('have.value', 'Juan');
+    });
+
     it('goes back with the same filters when cancelling, and without them after reloading the edition', () => {
       populate();
       cy.visit('/alumnos?comedor=si');
