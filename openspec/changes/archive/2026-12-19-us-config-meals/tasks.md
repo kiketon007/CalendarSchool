@@ -148,6 +148,6 @@
 
 ## 14. Despliegue y comprobación en producción
 
-- [ ] 14.1 Abrir la PR con los grupos 0–13 y, tras integrarla la persona usuaria, verificar el despliegue automático (con la migración `meal_types`) y el smoke test
-- [ ] 14.2 Comprobar en producción que `/configuracion` sirve la SPA con la CSP, que el bundle contiene el cambio y que `GET /api/meal-types` sin token responde `401`, y que la persona usuaria, con un navegador real, da de alta un tipo de comida
-- [ ] 14.3 Documentar el resultado en `reports/<fecha>-step-14-production-config-meals.md`
+- [x] 14.1 Abrir la PR con los grupos 0–13 y, tras integrarla la persona usuaria, verificar el despliegue automático (con la migración `meal_types`) y el smoke test
+- [x] 14.2 Comprobar en producción que `/configuracion` sirve la SPA con la CSP, que el bundle contiene el cambio y que `GET /api/meal-types` sin token responde `401`, y que la persona usuaria, con un navegador real, da de alta un tipo de comida
+- [x] 14.3 Documentar el resultado en `reports/<fecha>-step-14-production-config-meals.md`
