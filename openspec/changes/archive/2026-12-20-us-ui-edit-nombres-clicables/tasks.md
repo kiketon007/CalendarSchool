@@ -103,6 +103,6 @@ No hay endpoints nuevos: se comprueban con `curl` los permisos de los existentes
 
 ## 11. Despliegue y comprobación en producción
 
-- [ ] 11.1 Abrir la PR con los grupos 0–10 y, tras integrarla la persona usuaria, verificar el despliegue automático y el smoke test
-- [ ] 11.2 Comprobar en producción que `/cursos` sirve la SPA con la CSP y que el bundle contiene el cambio (`courseEditAria`), y que la persona usuaria, con un navegador real, abre la edición pulsando un nombre
-- [ ] 11.3 Documentar el resultado en `reports/<fecha>-step-11-production-ui-edit.md`
+- [x] 11.1 Abrir la PR con los grupos 0–10 y, tras integrarla la persona usuaria, verificar el despliegue automático y el smoke test
+- [x] 11.2 Comprobar en producción que `/cursos` sirve la SPA con la CSP y que el bundle contiene el cambio (`courseEditAria`), y que la persona usuaria, con un navegador real, abre la edición pulsando un nombre
+- [x] 11.3 Documentar el resultado en `reports/<fecha>-step-11-production-ui-edit.md`
