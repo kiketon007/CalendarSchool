@@ -68,9 +68,9 @@ export function AppShell({ children }: AppShellProps) {
   }
 
   function renderLinks(items: readonly NavItem[]) {
-    return items.map(({ to, labelKey, Icon, end }) => (
+    return items.map(({ to, labelKey, Icon }) => (
       <li key={to}>
-        <NavLink to={to} end={end} className="cs-nav-link" onClick={closePanel}>
+        <NavLink to={to} className="cs-nav-link" onClick={closePanel}>
           <Icon />
           {t(labelKey)}
         </NavLink>

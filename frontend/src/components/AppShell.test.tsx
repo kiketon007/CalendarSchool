@@ -100,7 +100,7 @@ describe('AppShell', () => {
   }
 
   describe.each([DESKTOP, MOBILE])('navigation at %i px', (width) => {
-    it('lists the nine workspace links in order, in a labelled navigation', async () => {
+    it('lists the eight workspace links in order, dining first and without Home, in a labelled navigation', async () => {
       refresh.mockResolvedValue(authenticated);
       renderShellAt('/onboarding', width);
 
@@ -111,7 +111,7 @@ describe('AppShell', () => {
           .getAllByRole('link')
           .map((link) => [link.textContent, link.getAttribute('href')]),
       ).toEqual([
-        [es.shell.home, '/onboarding'],
+        [es.header.dining, '/comedor'],
         [es.header.courses, '/cursos'],
         [es.header.professors, '/profesores'],
         [es.header.students, '/alumnos'],
@@ -119,7 +119,6 @@ describe('AppShell', () => {
         [es.header.subjects, '/asignaturas'],
         [es.header.constraints, '/reglas'],
         [es.header.schedule, '/horarios'],
-        [es.header.dining, '/comedor'],
       ]);
     });
 
@@ -153,7 +152,9 @@ describe('AppShell', () => {
     });
 
     it.each([
-      ['/onboarding', es.shell.home],
+      ['/comedor', es.header.dining],
+      ['/comedor/asistencia/0192f5a0-0000-7000-8000-0000000000c2', es.header.dining],
+      ['/comedor/calendarios/0192f5a0-0000-7000-8000-0000000000c3/informe', es.header.dining],
       ['/cursos', es.header.courses],
       ['/cursos/0192f5a0-0000-7000-8000-0000000000c1/carga', es.header.courses],
       ['/profesores/nuevo', es.header.professors],
@@ -170,6 +171,24 @@ describe('AppShell', () => {
       await navigation();
 
       expect(currentLinks(container)).toEqual([label]);
+    });
+
+    it('marks no link as the current page on /onboarding, not even the brand', async () => {
+      refresh.mockResolvedValue(authenticated);
+      const { container } = renderShellAt('/onboarding', width);
+      await navigation();
+
+      expect(currentLinks(container)).toEqual([]);
+    });
+
+    it('has no link to the home page except the brand', async () => {
+      refresh.mockResolvedValue(authenticated);
+      const { container } = renderShellAt('/cursos', width);
+      await navigation();
+
+      expect(
+        [...container.querySelectorAll('a[href="/onboarding"]')].map((link) => link.textContent),
+      ).toEqual([brandName]);
     });
 
     it('marks no link as the current page on a route the navigation does not know', async () => {

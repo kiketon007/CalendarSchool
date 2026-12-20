@@ -25,6 +25,7 @@ const member: SessionData = { ...sessionData, user: { ...sessionData.user, role:
 const features = es.onboarding.features;
 /** Las ocho secciones de trabajo, en el orden de la portada. */
 const SECTIONS = [
+  ['dining', '/comedor'],
   ['schedules', '/horarios'],
   ['courses', '/cursos'],
   ['professors', '/profesores'],
@@ -32,7 +33,6 @@ const SECTIONS = [
   ['calendars', '/calendarios'],
   ['subjects', '/asignaturas'],
   ['constraints', '/reglas'],
-  ['dining', '/comedor'],
 ] as const;
 
 describe('OnboardingPage', () => {

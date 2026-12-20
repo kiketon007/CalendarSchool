@@ -14,11 +14,10 @@ function textOf(translations: object, key: string): unknown {
     );
 }
 
-const navigationLinks = WORKSPACE_LINKS.filter((link) => link.to !== '/onboarding');
-
 describe('HOME_SECTIONS', () => {
-  it('lists the sections in the order of the home page, schedules first', () => {
+  it('lists the sections in the order of the home page, dining first', () => {
     expect(HOME_SECTIONS.map((section) => section.to)).toEqual([
+      '/comedor',
       '/horarios',
       '/cursos',
       '/profesores',
@@ -26,13 +25,12 @@ describe('HOME_SECTIONS', () => {
       '/calendarios',
       '/asignaturas',
       '/reglas',
-      '/comedor',
     ]);
   });
 
-  it('links to the same destinations as the sidebar, except Home', () => {
+  it('links to the same destinations as the sidebar, without exceptions', () => {
     expect([...HOME_SECTIONS.map((section) => section.to)].sort()).toEqual(
-      navigationLinks.map((link) => link.to).sort(),
+      WORKSPACE_LINKS.map((link) => link.to).sort(),
     );
   });
 
@@ -41,7 +39,7 @@ describe('HOME_SECTIONS', () => {
     ['en', en],
   ])('names each card as the sidebar names its section (%s)', (_language, translations) => {
     for (const section of HOME_SECTIONS) {
-      const link = navigationLinks.find((candidate) => candidate.to === section.to);
+      const link = WORKSPACE_LINKS.find((candidate) => candidate.to === section.to);
       expect(textOf(translations, `onboarding.features.${section.key}.name`)).toBe(
         textOf(translations, link?.labelKey ?? ''),
       );
@@ -50,7 +48,7 @@ describe('HOME_SECTIONS', () => {
 
   it('uses the icon of the sidebar for each section', () => {
     for (const section of HOME_SECTIONS) {
-      expect(section.Icon).toBe(navigationLinks.find((link) => link.to === section.to)?.Icon);
+      expect(section.Icon).toBe(WORKSPACE_LINKS.find((link) => link.to === section.to)?.Icon);
     }
   });
 
