@@ -3540,14 +3540,14 @@
     "semantic_hash": "26a4db6163fff793a36bd4edda09e3a7"
   },
   "frontend/cypress/e2e/constraints.cy.ts": {
-    "mtime": 1797708103.033361,
-    "seen": 1797710084.81503,
+    "mtime": 1797761340.4778242,
+    "seen": 1797765280.3572297,
     "ast_hash": "758bed86767d4e9114022d75277d3862",
     "semantic_hash": ""
   },
   "frontend/cypress/e2e/courses.cy.ts": {
-    "mtime": 1797708106.081836,
-    "seen": 1797710084.81503,
+    "mtime": 1797761340.4788249,
+    "seen": 1797765280.3572297,
     "ast_hash": "53020adfaa6da68f07824d4b1f73bc1b",
     "semantic_hash": ""
   },
@@ -3588,9 +3588,9 @@
     "semantic_hash": "ffec3e0d59062cf07c82280c696187a5"
   },
   "frontend/cypress/e2e/onboarding.cy.ts": {
-    "mtime": 1797699069.387509,
-    "seen": 1797710084.81503,
-    "ast_hash": "3838c827765d52098b35add47288ae84",
+    "mtime": 1797764332.7397344,
+    "seen": 1797765280.3572297,
+    "ast_hash": "b9ff7ef6a6a0f4ce3af0bbd07f65d22e",
     "semantic_hash": ""
   },
   "frontend/cypress/e2e/password-reset.cy.ts": {
@@ -3606,8 +3606,8 @@
     "semantic_hash": "9c268de832510db149de6cbb06898a20"
   },
   "frontend/cypress/e2e/professors.cy.ts": {
-    "mtime": 1797708053.082216,
-    "seen": 1797710084.81503,
+    "mtime": 1797761340.4795601,
+    "seen": 1797765280.3572297,
     "ast_hash": "2fa9dd82f7dab946a440877b8211c51b",
     "semantic_hash": ""
   },
@@ -3672,9 +3672,9 @@
     "semantic_hash": "db8d01732ed4ddc1487828a98ffc662d"
   },
   "frontend/cypress/e2e/shell.cy.ts": {
-    "mtime": 1797699069.3880374,
-    "seen": 1797710084.823105,
-    "ast_hash": "6bda4b04dcb6b729f7fcb8e783165255",
+    "mtime": 1797764332.7824733,
+    "seen": 1797765280.3572297,
+    "ast_hash": "da13030ae5e6d790add41fbaa1037724",
     "semantic_hash": ""
   },
   "frontend/cypress/e2e/slots.cy.ts": {
@@ -3684,14 +3684,14 @@
     "semantic_hash": "7b047a73839ad78c5bfe7e1691d0bb1a"
   },
   "frontend/cypress/e2e/students.cy.ts": {
-    "mtime": 1797708085.7746923,
-    "seen": 1797710084.82317,
+    "mtime": 1797761340.4825659,
+    "seen": 1797765280.3572297,
     "ast_hash": "86a89ca48268de980a709eab092601f6",
     "semantic_hash": ""
   },
   "frontend/cypress/e2e/subjects.cy.ts": {
-    "mtime": 1797708687.9534419,
-    "seen": 1797710084.82317,
+    "mtime": 1797761340.4852166,
+    "seen": 1797765280.3572297,
     "ast_hash": "c3ca9c3fc9c01de8a8b0f7d8bc5cb275",
     "semantic_hash": ""
   },
@@ -3852,16 +3852,16 @@
     "semantic_hash": "46373f7cc3cee6aae463cc5cc32c7ce7"
   },
   "frontend/src/components/AppShell.test.tsx": {
-    "mtime": 1797699069.3985844,
-    "seen": 1797710084.8242342,
-    "ast_hash": "174c6d4d1d44f55a53dda527bde97238",
+    "mtime": 1797764333.2531111,
+    "seen": 1797765280.3680305,
+    "ast_hash": "18b23ad560305ade81d37946d2d64874",
     "semantic_hash": ""
   },
   "frontend/src/components/AppShell.tsx": {
-    "mtime": 1794168888.511675,
-    "seen": 1794388725.7956996,
-    "ast_hash": "bf8c5399c63b79be8c7b21a6d3d28ae2",
-    "semantic_hash": "bf8c5399c63b79be8c7b21a6d3d28ae2"
+    "mtime": 1797763469.6647415,
+    "seen": 1797765280.3680305,
+    "ast_hash": "77d18b32be7b5671ddc9eca1bbe05d86",
+    "semantic_hash": ""
   },
   "frontend/src/components/CalendarForm.test.tsx": {
     "mtime": 1792943641.7067754,
@@ -4349,12 +4349,6 @@
     "ast_hash": "f7e4c0053a3bf677b8ce1da4f316439f",
     "semantic_hash": "f7e4c0053a3bf677b8ce1da4f316439f"
   },
-  "frontend/src/components/icons/HouseIcon.tsx": {
-    "mtime": 1794069036.9007666,
-    "seen": 1794388725.7956996,
-    "ast_hash": "a756e97943c02ede9181e6e0e1f98435",
-    "semantic_hash": "a756e97943c02ede9181e6e0e1f98435"
-  },
   "frontend/src/components/icons/IconProps.ts": {
     "mtime": 1792411935.6311169,
     "seen": 1794388725.7956996,
@@ -4416,9 +4410,9 @@
     "semantic_hash": "dd2204678d909160131e49e447baa39b"
   },
   "frontend/src/components/navigation.ts": {
-    "mtime": 1797699069.3985844,
-    "seen": 1797710084.8404932,
-    "ast_hash": "e951b45bdd02d1f1bbf04722ed2e2ca6",
+    "mtime": 1797764334.049464,
+    "seen": 1797765280.3849306,
+    "ast_hash": "8d495a964dc326b973d8f8f1e0e6227c",
     "semantic_hash": ""
   },
   "frontend/src/favicon.test.ts": {
@@ -4452,15 +4446,15 @@
     "semantic_hash": "13d40c302066fe394fc5a0c4e2395b39"
   },
   "frontend/src/i18n/en.json": {
-    "mtime": 1797707931.7202742,
-    "seen": 1797710084.8404932,
-    "ast_hash": "8795a7c56e39276a940585b1968f7af5",
+    "mtime": 1797763475.493024,
+    "seen": 1797765280.3849306,
+    "ast_hash": "2fc439caf6701274243f4b459bab722f",
     "semantic_hash": ""
   },
   "frontend/src/i18n/es.json": {
-    "mtime": 1797707931.7202742,
-    "seen": 1797710084.8404932,
-    "ast_hash": "e156395411e5d3e078401a3c6d3d94b9",
+    "mtime": 1797763475.478012,
+    "seen": 1797765280.3849306,
+    "ast_hash": "8146b4000f6a97983b6630a3f739de2a",
     "semantic_hash": ""
   },
   "frontend/src/i18n/i18n.ts": {
@@ -4506,14 +4500,14 @@
     "semantic_hash": "e9bddf0b869e840b76348539d4cfb1f8"
   },
   "frontend/src/pages/ConstraintsPage.test.tsx": {
-    "mtime": 1797707977.5258932,
-    "seen": 1797710084.8404932,
+    "mtime": 1797761340.4887161,
+    "seen": 1797765280.3902822,
     "ast_hash": "02b189427932c597f028e2fdbbdac053",
     "semantic_hash": ""
   },
   "frontend/src/pages/ConstraintsPage.tsx": {
-    "mtime": 1797707952.5714736,
-    "seen": 1797710084.8404932,
+    "mtime": 1797761340.4897175,
+    "seen": 1797765280.3902822,
     "ast_hash": "2cb35f12b31fee3f9e8a3d7367df2a62",
     "semantic_hash": ""
   },
@@ -4542,14 +4536,14 @@
     "semantic_hash": "fb0b0e272a4285fc1ae3ac190935efa9"
   },
   "frontend/src/pages/CoursesPage.test.tsx": {
-    "mtime": 1797708868.2664654,
-    "seen": 1797710084.8496804,
+    "mtime": 1797761340.4907167,
+    "seen": 1797765280.3922575,
     "ast_hash": "069454858f213b030624da2b29b452c2",
     "semantic_hash": ""
   },
   "frontend/src/pages/CoursesPage.tsx": {
-    "mtime": 1797707589.1316633,
-    "seen": 1797710084.8496804,
+    "mtime": 1797761340.4907167,
+    "seen": 1797765280.3922575,
     "ast_hash": "c36726b68a49c978bddabb0da92b94c9",
     "semantic_hash": ""
   },
@@ -4716,9 +4710,9 @@
     "semantic_hash": "6f08a48632b9163a3553ec6d7fb941b3"
   },
   "frontend/src/pages/OnboardingPage.test.tsx": {
-    "mtime": 1797699069.4115868,
-    "seen": 1797710084.8550436,
-    "ast_hash": "d9d0bac370c046f23eae3215a11a6383",
+    "mtime": 1797764335.6933942,
+    "seen": 1797765280.3997905,
+    "ast_hash": "74f190dbd22708dfc5ce8088e819f19c",
     "semantic_hash": ""
   },
   "frontend/src/pages/OnboardingPage.tsx": {
@@ -4788,14 +4782,14 @@
     "semantic_hash": "a045df1459af57d04bbaf12f3c06445f"
   },
   "frontend/src/pages/ProfessorsPage.test.tsx": {
-    "mtime": 1797707715.3401227,
-    "seen": 1797710084.8575802,
+    "mtime": 1797761340.4917164,
+    "seen": 1797765280.4020414,
     "ast_hash": "8fcd54040f53b05a0a952b808eae39c6",
     "semantic_hash": ""
   },
   "frontend/src/pages/ProfessorsPage.tsx": {
-    "mtime": 1797707662.3934202,
-    "seen": 1797710084.8575802,
+    "mtime": 1797761340.4927192,
+    "seen": 1797765280.4020414,
     "ast_hash": "11dd84b62e10c8f6cae4374e5cbcef5a",
     "semantic_hash": ""
   },
@@ -4866,14 +4860,14 @@
     "semantic_hash": "4d05cb94215b6083bf1f335741fa11bb"
   },
   "frontend/src/pages/StudentsPage.test.tsx": {
-    "mtime": 1797707774.6709464,
-    "seen": 1797710084.8575802,
+    "mtime": 1797761340.493716,
+    "seen": 1797765280.404154,
     "ast_hash": "34d4957a6f210bd5c5c04ba967e1eacf",
     "semantic_hash": ""
   },
   "frontend/src/pages/StudentsPage.tsx": {
-    "mtime": 1797707810.0644934,
-    "seen": 1797710084.8575802,
+    "mtime": 1797761340.493716,
+    "seen": 1797765280.404154,
     "ast_hash": "849bdc7f53e6d20a26e4f5f7699493a0",
     "semantic_hash": ""
   },
@@ -4890,14 +4884,14 @@
     "semantic_hash": "f216a60b7c99fc8e648b25df0c442e09"
   },
   "frontend/src/pages/SubjectsPage.test.tsx": {
-    "mtime": 1797708868.3691077,
-    "seen": 1797710084.8575802,
+    "mtime": 1797761340.4952223,
+    "seen": 1797765280.404154,
     "ast_hash": "73ead00cd2b4f38524ed153a59054d36",
     "semantic_hash": ""
   },
   "frontend/src/pages/SubjectsPage.tsx": {
-    "mtime": 1797707880.187045,
-    "seen": 1797710084.8575802,
+    "mtime": 1797761340.49623,
+    "seen": 1797765280.404154,
     "ast_hash": "ce0ff08525b50e98221038fab0150687",
     "semantic_hash": ""
   },
@@ -4932,15 +4926,15 @@
     "semantic_hash": ""
   },
   "frontend/src/pages/homeSections.test.ts": {
-    "mtime": 1797321341.587941,
-    "seen": 1797343462.3991346,
-    "ast_hash": "c98294ff5e1d3dfae0f85e0d29008328",
+    "mtime": 1797764335.6170204,
+    "seen": 1797765280.4051507,
+    "ast_hash": "9502038b0df55f673ae23ae3b5dc8b6b",
     "semantic_hash": ""
   },
   "frontend/src/pages/homeSections.ts": {
-    "mtime": 1797321341.591918,
-    "seen": 1797343462.3991346,
-    "ast_hash": "907212498e9adb1ae7638e4ac49849d7",
+    "mtime": 1797764335.620224,
+    "seen": 1797765280.4051507,
+    "ast_hash": "9fb9e837c71608cf98c46bf48b9c57df",
     "semantic_hash": ""
   },
   "frontend/src/routes/AuthenticatedLayout.test.tsx": {
@@ -6900,8 +6894,8 @@
     "semantic_hash": ""
   },
   "frontend/CLAUDE.md": {
-    "mtime": 1797709394.261659,
-    "seen": 1797710084.9291801,
+    "mtime": 1797761340.4768224,
+    "seen": 1797765280.4707298,
     "ast_hash": "7c70290872677f775b5299fd62652dbc",
     "semantic_hash": ""
   },
@@ -10806,10 +10800,10 @@
     "semantic_hash": "29a24a31d9161345c9b81ad6614c407e"
   },
   "openspec/specs/constraints-list/spec.md": {
-    "mtime": 1794153761.2070339,
-    "seen": 1794389976.0629005,
-    "ast_hash": "8793f101d456b3c1b7cc4ee580601392",
-    "semantic_hash": "8793f101d456b3c1b7cc4ee580601392"
+    "mtime": 1797763025.5027084,
+    "seen": 1797765280.6153665,
+    "ast_hash": "545fa071ea352b1b935520a0296757aa",
+    "semantic_hash": ""
   },
   "openspec/specs/course-workload/spec.md": {
     "mtime": 1793538097.7344418,
@@ -10956,10 +10950,10 @@
     "semantic_hash": "2706762eb409882475d4af32faa2e927"
   },
   "openspec/specs/school-courses/spec.md": {
-    "mtime": 1794086973.9665992,
-    "seen": 1794389976.0629005,
-    "ast_hash": "16e987b4c9c9e291afd9a4914325d4da",
-    "semantic_hash": "16e987b4c9c9e291afd9a4914325d4da"
+    "mtime": 1797763025.5037076,
+    "seen": 1797765280.621862,
+    "ast_hash": "1653b40365f5177629fb3eea96d17ec1",
+    "semantic_hash": ""
   },
   "openspec/specs/school-invitations/spec.md": {
     "mtime": 1792352455.2322786,
@@ -10968,22 +10962,22 @@
     "semantic_hash": "323286648a5ef150f54f3f0645e53d0e"
   },
   "openspec/specs/school-professors/spec.md": {
-    "mtime": 1794136228.144372,
-    "seen": 1794389976.0629005,
-    "ast_hash": "c4673ceb227b5c0cca12dc726bdc3161",
-    "semantic_hash": "c4673ceb227b5c0cca12dc726bdc3161"
+    "mtime": 1797763025.5047076,
+    "seen": 1797765280.621862,
+    "ast_hash": "39c705e688ea54dbcc249684aed9a484",
+    "semantic_hash": ""
   },
   "openspec/specs/school-students/spec.md": {
-    "mtime": 1797350233.571912,
-    "seen": 1797411797.3440611,
-    "ast_hash": "b508b42a1eeeeed4aa9de08ef6d86d36",
+    "mtime": 1797763025.5057068,
+    "seen": 1797765280.621862,
+    "ast_hash": "1698600b781a2a7e9750f78e9a583201",
     "semantic_hash": ""
   },
   "openspec/specs/school-subjects/spec.md": {
-    "mtime": 1794153761.2096877,
-    "seen": 1794389976.0629005,
-    "ast_hash": "cabc7fce0e9dd948807837b6bfa4d8a6",
-    "semantic_hash": "cabc7fce0e9dd948807837b6bfa4d8a6"
+    "mtime": 1797763025.506708,
+    "seen": 1797765280.621862,
+    "ast_hash": "62f64ba0e658721fc25ccdf65c040c45",
+    "semantic_hash": ""
   },
   "openspec/specs/school-users/spec.md": {
     "mtime": 1797679298.2067528,
@@ -11064,9 +11058,9 @@
     "semantic_hash": "ed6142d0439d566f382ef0ce655cb556"
   },
   "docs/User_Stories_MVP.md": {
-    "mtime": 1797709400.1104777,
-    "seen": 1797710084.92718,
-    "ast_hash": "33a5ad896f58ff11cc86238b3e95139c",
+    "mtime": 1797765246.194549,
+    "seen": 1797765280.4707298,
+    "ast_hash": "81ea36af6f6995724a1fb4ec66b89f9e",
     "semantic_hash": ""
   },
   "docs/base-standards-castellano.md": {
@@ -12761,12 +12755,6 @@
     "ast_hash": "fc7d15df01aededfd730b83149b44006",
     "semantic_hash": ""
   },
-  "openspec/changes/us-ui-edit-nombres-clicables/.openspec.yaml": {
-    "mtime": 1797706217.8755982,
-    "seen": 1797710084.9114811,
-    "ast_hash": "fc7d15df01aededfd730b83149b44006",
-    "semantic_hash": ""
-  },
   "openspec/changes/archive/2026-12-19-us-config-meals/design.md": {
     "mtime": 1797705808.861363,
     "seen": 1797710085.0507412,
@@ -12803,54 +12791,6 @@
     "ast_hash": "f9041ccc392de935e5e4e8e2ab590930",
     "semantic_hash": ""
   },
-  "openspec/changes/us-ui-edit-nombres-clicables/design.md": {
-    "mtime": 1797706406.1049473,
-    "seen": 1797710085.0533302,
-    "ast_hash": "df689dae5780ea0bca1b1a455222cf3f",
-    "semantic_hash": ""
-  },
-  "openspec/changes/us-ui-edit-nombres-clicables/proposal.md": {
-    "mtime": 1797706244.6939018,
-    "seen": 1797710085.0533302,
-    "ast_hash": "964c9934219a3cfc8bc4d2b13d0ffd31",
-    "semantic_hash": ""
-  },
-  "openspec/changes/us-ui-edit-nombres-clicables/specs/constraints-list/spec.md": {
-    "mtime": 1797706359.458245,
-    "seen": 1797710085.0533302,
-    "ast_hash": "72d9f61ceb2c4b08678ad43a9ec51535",
-    "semantic_hash": ""
-  },
-  "openspec/changes/us-ui-edit-nombres-clicables/specs/school-courses/spec.md": {
-    "mtime": 1797706357.0633478,
-    "seen": 1797710085.0533302,
-    "ast_hash": "349dfa4da4e77bbeb1b6f82cad9e69da",
-    "semantic_hash": ""
-  },
-  "openspec/changes/us-ui-edit-nombres-clicables/specs/school-professors/spec.md": {
-    "mtime": 1797706289.7661319,
-    "seen": 1797710085.0533302,
-    "ast_hash": "a880ab834f84114cc127e4481cf7fe4e",
-    "semantic_hash": ""
-  },
-  "openspec/changes/us-ui-edit-nombres-clicables/specs/school-students/spec.md": {
-    "mtime": 1797706357.9241526,
-    "seen": 1797710085.0533302,
-    "ast_hash": "514576a7466e0107a296c6e732c57d2a",
-    "semantic_hash": ""
-  },
-  "openspec/changes/us-ui-edit-nombres-clicables/specs/school-subjects/spec.md": {
-    "mtime": 1797706358.680974,
-    "seen": 1797710085.0533302,
-    "ast_hash": "b61b6c2b6c11dcc7a422ed6fa092aac4",
-    "semantic_hash": ""
-  },
-  "openspec/changes/us-ui-edit-nombres-clicables/tasks.md": {
-    "mtime": 1797710052.5450764,
-    "seen": 1797710085.0533302,
-    "ast_hash": "2125ee0e0c0325266d05e7c33f7d7d79",
-    "semantic_hash": ""
-  },
   "openspec/specs/school-meal-types/spec.md": {
     "mtime": 1797705808.874475,
     "seen": 1797710085.0610487,
@@ -12870,21 +12810,135 @@
     "semantic_hash": ""
   },
   "reports/2026-12-19-step-7-unit-test-and-db-verification-ui-edit.md": {
-    "mtime": 1797710052.4555376,
-    "seen": 1797710085.0690455,
+    "mtime": 1797761340.5514965,
+    "seen": 1797765280.6279347,
     "ast_hash": "9d6beb5a7eea78c77aad55ef65a31bf5",
     "semantic_hash": ""
   },
   "reports/2026-12-19-step-8-curl-manual-testing-ui-edit.md": {
-    "mtime": 1797709122.8392475,
-    "seen": 1797710085.0690455,
+    "mtime": 1797761340.5536351,
+    "seen": 1797765280.6279347,
     "ast_hash": "42cf45c4eb0f2991e989d44669e38166",
     "semantic_hash": ""
   },
   "reports/2026-12-19-step-9-e2e-cypress-ui-edit.md": {
-    "mtime": 1797710052.505319,
-    "seen": 1797710085.0690455,
+    "mtime": 1797761340.5548432,
+    "seen": 1797765280.6279347,
     "ast_hash": "a2c68f5a04be6133d5ba477a87368dca",
+    "semantic_hash": ""
+  },
+  "openspec/changes/archive/2026-12-20-us-ui-edit-nombres-clicables/.openspec.yaml": {
+    "mtime": 1797763025.4899042,
+    "seen": 1797765280.4602985,
+    "ast_hash": "fc7d15df01aededfd730b83149b44006",
+    "semantic_hash": ""
+  },
+  "openspec/changes/us-ui-menu/.openspec.yaml": {
+    "mtime": 1797763258.460084,
+    "seen": 1797765280.4602985,
+    "ast_hash": "26e59fb2e4d204dcff97b60236933624",
+    "semantic_hash": ""
+  },
+  "openspec/changes/archive/2026-12-20-us-ui-edit-nombres-clicables/design.md": {
+    "mtime": 1797763025.4899042,
+    "seen": 1797765280.604325,
+    "ast_hash": "df689dae5780ea0bca1b1a455222cf3f",
+    "semantic_hash": ""
+  },
+  "openspec/changes/archive/2026-12-20-us-ui-edit-nombres-clicables/proposal.md": {
+    "mtime": 1797763025.4899042,
+    "seen": 1797765280.604325,
+    "ast_hash": "964c9934219a3cfc8bc4d2b13d0ffd31",
+    "semantic_hash": ""
+  },
+  "openspec/changes/archive/2026-12-20-us-ui-edit-nombres-clicables/specs/constraints-list/spec.md": {
+    "mtime": 1797763025.4899042,
+    "seen": 1797765280.604325,
+    "ast_hash": "72d9f61ceb2c4b08678ad43a9ec51535",
+    "semantic_hash": ""
+  },
+  "openspec/changes/archive/2026-12-20-us-ui-edit-nombres-clicables/specs/school-courses/spec.md": {
+    "mtime": 1797763025.4899042,
+    "seen": 1797765280.604325,
+    "ast_hash": "349dfa4da4e77bbeb1b6f82cad9e69da",
+    "semantic_hash": ""
+  },
+  "openspec/changes/archive/2026-12-20-us-ui-edit-nombres-clicables/specs/school-professors/spec.md": {
+    "mtime": 1797763025.4899042,
+    "seen": 1797765280.604325,
+    "ast_hash": "a880ab834f84114cc127e4481cf7fe4e",
+    "semantic_hash": ""
+  },
+  "openspec/changes/archive/2026-12-20-us-ui-edit-nombres-clicables/specs/school-students/spec.md": {
+    "mtime": 1797763025.4989457,
+    "seen": 1797765280.604325,
+    "ast_hash": "514576a7466e0107a296c6e732c57d2a",
+    "semantic_hash": ""
+  },
+  "openspec/changes/archive/2026-12-20-us-ui-edit-nombres-clicables/specs/school-subjects/spec.md": {
+    "mtime": 1797763025.5017626,
+    "seen": 1797765280.604325,
+    "ast_hash": "b61b6c2b6c11dcc7a422ed6fa092aac4",
+    "semantic_hash": ""
+  },
+  "openspec/changes/archive/2026-12-20-us-ui-edit-nombres-clicables/tasks.md": {
+    "mtime": 1797763025.5017626,
+    "seen": 1797765280.604325,
+    "ast_hash": "67fcba9aa30b6faebd5d20d4c015cd1e",
+    "semantic_hash": ""
+  },
+  "openspec/changes/us-ui-menu/design.md": {
+    "mtime": 1797763331.4895217,
+    "seen": 1797765280.604325,
+    "ast_hash": "b0f8b284405e6a9b9b23695288184f0b",
+    "semantic_hash": ""
+  },
+  "openspec/changes/us-ui-menu/proposal.md": {
+    "mtime": 1797763276.3483016,
+    "seen": 1797765280.604325,
+    "ast_hash": "4fd69ce85d83a4e0a1e15b4ed3bd9013",
+    "semantic_hash": ""
+  },
+  "openspec/changes/us-ui-menu/specs/app-shell/spec.md": {
+    "mtime": 1797763329.869687,
+    "seen": 1797765280.604325,
+    "ast_hash": "689ad0ec304331da17aaa2281d5eb70f",
+    "semantic_hash": ""
+  },
+  "openspec/changes/us-ui-menu/specs/welcome-screen/spec.md": {
+    "mtime": 1797763330.683282,
+    "seen": 1797765280.604325,
+    "ast_hash": "8063d84d36cbd9ddea55884edc9803e1",
+    "semantic_hash": ""
+  },
+  "openspec/changes/us-ui-menu/tasks.md": {
+    "mtime": 1797765246.258334,
+    "seen": 1797765280.604325,
+    "ast_hash": "5ac200e0e1036de5c6f1fce563b76b19",
+    "semantic_hash": ""
+  },
+  "reports/2026-12-20-step-11-production-ui-edit.md": {
+    "mtime": 1797763025.5077078,
+    "seen": 1797765280.6279347,
+    "ast_hash": "f9e95dfc9e93e652b963d66a5c13ce53",
+    "semantic_hash": ""
+  },
+  "reports/2026-12-20-step-4-unit-test-and-db-verification-ui-menu.md": {
+    "mtime": 1797764440.25039,
+    "seen": 1797765280.6279347,
+    "ast_hash": "7be5e0884ec7b8c73723c396ed88f004",
+    "semantic_hash": ""
+  },
+  "reports/2026-12-20-step-5-curl-manual-testing-ui-menu.md": {
+    "mtime": 1797764498.3525987,
+    "seen": 1797765280.6279347,
+    "ast_hash": "967b14592ec4344c33de0d68fe488348",
+    "semantic_hash": ""
+  },
+  "reports/2026-12-20-step-6-e2e-cypress-ui-menu.md": {
+    "mtime": 1797765222.6854584,
+    "seen": 1797765280.6279347,
+    "ast_hash": "2a1253bbac1a584cc3d1583b8ae22d2c",
     "semantic_hash": ""
   },
   "package-lock.json": {

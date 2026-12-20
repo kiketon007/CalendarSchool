@@ -23,7 +23,6 @@
     "menu": "Menu",
     "workspace": "Workspace",
     "administration": "Administration",
-    "home": "Home",
     "openMenu": "Open menu",
     "closeMenu": "Close menu",
     "userMenu": "Menu of {{name}}",

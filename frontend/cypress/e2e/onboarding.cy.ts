@@ -31,6 +31,7 @@ function registerViaApi(admin: TestAdmin) {
 const features = es.onboarding.features;
 /** Las ocho secciones de trabajo, en el orden de la portada. */
 const SECTIONS = [
+  ['dining', '/comedor'],
   ['schedules', '/horarios'],
   ['courses', '/cursos'],
   ['professors', '/profesores'],
@@ -38,12 +39,10 @@ const SECTIONS = [
   ['calendars', '/calendarios'],
   ['subjects', '/asignaturas'],
   ['constraints', '/reglas'],
-  ['dining', '/comedor'],
 ] as const;
 const homePage = () => cy.get('[data-testid="onboarding-page"]');
 const sectionLinks = () => cy.get('[data-testid="onboarding-page"] a');
 const appNameLink = () => cy.contains('[data-testid="app-sidebar"] a', es.app.name);
-const homeLink = () => cy.contains('[data-testid="app-sidebar"] a', es.shell.home);
 
 function expectNoHorizontalScroll() {
   cy.document().then((document) => {
@@ -87,13 +86,15 @@ describe('welcome screen', () => {
       .should('match', /^\d{4}-\d{2}-\d{2}$/);
     expectEightSections();
     homePage().should('not.contain', 'Gestión de comedor').and('not.contain', 'Próximamente');
-    homeLink().should('have.attr', 'aria-current', 'page');
-    appNameLink().should('not.have.attr', 'aria-current');
+    cy.get('[data-testid="app-sidebar"] a[href="/onboarding"]').should('have.length', 1);
+    cy.get('[data-testid="app-sidebar"]').should('not.contain', 'Inicio');
+    cy.get('[data-testid="app-sidebar"] [aria-current="page"]').should('not.exist');
+    sectionLinks().first().should('have.attr', 'href', '/comedor');
 
     cy.contains('[data-testid="onboarding-page"] a', features.schedules.name).click();
 
     cy.location('pathname').should('equal', '/horarios');
-    homeLink().click();
+    appNameLink().click();
     cy.location('pathname').should('equal', '/onboarding');
 
     cy.intercept('GET', '/api/users').as('users');
@@ -101,7 +102,10 @@ describe('welcome screen', () => {
 
     cy.wait('@users').its('response.statusCode').should('equal', 200);
     cy.location('pathname').should('equal', '/usuarios');
-    homeLink().should('not.have.attr', 'aria-current');
+    cy.get('[data-testid="app-sidebar"] a[href="/onboarding"]').should(
+      'not.have.attr',
+      'aria-current',
+    );
 
     appNameLink().click();
 

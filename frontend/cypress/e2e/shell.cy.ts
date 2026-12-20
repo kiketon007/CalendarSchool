@@ -49,7 +49,7 @@ const navigation = () => cy.get(`nav[aria-label="${es.header.navigation}"]`);
 const openMenuButton = () => cy.get(`button[aria-label="${es.shell.openMenu}"]`);
 
 const workspaceLabels = [
-  es.shell.home,
+  es.header.dining,
   es.header.courses,
   es.header.professors,
   es.header.students,
@@ -57,7 +57,6 @@ const workspaceLabels = [
   es.header.subjects,
   es.header.constraints,
   es.header.schedule,
-  es.header.dining,
 ];
 
 describe('application frame', () => {
@@ -66,7 +65,7 @@ describe('application frame', () => {
       cy.viewport(DESKTOP.width, DESKTOP.height);
     });
 
-    it('shows the sidebar, always open, with the nine workspace links and Users to an administrator', () => {
+    it('shows the sidebar, always open, with the eight workspace links, dining first and without Home, and Users to an administrator', () => {
       registerViaApi(uniqueAdmin());
 
       cy.visit('/onboarding');
@@ -114,6 +113,25 @@ describe('application frame', () => {
         .and('contain', es.header.courses);
     });
 
+    it('marks dining as the current page in the attendance subroute, and only that one', () => {
+      registerViaApi(uniqueAdmin());
+
+      cy.visit('/comedor/asistencia/00000000-0000-4000-8000-000000000000');
+
+      navigation()
+        .find('[aria-current="page"]')
+        .should('have.length', 1)
+        .and('contain', es.header.dining);
+    });
+
+    it('marks no link as the current page on the home page', () => {
+      registerViaApi(uniqueAdmin());
+
+      cy.visit('/onboarding');
+
+      navigation().find('[aria-current="page"]').should('not.exist');
+    });
+
     it('keeps the sidebar in place while the page scrolls', () => {
       registerViaApi(uniqueAdmin());
       cy.visit('/cursos/nuevo');
@@ -155,6 +173,18 @@ describe('application frame', () => {
 
       cy.get('[role="dialog"]').should('not.exist');
       openMenuButton().should('have.focus');
+    });
+
+    it('lists the same eight workspace links in the panel, dining first', () => {
+      registerViaApi(uniqueAdmin());
+      cy.visit('/onboarding');
+      openMenuButton().click();
+
+      cy.get('[role="dialog"]')
+        .find(`ul[aria-labelledby="shell-workspace"] a`)
+        .then((links) => {
+          expect([...links].map((link) => link.textContent)).to.deep.equal(workspaceLabels);
+        });
     });
 
     it('navigates from the panel and closes it', () => {
