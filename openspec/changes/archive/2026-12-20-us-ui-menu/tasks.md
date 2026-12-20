@@ -67,6 +67,6 @@ No hay endpoints nuevos ni cambios de backend: se comprueba con `curl` que las r
 
 ## 8. Despliegue y comprobación en producción
 
-- [ ] 8.1 Abrir la PR con los grupos 0–7 y, tras integrarla la persona usuaria, verificar el despliegue automático y el smoke test
-- [ ] 8.2 Comprobar en producción que `/comedor` sirve la SPA con la CSP y que el bundle contiene el cambio (no contiene la clave `shell.home`), y que la persona usuaria, con un navegador real, ve «Comedor» primero y sin «Inicio»
-- [ ] 8.3 Documentar el resultado en `reports/<fecha>-step-8-production-ui-menu.md`
+- [x] 8.1 Abrir la PR con los grupos 0–7 y, tras integrarla la persona usuaria, verificar el despliegue automático y el smoke test
+- [x] 8.2 Comprobar en producción que `/comedor` sirve la SPA con la CSP y que el bundle contiene el cambio (no contiene la clave `shell.home`), y que la persona usuaria, con un navegador real, ve «Comedor» primero y sin «Inicio»
+- [x] 8.3 Documentar el resultado en `reports/<fecha>-step-8-production-ui-menu.md`

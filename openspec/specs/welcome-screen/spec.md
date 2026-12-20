@@ -55,16 +55,17 @@ Solo cuando el rol de la sesión es `ADMIN`, la página MUST mostrar, después d
 - **THEN** no ve la sección «Administración» ni las tarjetas «Usuarios» y «Configuración»
 
 ### Requirement: Volver al inicio desde la cabecera
-En la barra lateral de las páginas autenticadas, la marca de la aplicación y el enlace «Inicio» MUST llevar a `/onboarding`. Cuando la ruta actual es `/onboarding`, «Inicio» MUST marcarse con `aria-current="page"` y la marca no, para que haya un solo enlace actual.
+En la barra lateral de las páginas autenticadas, la marca de la aplicación MUST llevar a `/onboarding`; es la única vuelta a la portada desde la barra lateral, que no tiene enlace «Inicio». Al iniciar sesión el usuario llega a `/onboarding`, como hasta ahora. La marca MUST NOT llevar `aria-current`, ni siquiera en `/onboarding`.
 
 #### Scenario: Desde otra página
 - **GIVEN** un `ADMIN` en `/usuarios`
-- **WHEN** pulsa la marca «CalendarSchool» o «Inicio» en la barra lateral
+- **WHEN** pulsa la marca «CalendarSchool» en la barra lateral
 - **THEN** llega a `/onboarding`
 
 #### Scenario: Página actual
 - **WHEN** un usuario autenticado está en `/onboarding`
-- **THEN** «Inicio» lleva `aria-current="page"` y la marca no
+- **THEN** ni la marca ni ningún enlace de la barra lateral llevan `aria-current="page"`
+- **AND** la barra lateral no tiene un enlace «Inicio»
 
 ### Requirement: Accesibilidad, responsive e i18n de la bienvenida
 La página MUST cumplir WCAG 2.1 AA:
@@ -121,25 +122,29 @@ El E2E MUST cubrir, contra el build servido con `vite preview`, lo siguiente:
 - **THEN** a 360 px hay una columna, a 1280 px las cuatro primeras tarjetas comparten fila y en ninguna hay desplazamiento horizontal
 
 ### Requirement: Secciones del colegio
-Bajo el sobretítulo «Tu colegio» y el `h2` «¿Qué quieres gestionar hoy?», la página MUST mostrar una tarjeta por cada sección de trabajo, en este orden: **Horarios** (`/horarios`), **Cursos** (`/cursos`), **Profesores** (`/profesores`), **Alumnos** (`/alumnos`), **Calendarios** (`/calendarios`), **Asignaturas** (`/asignaturas`), **Reglas** (`/reglas`) y **Comedor** (`/comedor`).
+Bajo el sobretítulo «Tu colegio» y el `h2` «¿Qué quieres gestionar hoy?», la página MUST mostrar una tarjeta por cada sección de trabajo, en este orden: **Comedor** (`/comedor`), **Horarios** (`/horarios`), **Cursos** (`/cursos`), **Profesores** (`/profesores`), **Alumnos** (`/alumnos`), **Calendarios** (`/calendarios`), **Asignaturas** (`/asignaturas`) y **Reglas** (`/reglas`). Los tonos de las tarjetas rotan por posición (lavanda, melocotón, menta y amarillo).
 
 Cada tarjeta:
 - MUST ser un enlace a su ruta, con el icono que la sección tiene en la barra lateral (decorativo), un tono, una flecha decorativa, un `h3` con su nombre y una descripción breve;
 - tiene como nombre accesible el contenido del enlace;
 - MUST llevar el mismo nombre que la sección en la barra lateral.
 
-El conjunto de destinos de las tarjetas MUST coincidir con el de los enlaces de «Espacio de trabajo» de la barra lateral, salvo «Inicio». No MUST existir ninguna tarjeta sin destino ni ninguna insignia «Próximamente».
+El conjunto de destinos de las tarjetas MUST coincidir exactamente con el de los enlaces de «Espacio de trabajo» de la barra lateral, y los tests MUST fallar si una sección falta en uno de los dos lados o si su nombre o su icono divergen. No MUST existir ninguna tarjeta sin destino ni ninguna insignia «Próximamente».
 
 #### Scenario: Ocho secciones enlazadas
 - **GIVEN** un usuario autenticado
 - **WHEN** abre `/onboarding`
-- **THEN** ve, en orden, «Horarios», «Cursos», «Profesores», «Alumnos», «Calendarios», «Asignaturas», «Reglas» y «Comedor», cada una como un enlace a su ruta y con su descripción
+- **THEN** ve, en orden, «Comedor», «Horarios», «Cursos», «Profesores», «Alumnos», «Calendarios», «Asignaturas» y «Reglas», cada una como un enlace a su ruta y con su descripción
 - **AND** no ve «Gestión de comedor» ni el texto «Próximamente»
 
 #### Scenario: Las mismas secciones que la barra lateral
 - **GIVEN** los enlaces de «Espacio de trabajo» de la barra lateral
 - **WHEN** se comparan con los destinos de las tarjetas
-- **THEN** son los mismos, salvo «Inicio», que no tiene tarjeta
+- **THEN** son los mismos, sin excepciones, con el mismo nombre en `es` y en `en` y el mismo icono
+
+#### Scenario: Tonos en rotación
+- **WHEN** se leen los tonos de las ocho tarjetas en orden
+- **THEN** son lavanda, melocotón, menta, amarillo, lavanda, melocotón, menta y amarillo
 
 #### Scenario: Ir a una sección
 - **GIVEN** un usuario en `/onboarding`
