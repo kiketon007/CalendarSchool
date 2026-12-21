@@ -53,6 +53,7 @@ describe('SettingsPage', () => {
         {
           id: '0192f5a0-0000-7000-8000-0000000000f1',
           name: 'Halal',
+          color: 'blue',
           createdAt: '2026-12-19T09:30:00.000Z',
         },
       ],

@@ -2384,7 +2384,7 @@ paths:
         (sin distinguir mayúsculas, con la «ñ» tras la «n» y las vocales con tilde junto a la suya) y,
         a igualdad, por `id`; el orden lo da la aplicación, no la intercalación de la base de datos,
         para que sea el mismo en todos los entornos. No admite paginación ni filtros: cualquier
-        parámetro se ignora. Un colegio sin tipos recibe `mealTypes: []`.
+        parámetro se ignora. Un colegio sin tipos recibe `mealTypes: []`. Cada tipo lleva su `color`.
       responses:
         '200':
           description: Tipos de comida del colegio (una lista vacía si no tiene ninguno)
@@ -2401,9 +2401,11 @@ paths:
                   mealTypes:
                     - id: 0192f5a0-0000-7000-8000-0000000000f1
                       name: Sin gluten
+                      color: blue
                       createdAt: '2026-12-19T09:30:00.000Z'
                     - id: 0192f5a0-0000-7000-8000-0000000000f2
                       name: Vegetariana
+                      color: indigo
                       createdAt: '2026-12-19T09:31:00.000Z'
         '401':
           $ref: '#/components/responses/Unauthorized'
@@ -2436,6 +2438,12 @@ paths:
         duplicado responde `409 MEAL_TYPE_ALREADY_EXISTS`, también si dos altas iguales llegan a la
         vez. Otro colegio sí puede tener el mismo nombre.
 
+        **Color.** El cliente no lo elige (un `color` del cuerpo se ignora): el servidor asigna el
+        primer color de la paleta, en su orden, que no usa ningún otro tipo del colegio. El color es
+        único por colegio, así que un colegio tiene como mucho 12 tipos: con los 12 colores en uso
+        responde `409 MEAL_TYPE_LIMIT_REACHED` sin crear nada. Dos altas simultáneas que eligen el mismo
+        color se resuelven con el índice único: la que choca vuelve a elegir con los colores actualizados.
+
         Errores de campo (`400`): `name` (`REQUIRED` si falta, está vacío o solo tiene espacios,
         `INVALID_LENGTH` si supera 100 caracteres, `INVALID_CHARACTERS` si tiene caracteres de control).
       requestBody:
@@ -2462,6 +2470,7 @@ paths:
                   mealType:
                     id: 0192f5a0-0000-7000-8000-0000000000f1
                     name: Sin gluten
+                    color: blue
                     createdAt: '2026-12-19T09:30:00.000Z'
         '400':
           $ref: '#/components/responses/ValidationError'
@@ -2471,8 +2480,95 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '409':
           description: |
-            Ya existe en el colegio un tipo de comida con ese nombre (sin distinguir mayúsculas ni
-            espacios sobrantes, distinguiendo las tildes). No se crea nada.
+            No se crea nada. Dos motivos, que se distinguen por `error.code`:
+            - `MEAL_TYPE_ALREADY_EXISTS`: ya existe en el colegio un tipo de comida con ese nombre (sin
+              distinguir mayúsculas ni espacios sobrantes, distinguiendo las tildes). Manda sobre el otro
+              aunque no queden colores.
+            - `MEAL_TYPE_LIMIT_REACHED`: el colegio ya tiene 12 tipos, uno por color de la paleta.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                alreadyExists:
+                  summary: Nombre repetido
+                  value:
+                    success: false
+                    error:
+                      code: MEAL_TYPE_ALREADY_EXISTS
+                      message: Ya existe un tipo de comida con ese nombre en el colegio
+                limitReached:
+                  summary: Máximo de 12 tipos
+                  value:
+                    success: false
+                    error:
+                      code: MEAL_TYPE_LIMIT_REACHED
+                      message: El colegio ya tiene el máximo de 12 tipos de comida, uno por color
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /api/meal-types/{id}:
+    patch:
+      tags: [MealTypes]
+      operationId: changeMealTypeColor
+      summary: Cambia el color de un tipo de comida del colegio
+      security:
+        - bearerAuth: []
+      description: |
+        Cambia el color del tipo de comida `id` del colegio de la persona que hace la petición. **Solo
+        para el rol `ADMIN`**: un `MEMBER` recibe `403 FORBIDDEN` sin que se valide el cuerpo ni se
+        cambie nada. Se autentica con el access token y no exige la cabecera `Origin`. Solo se cambia el
+        color: el nombre no es editable y cualquier otra propiedad del cuerpo se ignora.
+
+        **Color.** Una clave de la paleta `SubjectColor`. Es único por colegio: si otro tipo del
+        colegio ya lo usa, responde `409 MEAL_TYPE_COLOR_IN_USE` y no cambia nada, también si dos
+        cambios al mismo color llegan a la vez (lo garantiza un índice único de la base de datos).
+        Es idempotente: guardar el color que el tipo ya tiene responde `200`.
+
+        Un `id` que no es un UUID, que no existe o que es de otro colegio responde `404` igual, sin
+        distinguir el caso.
+
+        Errores de campo (`400`): `color` (`REQUIRED` si falta o es `null`, `INVALID_FORMAT` si no es
+        una cadena de la paleta).
+      parameters:
+        - $ref: '#/components/parameters/MealTypeId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChangeMealTypeColorRequest'
+            example:
+              color: orange
+      responses:
+        '200':
+          description: Tipo de comida con su color tal como quedó guardado
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NoStore'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MealTypeResponse'
+              example:
+                success: true
+                data:
+                  mealType:
+                    id: 0192f5a0-0000-7000-8000-0000000000f1
+                    name: Sin gluten
+                    color: orange
+                    createdAt: '2026-12-19T09:30:00.000Z'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/MealTypeNotFound'
+        '409':
+          description: Otro tipo de comida del colegio ya usa ese color. No cambia nada.
           content:
             application/json:
               schema:
@@ -2480,8 +2576,8 @@ paths:
               example:
                 success: false
                 error:
-                  code: MEAL_TYPE_ALREADY_EXISTS
-                  message: Ya existe un tipo de comida con ese nombre en el colegio
+                  code: MEAL_TYPE_COLOR_IN_USE
+                  message: Otro tipo de comida del colegio ya usa ese color
         '500':
           $ref: '#/components/responses/InternalError'
         '503':
@@ -5733,6 +5829,16 @@ components:
       schema:
         type: string
         format: uuid
+    MealTypeId:
+      name: id
+      in: path
+      required: true
+      description: |
+        Identificador del tipo de comida. Un valor que no es un UUID se trata como un tipo inexistente
+        (`404`), igual que el de otro colegio.
+      schema:
+        type: string
+        format: uuid
     InvitationId:
       name: id
       in: path
@@ -8325,7 +8431,7 @@ components:
       description: |
         Clave del color de la asignatura en el horario, de una paleta cerrada de 12. El fondo y el
         color del texto de cada clave los define el frontend, con contraste AA. Dos asignaturas pueden
-        compartir color
+        compartir color (los tipos de comida, que usan la misma paleta, no)
       enum: [blue, indigo, purple, pink, red, orange, yellow, green, teal, cyan, brown, gray]
     CreateSubjectRequest:
       type: object
@@ -8500,7 +8606,7 @@ components:
                 $ref: '#/components/schemas/Subject'
     MealType:
       type: object
-      required: [id, name, createdAt]
+      required: [id, name, color, createdAt]
       additionalProperties: false
       description: Tipo de comida del colegio. El colegio y el nombre normalizado no viajan en la respuesta.
       properties:
@@ -8510,6 +8616,13 @@ components:
         name:
           type: string
           description: Nombre ya limpio (NFC, sin espacios en los extremos y con los interiores colapsados), de 1 a 100 caracteres
+        color:
+          allOf:
+            - $ref: '#/components/schemas/SubjectColor'
+          description: |
+            Color del tipo de comida, de la misma paleta cerrada de 12 que las asignaturas. A diferencia
+            de las asignaturas, **es único por colegio** (por eso un colegio tiene como mucho 12 tipos).
+            Lo asigna el servidor al dar de alta el tipo y se cambia con `PATCH /api/meal-types/{id}`.
         createdAt:
           type: string
           format: date-time
@@ -8524,6 +8637,14 @@ components:
             Nombre del tipo de comida. Se limpia antes de validarlo (de 1 a 100 caracteres, sin
             caracteres de control). Único en el colegio sin distinguir mayúsculas y distinguiendo las tildes
           example: Sin gluten
+    ChangeMealTypeColorRequest:
+      type: object
+      required: [color]
+      additionalProperties: true
+      description: Solo se lee `color`; cualquier otra propiedad se ignora.
+      properties:
+        color:
+          $ref: '#/components/schemas/SubjectColor'
     MealTypeResponse:
       type: object
       required: [success, data]
@@ -9090,6 +9211,8 @@ components:
         - SUBJECT_ALREADY_EXISTS
         - SUBJECT_CODE_ALREADY_EXISTS
         - MEAL_TYPE_ALREADY_EXISTS
+        - MEAL_TYPE_COLOR_IN_USE
+        - MEAL_TYPE_LIMIT_REACHED
         - COURSE_HAS_NO_CALENDAR
         - SCHEDULE_NOT_READY
         - GENERATION_IN_PROGRESS
@@ -9648,6 +9771,19 @@ components:
             error:
               code: FORBIDDEN
               message: No tienes permiso para realizar esta operación
+    MealTypeNotFound:
+      description: |
+        El tipo de comida no existe en el colegio del administrador: el identificador es de otro
+        colegio, no existe o no es un UUID. No se distingue el caso.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            success: false
+            error:
+              code: NOT_FOUND
+              message: El tipo de comida no existe
     UserNotFound:
       description: |
         El usuario no existe en el colegio del administrador: el identificador es de otro colegio,

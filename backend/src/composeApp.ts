@@ -67,6 +67,7 @@ import { GetDiningAttendance } from './application/dining/getDiningAttendance.js
 import { SaveDiningAttendance } from './application/dining/saveDiningAttendance.js';
 import { createMadridClock } from './infrastructure/time/madridClock.js';
 import type { Clock } from './domain/time/clock.js';
+import { ChangeMealTypeColor } from './application/mealTypes/changeMealTypeColor.js';
 import { CreateMealType } from './application/mealTypes/createMealType.js';
 import { ListMealTypes } from './application/mealTypes/listMealTypes.js';
 import { CreateSubject } from './application/subjects/createSubject.js';
@@ -414,6 +415,7 @@ export function composeApp(
     listSubjects: new ListSubjects({ subjectRepository }),
     createMealType: new CreateMealType({ mealTypeRepository, idGenerator, logger }),
     listMealTypes: new ListMealTypes({ mealTypeRepository }),
+    changeMealTypeColor: new ChangeMealTypeColor({ mealTypeRepository, logger }),
     listConstraints: new ListConstraints({ constraintListRepository }),
     getScheduleReadiness: new GetScheduleReadiness({ schedulingProblemRepository }),
     startGeneration: new StartGeneration({

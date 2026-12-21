@@ -4,7 +4,12 @@ import type { AuthenticatedUser } from '../../application/authentication/authent
 import { DatabaseUnavailable } from '../../application/databaseUnavailable.js';
 import { ValidationError } from '../../application/validationError.js';
 import type { MealType } from '../../domain/mealType/mealType.js';
-import { MealTypeAlreadyExists } from '../../domain/mealType/mealTypeErrors.js';
+import {
+  MealTypeAlreadyExists,
+  MealTypeColorInUse,
+  MealTypeLimitReached,
+  MealTypeNotFound,
+} from '../../domain/mealType/mealTypeErrors.js';
 import { InvalidSession } from '../../domain/session/sessionErrors.js';
 import type { UserRole } from '../../domain/user/user.js';
 import { createApp, type AppDependencies } from '../../app.js';
@@ -17,6 +22,7 @@ const SCHOOL_ID = 'school-1';
 const MEAL_TYPE: MealType = {
   id: '0192f5a0-0000-7000-8000-0000000000f1',
   name: 'Sin gluten',
+  color: 'blue',
   createdAt: new Date('2026-12-19T09:30:00Z'),
 };
 
@@ -31,6 +37,7 @@ describe('meal types routes', () => {
   let authenticate: Mock<AppDependencies['authenticateRequest']['execute']>;
   let createMealType: Mock<AppDependencies['createMealType']['execute']>;
   let listMealTypes: Mock<AppDependencies['listMealTypes']['execute']>;
+  let changeMealTypeColor: Mock<AppDependencies['changeMealTypeColor']['execute']>;
   let app: ReturnType<typeof createApp>;
 
   beforeEach(() => {
@@ -43,11 +50,15 @@ describe('meal types routes', () => {
     listMealTypes = vi
       .fn<AppDependencies['listMealTypes']['execute']>()
       .mockResolvedValue([MEAL_TYPE]);
+    changeMealTypeColor = vi
+      .fn<AppDependencies['changeMealTypeColor']['execute']>()
+      .mockResolvedValue({ ...MEAL_TYPE, color: 'orange' });
     app = createApp({
       ...defaultDependencies,
       authenticateRequest: { execute: authenticate },
       createMealType: { execute: createMealType },
       listMealTypes: { execute: listMealTypes },
+      changeMealTypeColor: { execute: changeMealTypeColor },
       databasePing: { ping: () => Promise.resolve(true) },
       logger: createLogger('silent'),
     });
@@ -166,6 +177,169 @@ describe('meal types routes', () => {
 
       expect((await authorizedPost()).status).toBe(401);
       expect(createMealType).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('POST /api/meal-types with a full school', () => {
+    it('responds 409 MEAL_TYPE_LIMIT_REACHED when the school has a type per color', async () => {
+      createMealType.mockRejectedValue(new MealTypeLimitReached());
+
+      const response = await authorizedPost();
+
+      expect(response.status).toBe(409);
+      expect(response.body).toEqual({
+        success: false,
+        error: {
+          code: 'MEAL_TYPE_LIMIT_REACHED',
+          message: 'El colegio ya tiene el máximo de 12 tipos de comida, uno por color',
+        },
+      });
+    });
+  });
+
+  describe('PATCH /api/meal-types/{id}', () => {
+    const ID = MEAL_TYPE.id;
+    const authorizedPatch = (id: string = ID, body: string | object = { color: 'orange' }) =>
+      request(app)
+        .patch(`/api/meal-types/${id}`)
+        .set('Authorization', `Bearer ${ACCESS_TOKEN}`)
+        .send(body);
+
+    it('responds 200 with the meal type and its new color, never cached', async () => {
+      const response = await authorizedPatch();
+
+      expect(response.status).toBe(200);
+      expect(response.body).toEqual({
+        success: true,
+        data: { mealType: { ...MEAL_TYPE_JSON, color: 'orange' } },
+      });
+      expect(response.headers['cache-control']).toBe('no-store');
+    });
+
+    it('passes the school and the author of the identity, the id of the route and the body to the use case', async () => {
+      await authorizedPatch(ID, { color: 'orange' });
+
+      expect(changeMealTypeColor).toHaveBeenCalledExactlyOnceWith({
+        schoolId: SCHOOL_ID,
+        actorId: 'user-1',
+        id: ID,
+        body: { color: 'orange' },
+      });
+    });
+
+    it('takes the school from the identity, not from the body or the query', async () => {
+      await request(app)
+        .patch(`/api/meal-types/${ID}?schoolId=query-school`)
+        .set('Authorization', `Bearer ${ACCESS_TOKEN}`)
+        .send({ color: 'orange', schoolId: 'body-school' });
+
+      expect(changeMealTypeColor).toHaveBeenCalledWith(
+        expect.objectContaining({ schoolId: SCHOOL_ID }),
+      );
+    });
+
+    it('does not require the Origin header', async () => {
+      expect((await authorizedPatch()).status).toBe(200);
+    });
+
+    it('responds 403 FORBIDDEN to a MEMBER before looking at the id or the body', async () => {
+      authenticate.mockResolvedValue(identityWith('MEMBER'));
+
+      const response = await authorizedPatch('not-a-uuid', { color: 'magenta' });
+
+      expect(response.status).toBe(403);
+      expect(response.body).toMatchObject({ success: false, error: { code: 'FORBIDDEN' } });
+      expect(changeMealTypeColor).not.toHaveBeenCalled();
+    });
+
+    it('responds 404 NOT_FOUND to an id that is not a UUID, without reaching the use case', async () => {
+      const response = await authorizedPatch('not-a-uuid', { color: 'magenta' });
+
+      expect(response.status).toBe(404);
+      expect(response.body).toEqual({
+        success: false,
+        error: { code: 'NOT_FOUND', message: 'El tipo de comida no existe' },
+      });
+      expect(changeMealTypeColor).not.toHaveBeenCalled();
+    });
+
+    it('responds 404 NOT_FOUND to a type that is not in the school', async () => {
+      changeMealTypeColor.mockRejectedValue(new MealTypeNotFound());
+
+      const response = await authorizedPatch();
+
+      expect(response.status).toBe(404);
+      expect(response.body).toMatchObject({ error: { code: 'NOT_FOUND' } });
+    });
+
+    it('responds 400 VALIDATION_ERROR with the invalid color', async () => {
+      changeMealTypeColor.mockRejectedValue(
+        new ValidationError([{ field: 'color', code: 'INVALID_FORMAT' }]),
+      );
+
+      const response = await authorizedPatch(ID, { color: 'magenta' });
+
+      expect(response.status).toBe(400);
+      expect(response.body).toMatchObject({
+        success: false,
+        error: {
+          code: 'VALIDATION_ERROR',
+          details: [{ field: 'color', code: 'INVALID_FORMAT' }],
+        },
+      });
+    });
+
+    it('responds 409 MEAL_TYPE_COLOR_IN_USE when another type of the school has the color', async () => {
+      changeMealTypeColor.mockRejectedValue(new MealTypeColorInUse());
+
+      const response = await authorizedPatch();
+
+      expect(response.status).toBe(409);
+      expect(response.body).toEqual({
+        success: false,
+        error: {
+          code: 'MEAL_TYPE_COLOR_IN_USE',
+          message: 'Otro tipo de comida del colegio ya usa ese color',
+        },
+      });
+    });
+
+    it('responds 400 INVALID_JSON to a body that is not JSON, without reaching the use case', async () => {
+      const response = await request(app)
+        .patch(`/api/meal-types/${ID}`)
+        .set('Authorization', `Bearer ${ACCESS_TOKEN}`)
+        .set('Content-Type', 'application/json')
+        .send('{"color":');
+
+      expect(response.status).toBe(400);
+      expect(response.body).toMatchObject({ error: { code: 'INVALID_JSON' } });
+      expect(changeMealTypeColor).not.toHaveBeenCalled();
+    });
+
+    it('responds 503 DATABASE_UNAVAILABLE when the database does not respond', async () => {
+      changeMealTypeColor.mockRejectedValue(
+        new DatabaseUnavailable(new Error('connection refused')),
+      );
+
+      const response = await authorizedPatch();
+
+      expect(response.status).toBe(503);
+      expect(response.body).toMatchObject({ error: { code: 'DATABASE_UNAVAILABLE' } });
+    });
+
+    it('responds 401 with WWW-Authenticate: Bearer and does nothing without a token', async () => {
+      const response = await request(app).patch(`/api/meal-types/${ID}`).send({ color: 'orange' });
+
+      expect(response.status).toBe(401);
+      expect(response.headers['www-authenticate']).toBe('Bearer');
+      expect(changeMealTypeColor).not.toHaveBeenCalled();
+    });
+
+    it('responds 401, not 403, when the session is not valid', async () => {
+      authenticate.mockRejectedValue(new InvalidSession('SESSION_REVOKED'));
+
+      expect((await authorizedPatch()).status).toBe(401);
+      expect(changeMealTypeColor).not.toHaveBeenCalled();
     });
   });
 

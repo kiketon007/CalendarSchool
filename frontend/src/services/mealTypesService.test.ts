@@ -7,6 +7,7 @@ type MealType = components['schemas']['MealType'];
 const mealType: MealType = {
   id: '0192f5a0-0000-7000-8000-0000000000f1',
   name: 'Sin gluten',
+  color: 'blue',
   createdAt: '2026-12-19T09:30:00.000Z',
 };
 
@@ -47,7 +48,21 @@ describe('mealTypesService.list', () => {
     ['with a list that is not an array', { success: true, data: { mealTypes: 'x' } }],
     [
       'with a meal type without id',
-      { success: true, data: { mealTypes: [{ name: 'Halal', createdAt: mealType.createdAt }] } },
+      {
+        success: true,
+        data: { mealTypes: [{ name: 'Halal', color: 'blue', createdAt: mealType.createdAt }] },
+      },
+    ],
+    [
+      'with a meal type without color',
+      {
+        success: true,
+        data: { mealTypes: [{ id: mealType.id, name: 'Halal', createdAt: mealType.createdAt }] },
+      },
+    ],
+    [
+      'with a meal type whose color is not in the palette',
+      { success: true, data: { mealTypes: [{ ...mealType, color: 'magenta' }] } },
     ],
     [
       'with a meal type with an invalid date',
@@ -150,6 +165,7 @@ describe('mealTypesService.create', () => {
     [401, errorBody('INVALID_SESSION'), { status: 'unauthenticated' }],
     [403, errorBody('FORBIDDEN'), { status: 'forbidden' }],
     [409, errorBody('MEAL_TYPE_ALREADY_EXISTS'), { status: 'alreadyExists' }],
+    [409, errorBody('MEAL_TYPE_LIMIT_REACHED'), { status: 'limitReached' }],
     [409, errorBody('OTHER'), { status: 'unavailable' }],
     [503, errorBody('DATABASE_UNAVAILABLE'), { status: 'unavailable' }],
     [500, errorBody('INTERNAL_ERROR'), { status: 'unavailable' }],
@@ -163,6 +179,74 @@ describe('mealTypesService.create', () => {
     const authorizedFetch = vi.fn().mockRejectedValue(new TypeError('network'));
 
     expect(await mealTypesService.create(authorizedFetch, 'Halal')).toEqual({
+      status: 'unavailable',
+    });
+  });
+});
+
+describe('mealTypesService.changeColor', () => {
+  const orange = { ...mealType, color: 'orange' };
+
+  it('sends PATCH /api/meal-types/{id} with only the color and returns the changed type', async () => {
+    const authorizedFetch = vi
+      .fn()
+      .mockResolvedValue(jsonResponse(200, { success: true, data: { mealType: orange } }));
+
+    const outcome = await mealTypesService.changeColor(authorizedFetch, mealType.id, 'orange');
+
+    expect(authorizedFetch).toHaveBeenCalledExactlyOnceWith(`/api/meal-types/${mealType.id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ color: 'orange' }),
+    });
+    expect(outcome).toEqual({ status: 'changed', mealType: orange });
+  });
+
+  it('is unavailable when the 200 does not carry a valid meal type', async () => {
+    const authorizedFetch = vi
+      .fn()
+      .mockResolvedValue(jsonResponse(200, { success: true, data: { mealType: { id: 1 } } }));
+
+    expect(await mealTypesService.changeColor(authorizedFetch, mealType.id, 'orange')).toEqual({
+      status: 'unavailable',
+    });
+  });
+
+  it('returns the fields the server rejects', async () => {
+    const details = [{ field: 'color', code: 'INVALID_FORMAT' }];
+    const authorizedFetch = vi.fn().mockResolvedValue(
+      jsonResponse(400, {
+        success: false,
+        error: { code: 'VALIDATION_ERROR', message: 'x', details },
+      }),
+    );
+
+    expect(await mealTypesService.changeColor(authorizedFetch, mealType.id, 'orange')).toEqual({
+      status: 'validationError',
+      details,
+    });
+  });
+
+  it.each([
+    [401, errorBody('INVALID_SESSION'), { status: 'unauthenticated' }],
+    [403, errorBody('FORBIDDEN'), { status: 'forbidden' }],
+    [404, errorBody('NOT_FOUND'), { status: 'notFound' }],
+    [409, errorBody('MEAL_TYPE_COLOR_IN_USE'), { status: 'colorInUse' }],
+    [409, errorBody('OTHER'), { status: 'unavailable' }],
+    [503, errorBody('DATABASE_UNAVAILABLE'), { status: 'unavailable' }],
+    [500, errorBody('INTERNAL_ERROR'), { status: 'unavailable' }],
+  ])('interprets %i (%j)', async (status, body, expected) => {
+    const authorizedFetch = vi.fn().mockResolvedValue(jsonResponse(status, body));
+
+    expect(await mealTypesService.changeColor(authorizedFetch, mealType.id, 'orange')).toEqual(
+      expected,
+    );
+  });
+
+  it('never rejects: a network failure is unavailable', async () => {
+    const authorizedFetch = vi.fn().mockRejectedValue(new TypeError('network'));
+
+    expect(await mealTypesService.changeColor(authorizedFetch, mealType.id, 'orange')).toEqual({
       status: 'unavailable',
     });
   });

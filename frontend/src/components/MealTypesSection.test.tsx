@@ -9,6 +9,7 @@ import {
   mealTypesService,
   type CreateMealTypeOutcome,
   type MealType,
+  type MealTypeColor,
   type MealTypesOutcome,
 } from '../services/mealTypesService';
 import { sessionService, type SessionData } from '../services/sessionService';
@@ -30,16 +31,43 @@ const sessionData: SessionData = {
   school: { id: '0192f5a0-0000-7000-8000-000000000001', name: 'CEIP Lluís Vives' },
 };
 
-function mealType(n: number, name: string): MealType {
+function mealType(n: number, name: string, color: MealTypeColor = 'blue'): MealType {
   return {
-    id: `0192f5a0-0000-7000-8000-0000000000f${String(n)}`,
+    id: `0192f5a0-0000-7000-8000-0000000000f${String(n).padStart(2, '0')}`,
     name,
+    color,
     createdAt: '2026-12-19T09:30:00.000Z',
   };
 }
 
-const halal = mealType(1, 'Halal');
-const vegetarian = mealType(2, 'Vegetariana');
+const halal = mealType(1, 'Halal', 'blue');
+const vegetarian = mealType(2, 'Vegetariana', 'indigo');
+
+/** Un colegio con un tipo por cada color de la paleta, `count` de ellos. */
+const PALETTE: MealTypeColor[] = [
+  'blue',
+  'indigo',
+  'purple',
+  'pink',
+  'red',
+  'orange',
+  'yellow',
+  'green',
+  'teal',
+  'cyan',
+  'brown',
+  'gray',
+];
+const schoolWith = (count: number) =>
+  PALETTE.slice(0, count).map((color, index) =>
+    mealType(index + 1, `Tipo ${String(index + 1)}`, color),
+  );
+
+/** Los nombres de los tipos de una lista, en el orden en que se ven. */
+const namesIn = (list: HTMLElement) =>
+  within(list)
+    .getAllByTestId('meal-type-name')
+    .map((name) => name.textContent);
 
 function renderSection({ strict = false, onForbidden = vi.fn() } = {}) {
   const tree = (
@@ -71,6 +99,7 @@ describe('MealTypesSection', () => {
   let refresh: MockInstance<typeof sessionService.refresh>;
   let list: MockInstance<typeof mealTypesService.list>;
   let create: MockInstance<typeof mealTypesService.create>;
+  let changeColor: MockInstance<typeof mealTypesService.changeColor>;
 
   beforeEach(() => {
     refresh = vi
@@ -80,12 +109,14 @@ describe('MealTypesSection', () => {
       .spyOn(mealTypesService, 'list')
       .mockResolvedValue({ status: 'loaded', mealTypes: [halal, vegetarian] });
     create = vi.spyOn(mealTypesService, 'create');
+    changeColor = vi.spyOn(mealTypesService, 'changeColor');
   });
 
   afterEach(() => {
     refresh.mockRestore();
     list.mockRestore();
     create.mockRestore();
+    changeColor.mockRestore();
   });
 
   describe('list', () => {
@@ -106,11 +137,7 @@ describe('MealTypesSection', () => {
       expect(screen.getByRole('region', { name: es.mealTypes.title })).toHaveTextContent(
         '2 tipos de comida',
       );
-      expect(
-        within(items)
-          .getAllByRole('listitem')
-          .map((item) => item.textContent),
-      ).toEqual(['Halal', 'Vegetariana']);
+      expect(namesIn(items)).toEqual(['Halal', 'Vegetariana']);
     });
 
     it('uses the singular for a single meal type', async () => {
@@ -130,20 +157,18 @@ describe('MealTypesSection', () => {
       renderSection();
 
       const items = await screen.findByRole('list', { name: es.mealTypes.title });
-      expect(
-        within(items)
-          .getAllByRole('listitem')
-          .map((item) => item.textContent),
-      ).toEqual(['Árabe', 'Normal', 'Ñoquis']);
+      expect(namesIn(items)).toEqual(['Árabe', 'Normal', 'Ñoquis']);
     });
 
-    it('has no buttons to edit, rename or delete a meal type', async () => {
+    it('has no buttons to edit the name or delete a meal type, only to add and to change the color', async () => {
       renderSection();
 
       await screen.findByRole('list', { name: es.mealTypes.title });
 
       expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual([
         es.mealTypes.form.add,
+        es.mealTypes.color.change,
+        es.mealTypes.color.change,
       ]);
     });
 
@@ -221,11 +246,7 @@ describe('MealTypesSection', () => {
 
       const items = await screen.findByRole('list', { name: es.mealTypes.title });
       await waitFor(() => {
-        expect(
-          within(items)
-            .getAllByRole('listitem')
-            .map((item) => item.textContent),
-        ).toEqual(['Halal', 'Sin gluten', 'Vegetariana']);
+        expect(namesIn(items)).toEqual(['Halal', 'Sin gluten', 'Vegetariana']);
       });
       expect(create).toHaveBeenCalledExactlyOnceWith(expect.any(Function), 'Sin gluten');
       expect(list).toHaveBeenCalledOnce();
@@ -469,6 +490,261 @@ describe('MealTypesSection', () => {
       expect(create).toHaveBeenCalledOnce();
       expect(screen.getByRole('button', { name: es.mealTypes.form.adding })).toBeDisabled();
     });
+  });
+
+  describe('colors', () => {
+    it('shows each meal type with a decorative swatch and the name of its color written next to it', async () => {
+      renderSection();
+
+      const items = await screen.findByRole('list', { name: es.mealTypes.title });
+      const [first, second] = within(items).getAllByRole('listitem') as [HTMLElement, HTMLElement];
+
+      expect(first).toHaveTextContent('Azul');
+      expect(second).toHaveTextContent('Añil');
+      expect(within(items).queryByRole('img')).not.toBeInTheDocument();
+    });
+
+    it('gives each row a button named after its meal type', async () => {
+      renderSection();
+
+      await screen.findByRole('list', { name: es.mealTypes.title });
+
+      expect(screen.getByRole('button', { name: 'Cambiar color de Halal' })).toBeInTheDocument();
+      expect(
+        screen.getByRole('button', { name: 'Cambiar color de Vegetariana' }),
+      ).toBeInTheDocument();
+    });
+
+    it('shows the color of the meal type that was just added', async () => {
+      create.mockResolvedValue({
+        status: 'created',
+        mealType: mealType(3, 'Sin gluten', 'purple'),
+      });
+      renderSection();
+      await screen.findByRole('list', { name: es.mealTypes.title });
+
+      await add('Sin gluten');
+
+      const items = await screen.findByRole('list', { name: es.mealTypes.title });
+      await waitFor(() => {
+        expect(within(items).getByText('Sin gluten').closest('li')).toHaveTextContent('Morado');
+      });
+    });
+  });
+
+  describe('the maximum of 12 meal types', () => {
+    it('leaves the form enabled with fewer than 12 and shows no warning', async () => {
+      list.mockResolvedValue({ status: 'loaded', mealTypes: schoolWith(11) });
+      renderSection();
+
+      await screen.findByRole('list', { name: es.mealTypes.title });
+
+      expect(await nameField()).toBeEnabled();
+      expect(addButton()).toBeEnabled();
+      expect(screen.queryByText(/máximo de 12/u)).not.toBeInTheDocument();
+    });
+
+    it('disables the field and the button with 12 and explains it, linked to the field', async () => {
+      list.mockResolvedValue({ status: 'loaded', mealTypes: schoolWith(12) });
+      renderSection();
+
+      await screen.findByRole('list', { name: es.mealTypes.title });
+
+      const field = await nameField();
+      expect(field).toBeDisabled();
+      expect(addButton()).toBeDisabled();
+      expect(
+        screen.getByText('Has llegado al máximo de 12 tipos de comida, uno por color'),
+      ).toBeInTheDocument();
+      expect(field).toHaveAccessibleDescription(
+        'Has llegado al máximo de 12 tipos de comida, uno por color',
+      );
+    });
+
+    it('disables the form after adding the twelfth', async () => {
+      list.mockResolvedValue({ status: 'loaded', mealTypes: schoolWith(11) });
+      create.mockResolvedValue({ status: 'created', mealType: mealType(12, 'Kosher', 'gray') });
+      renderSection();
+      await screen.findByRole('list', { name: es.mealTypes.title });
+
+      await add('Kosher');
+
+      await waitFor(() => {
+        expect(addButton()).toBeDisabled();
+      });
+      expect(await nameField()).toBeDisabled();
+      expect(screen.getByText(/máximo de 12/u)).toBeInTheDocument();
+    });
+
+    it('answers a limit reached by the server with an alert, keeps what was typed and asks for the list again', async () => {
+      list
+        .mockResolvedValueOnce({ status: 'loaded', mealTypes: schoolWith(11) })
+        .mockResolvedValue({ status: 'loaded', mealTypes: schoolWith(12) });
+      create.mockResolvedValue({ status: 'limitReached' });
+      renderSection();
+      await screen.findByRole('list', { name: es.mealTypes.title });
+
+      await add('Kosher');
+
+      const alert = await screen.findByRole('alert');
+      expect(alert).toHaveTextContent('Has llegado al máximo de 12 tipos de comida, uno por color');
+      await waitFor(() => {
+        expect(list).toHaveBeenCalledTimes(2);
+      });
+      await waitFor(() => {
+        expect(addButton()).toBeDisabled();
+      });
+      expect(await nameField()).toHaveValue('Kosher');
+      expect(screen.getAllByText(/máximo de 12/u)).toHaveLength(1);
+    });
+  });
+
+  describe('changing the color', () => {
+    const openFor = async (name: string) => {
+      await screen.findByRole('list', { name: es.mealTypes.title });
+      await userEvent.click(screen.getByRole('button', { name: `Cambiar color de ${name}` }));
+      return screen.findByRole('dialog');
+    };
+
+    it('opens the dialog of the meal type with its color selected', async () => {
+      renderSection();
+
+      const dialog = await openFor('Halal');
+
+      expect(dialog).toHaveAccessibleName('Color de Halal');
+      expect(within(dialog).getByRole('radio', { name: 'Azul' })).toBeChecked();
+      expect(within(dialog).getByRole('radio', { name: /Añil/u })).toBeDisabled();
+    });
+
+    it('updates the row without asking for the list again, announces it and returns the focus to the button', async () => {
+      changeColor.mockResolvedValue({ status: 'changed', mealType: { ...halal, color: 'orange' } });
+      renderSection();
+      const dialog = await openFor('Halal');
+
+      await userEvent.click(within(dialog).getByRole('radio', { name: 'Naranja' }));
+      await userEvent.click(within(dialog).getByRole('button', { name: es.mealTypes.color.save }));
+
+      await waitFor(() => {
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      });
+      const items = screen.getByRole('list', { name: es.mealTypes.title });
+      expect(within(items).getAllByRole('listitem')[0]).toHaveTextContent('Naranja');
+      expect(screen.getByRole('status')).toHaveTextContent('Color de «Halal» cambiado a Naranja');
+      expect(list).toHaveBeenCalledOnce();
+      expect(changeColor).toHaveBeenCalledExactlyOnceWith(expect.any(Function), halal.id, 'orange');
+      await waitFor(() => {
+        expect(screen.getByRole('button', { name: 'Cambiar color de Halal' })).toHaveFocus();
+      });
+    });
+
+    it('closes without sending anything when it is cancelled', async () => {
+      renderSection();
+      const dialog = await openFor('Halal');
+      await userEvent.click(within(dialog).getByRole('radio', { name: 'Naranja' }));
+
+      await userEvent.click(
+        within(dialog).getByRole('button', { name: es.mealTypes.color.cancel }),
+      );
+
+      await waitFor(() => {
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      });
+      expect(changeColor).not.toHaveBeenCalled();
+      expect(screen.queryByRole('status')).not.toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Cambiar color de Halal' })).toHaveFocus();
+    });
+
+    it('asks for the list again and refreshes the colors in use when another administrator took the color', async () => {
+      list
+        .mockResolvedValueOnce({ status: 'loaded', mealTypes: [halal, vegetarian] })
+        .mockResolvedValue({
+          status: 'loaded',
+          mealTypes: [halal, vegetarian, mealType(3, 'Sin gluten', 'orange')],
+        });
+      changeColor.mockResolvedValue({ status: 'colorInUse' });
+      renderSection();
+      const dialog = await openFor('Halal');
+      await userEvent.click(within(dialog).getByRole('radio', { name: 'Naranja' }));
+
+      await userEvent.click(within(dialog).getByRole('button', { name: es.mealTypes.color.save }));
+
+      expect(await within(dialog).findByRole('alert')).toHaveTextContent(
+        es.mealTypes.color.errors.inUse,
+      );
+      await waitFor(() => {
+        expect(within(dialog).getByRole('radio', { name: /Naranja/u })).toBeDisabled();
+      });
+      expect(within(dialog).getByRole('radio', { name: /Naranja/u })).toHaveAccessibleDescription(
+        'En uso: Sin gluten',
+      );
+      expect(list).toHaveBeenCalledTimes(2);
+      expect(screen.getByRole('dialog')).toBeInTheDocument();
+    });
+
+    it('leaves through onForbidden when the change is answered with 403', async () => {
+      changeColor.mockResolvedValue({ status: 'forbidden' });
+      const { onForbidden } = renderSection();
+      const dialog = await openFor('Halal');
+      await userEvent.click(within(dialog).getByRole('radio', { name: 'Naranja' }));
+
+      await userEvent.click(within(dialog).getByRole('button', { name: es.mealTypes.color.save }));
+
+      await waitFor(() => {
+        expect(onForbidden).toHaveBeenCalledOnce();
+      });
+    });
+
+    it('keeps the dialog open with the error and the chosen color when the change fails', async () => {
+      changeColor.mockResolvedValue({ status: 'unavailable' });
+      renderSection();
+      const dialog = await openFor('Halal');
+      await userEvent.click(within(dialog).getByRole('radio', { name: 'Naranja' }));
+
+      await userEvent.click(within(dialog).getByRole('button', { name: es.mealTypes.color.save }));
+
+      expect(await within(dialog).findByRole('alert')).toHaveTextContent(
+        es.mealTypes.color.errors.unavailable,
+      );
+      expect(within(dialog).getByRole('radio', { name: 'Naranja' })).toBeChecked();
+      const items = screen.getByRole('list', { name: es.mealTypes.title });
+      expect(within(items).getAllByRole('listitem')[0]).toHaveTextContent('Azul');
+    });
+
+    it('clears the announcement of an add when the color is changed, and the other way round', async () => {
+      create.mockResolvedValue({
+        status: 'created',
+        mealType: mealType(3, 'Sin gluten', 'purple'),
+      });
+      changeColor.mockResolvedValue({ status: 'changed', mealType: { ...halal, color: 'orange' } });
+      renderSection();
+      await screen.findByRole('list', { name: es.mealTypes.title });
+      await add('Sin gluten');
+      expect(await screen.findByRole('status')).toHaveTextContent('añadido');
+
+      await userEvent.click(screen.getByRole('button', { name: 'Cambiar color de Halal' }));
+      const dialog = await screen.findByRole('dialog');
+      await userEvent.click(within(dialog).getByRole('radio', { name: 'Naranja' }));
+      await userEvent.click(within(dialog).getByRole('button', { name: es.mealTypes.color.save }));
+
+      await waitFor(() => {
+        expect(screen.getByRole('status')).toHaveTextContent('cambiado a Naranja');
+      });
+      expect(screen.getAllByRole('status')).toHaveLength(1);
+    });
+  });
+
+  it('has no accessibility violations with the form disabled by the maximum and with the dialog open', async () => {
+    list.mockResolvedValue({ status: 'loaded', mealTypes: schoolWith(12) });
+    renderSection();
+    await screen.findByRole('list', { name: es.mealTypes.title });
+    const disabled = await wcagViolations(document.body);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Cambiar color de Tipo 1' }));
+    await screen.findByRole('dialog');
+    const withDialog = await wcagViolations(document.body);
+
+    expect(disabled).toEqual([]);
+    expect(withDialog).toEqual([]);
   });
 
   it('has no accessibility violations empty, with meal types and with an error in the field', async () => {

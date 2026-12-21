@@ -64,6 +64,7 @@ El diagrama entidad-relación está en [`MODELO_DATOS_DIAGRAMA.md`](./MODELO_DAT
 | `users.default_class_id` | `User`, `SchoolClass` | `20261217170755_user_default_class` | US-COMEDOR-8 |
 | `schedule_generations.engine` (columna) | `ScheduleGeneration` | `20261110093415_schedule_generation_engine` | US-ALGO-ORTOOLS |
 | `meal_types` | `MealType` | `20261219114811_meal_types` | US-CONFIG-MEALS |
+| `meal_types.color` (columna, con relleno e índice único) | `MealType` | `20261221120000_meal_type_color` | US-CONFIG-MEALS_b |
 
 `20261006201558_init` es la migración inicial vacía. US08, US-SUBJECT_b/c, US19, US20, US-PROF-SUMMARY y las historias de ver el horario no tienen migración: reutilizan tablas existentes.
 
@@ -78,7 +79,7 @@ El diagrama entidad-relación está en [`MODELO_DATOS_DIAGRAMA.md`](./MODELO_DAT
 | `CalendarPeriodKind` | `SESSION`, `BREAK` | `calendar_periods.kind` |
 | `SubjectType` | `CORE`, `ELECTIVE`, `CUSTOM` | `subjects.type` |
 | `SubjectStatus` | `ACTIVE`, `INACTIVE` | `subjects.status` |
-| `SubjectColor` | `blue`, `indigo`, `purple`, `pink`, `red`, `orange`, `yellow`, `green`, `teal`, `cyan`, `brown`, `gray` | `subjects.color` (paleta cerrada; ampliarla exige una migración) |
+| `SubjectColor` | `blue`, `indigo`, `purple`, `pink`, `red`, `orange`, `yellow`, `green`, `teal`, `cyan`, `brown`, `gray` | `subjects.color` y `meal_types.color` (paleta cerrada; ampliarla exige una migración) |
 | `ConstraintType` | `MAX_PER_DAY`, `BLOCK`, `FORBIDDEN_SLOTS`, `PREFERRED_SLOTS` | `scheduling_constraints.type` |
 | `ScheduleStatus` | `DRAFT`, `OFFICIAL` | `schedules.status` |
 | `ScheduleEngine` | `BACKTRACKING`, `ORTOOLS` | `schedules.engine`, `schedule_generations.engine` |
@@ -542,7 +543,7 @@ Una fila por alumno y lista. **`student_id` no tiene clave ajena**: la fila se c
 
 ### meal_types
 
-Tipos de comida que ofrece un colegio (US-CONFIG-MEALS): un catálogo que gestiona el `ADMIN` desde «Configuración». Por ahora solo se da de alta y se lista: no se edita ni se borra, y **ningún alumno lo usa todavía** (`students.food_type` sigue siendo un texto libre).
+Tipos de comida que ofrece un colegio (US-CONFIG-MEALS): un catálogo que gestiona el `ADMIN` desde «Configuración». Se da de alta, se lista y se le cambia el color (US-CONFIG-MEALS_b); el nombre no se edita ni el tipo se borra, y **ningún alumno lo usa todavía** (`students.food_type` sigue siendo un texto libre).
 
 | Columna | Tipo | Restricciones | Descripción |
 |---|---|---|---|
@@ -550,9 +551,12 @@ Tipos de comida que ofrece un colegio (US-CONFIG-MEALS): un catálogo que gestio
 | `school_id` | UUID | NOT NULL, FK → `schools.id` | |
 | `name` | VARCHAR(100) | NOT NULL | Nombre tal como se muestra: NFC, sin espacios en los extremos y con los interiores colapsados |
 | `normalized_name` | VARCHAR(100) | NOT NULL | El nombre en minúsculas (`toLocaleLowerCase('es')`); sirve para la unicidad. Conserva las tildes: «Vegetariana» y «Vegetaríana» son nombres distintos |
+| `color` | `SubjectColor` | NOT NULL | Color de la paleta de las asignaturas (12). **Único por colegio**, a diferencia de `subjects.color`: por eso un colegio tiene como mucho 12 tipos. Lo asigna la aplicación al crear (el primero libre de la paleta) y se cambia con `PATCH /api/meal-types/{id}`; el aspecto vive en el frontend |
 | `created_at`, `updated_at` | TIMESTAMPTZ | NOT NULL | |
 
-Índices: PK `id`; UNIQUE (`school_id`, `normalized_name`), que es la garantía de la unicidad sin consulta previa (dos altas simultáneas dan una fila y un `409`). El nombre del índice (`meal_types_school_id_normalized_name_key`) lo usa `violatedUniqueIndex` para distinguir el duplicado. No hay `CHECK` escritos a mano. El orden alfabético lo da la aplicación con `Intl.Collator('es')`, no la intercalación de la base.
+Índices: PK `id`; UNIQUE (`school_id`, `normalized_name`), que es la garantía de la unicidad sin consulta previa (dos altas simultáneas dan una fila y un `409`), y UNIQUE (`school_id`, `color`), que hace lo mismo con el color y limita el catálogo a 12 tipos sin un recuento previo. Los nombres de los índices (`meal_types_school_id_normalized_name_key` y `meal_types_school_id_color_key`) los usa `violatedUniqueIndex` para distinguir qué se repite (`MealTypeAlreadyExists` o `MealTypeColorInUse`). No hay `CHECK` escritos a mano. El orden alfabético lo da la aplicación con `Intl.Collator('es')`, no la intercalación de la base.
+
+**Migración `20261221120000_meal_type_color`:** escrita a mano en cuatro pasos dentro de la transacción de Prisma (columna con nulos, comprobación de que ningún colegio tiene más de 12 tipos —si lo tiene, la migración falla entera con un mensaje que indica el colegio—, relleno y `SET NOT NULL` con el índice único). El relleno recorre los tipos de cada colegio por `name COLLATE "es-x-icu"` (el castellano de ICU, que existe en `postgres:17` y en Supabase) y el `id`, y les da los colores en el orden del enum; es un relleno único que el administrador puede cambiar después. `mealTypeColorMigration.int.test.ts` ejecuta su SQL.
 
 ## Reglas de borrado y cascadas
 

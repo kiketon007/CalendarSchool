@@ -440,11 +440,15 @@ model MealType {
   name           String   @db.VarChar(100)
   /// Nombre en minúsculas, recortado y con los espacios colapsados; sirve para la unicidad.
   normalizedName String   @map("normalized_name") @db.VarChar(100)
+  /// Color de la paleta de las asignaturas (US-CONFIG-MEALS_b). A diferencia de ellas, es único por colegio
+  /// (de ahí el máximo de 12 tipos): lo asigna la aplicación al crear el tipo y se cambia con un PATCH.
+  color          SubjectColor
   createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz()
   updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz()
   school         School   @relation(fields: [schoolId], references: [id])
 
   @@unique([schoolId, normalizedName])
+  @@unique([schoolId, color])
   @@map("meal_types")
 }
 

@@ -43,7 +43,12 @@ import {
   DiningDayNotOpen,
 } from '../../domain/dining/diningErrors.js';
 import { StudentNotFound } from '../../domain/student/studentErrors.js';
-import { MealTypeAlreadyExists } from '../../domain/mealType/mealTypeErrors.js';
+import {
+  MealTypeAlreadyExists,
+  MealTypeColorInUse,
+  MealTypeLimitReached,
+  MealTypeNotFound,
+} from '../../domain/mealType/mealTypeErrors.js';
 import {
   SubjectAlreadyExists,
   SubjectCodeAlreadyExists,
@@ -172,6 +177,10 @@ function domainError(error: unknown): AppError | undefined {
   if (error instanceof GenerationNotCancellable) {
     return new AppError('GENERATION_NOT_CANCELLABLE', 409, error.message);
   }
+  if (error instanceof MealTypeNotFound) {
+    // Otro colegio, inexistente o un id mal formado: no se distingue el caso.
+    return new AppError('NOT_FOUND', 404, error.message);
+  }
   if (error instanceof SubjectNotFound) {
     // Otro colegio, inexistente o un id mal formado: no se distingue el caso.
     return new AppError('NOT_FOUND', 404, error.message);
@@ -227,6 +236,12 @@ function domainError(error: unknown): AppError | undefined {
   }
   if (error instanceof MealTypeAlreadyExists) {
     return new AppError('MEAL_TYPE_ALREADY_EXISTS', 409, error.message);
+  }
+  if (error instanceof MealTypeColorInUse) {
+    return new AppError('MEAL_TYPE_COLOR_IN_USE', 409, error.message);
+  }
+  if (error instanceof MealTypeLimitReached) {
+    return new AppError('MEAL_TYPE_LIMIT_REACHED', 409, error.message);
   }
   if (error instanceof CourseChanged) {
     return new AppError('COURSE_CHANGED', 409, error.message);

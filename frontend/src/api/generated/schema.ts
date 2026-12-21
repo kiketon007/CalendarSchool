@@ -993,7 +993,7 @@ export interface paths {
          *     (sin distinguir mayúsculas, con la «ñ» tras la «n» y las vocales con tilde junto a la suya) y,
          *     a igualdad, por `id`; el orden lo da la aplicación, no la intercalación de la base de datos,
          *     para que sea el mismo en todos los entornos. No admite paginación ni filtros: cualquier
-         *     parámetro se ignora. Un colegio sin tipos recibe `mealTypes: []`.
+         *     parámetro se ignora. Un colegio sin tipos recibe `mealTypes: []`. Cada tipo lleva su `color`.
          */
         get: operations["listMealTypes"];
         put?: never;
@@ -1015,6 +1015,12 @@ export interface paths {
          *     duplicado responde `409 MEAL_TYPE_ALREADY_EXISTS`, también si dos altas iguales llegan a la
          *     vez. Otro colegio sí puede tener el mismo nombre.
          *
+         *     **Color.** El cliente no lo elige (un `color` del cuerpo se ignora): el servidor asigna el
+         *     primer color de la paleta, en su orden, que no usa ningún otro tipo del colegio. El color es
+         *     único por colegio, así que un colegio tiene como mucho 12 tipos: con los 12 colores en uso
+         *     responde `409 MEAL_TYPE_LIMIT_REACHED` sin crear nada. Dos altas simultáneas que eligen el mismo
+         *     color se resuelven con el índice único: la que choca vuelve a elegir con los colores actualizados.
+         *
          *     Errores de campo (`400`): `name` (`REQUIRED` si falta, está vacío o solo tiene espacios,
          *     `INVALID_LENGTH` si supera 100 caracteres, `INVALID_CHARACTERS` si tiene caracteres de control).
          */
@@ -1023,6 +1029,40 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/api/meal-types/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Cambia el color de un tipo de comida del colegio
+         * @description Cambia el color del tipo de comida `id` del colegio de la persona que hace la petición. **Solo
+         *     para el rol `ADMIN`**: un `MEMBER` recibe `403 FORBIDDEN` sin que se valide el cuerpo ni se
+         *     cambie nada. Se autentica con el access token y no exige la cabecera `Origin`. Solo se cambia el
+         *     color: el nombre no es editable y cualquier otra propiedad del cuerpo se ignora.
+         *
+         *     **Color.** Una clave de la paleta `SubjectColor`. Es único por colegio: si otro tipo del
+         *     colegio ya lo usa, responde `409 MEAL_TYPE_COLOR_IN_USE` y no cambia nada, también si dos
+         *     cambios al mismo color llegan a la vez (lo garantiza un índice único de la base de datos).
+         *     Es idempotente: guardar el color que el tipo ya tiene responde `200`.
+         *
+         *     Un `id` que no es un UUID, que no existe o que es de otro colegio responde `404` igual, sin
+         *     distinguir el caso.
+         *
+         *     Errores de campo (`400`): `color` (`REQUIRED` si falta o es `null`, `INVALID_FORMAT` si no es
+         *     una cadena de la paleta).
+         */
+        patch: operations["changeMealTypeColor"];
         trace?: never;
     };
     "/api/constraints": {
@@ -3523,7 +3563,7 @@ export interface components {
         /**
          * @description Clave del color de la asignatura en el horario, de una paleta cerrada de 12. El fondo y el
          *     color del texto de cada clave los define el frontend, con contraste AA. Dos asignaturas pueden
-         *     compartir color
+         *     compartir color (los tipos de comida, que usan la misma paleta, no)
          * @enum {string}
          */
         SubjectColor: "blue" | "indigo" | "purple" | "pink" | "red" | "orange" | "yellow" | "green" | "teal" | "cyan" | "brown" | "gray";
@@ -3627,6 +3667,12 @@ export interface components {
             id: string;
             /** @description Nombre ya limpio (NFC, sin espacios en los extremos y con los interiores colapsados), de 1 a 100 caracteres */
             name: string;
+            /**
+             * @description Color del tipo de comida, de la misma paleta cerrada de 12 que las asignaturas. A diferencia
+             *     de las asignaturas, **es único por colegio** (por eso un colegio tiene como mucho 12 tipos).
+             *     Lo asigna el servidor al dar de alta el tipo y se cambia con `PATCH /api/meal-types/{id}`.
+             */
+            color: components["schemas"]["SubjectColor"];
             /** Format: date-time */
             createdAt: string;
         };
@@ -3637,6 +3683,12 @@ export interface components {
              * @example Sin gluten
              */
             name: string;
+        };
+        /** @description Solo se lee `color`; cualquier otra propiedad se ignora. */
+        ChangeMealTypeColorRequest: {
+            color: components["schemas"]["SubjectColor"];
+        } & {
+            [key: string]: unknown;
         };
         MealTypeResponse: {
             /** @constant */
@@ -3910,7 +3962,7 @@ export interface components {
          * @description Código de error estable que el frontend traduce por i18n
          * @enum {string}
          */
-        ErrorCode: "NOT_FOUND" | "INVALID_JSON" | "PAYLOAD_TOO_LARGE" | "UNSUPPORTED_MEDIA_TYPE" | "INTERNAL_ERROR" | "REQUEST_TIMEOUT" | "DATABASE_UNAVAILABLE" | "VALIDATION_ERROR" | "EMAIL_ALREADY_REGISTERED" | "SCHOOL_ALREADY_REGISTERED" | "CAPTCHA_CHALLENGE_REQUIRED" | "CAPTCHA_FAILED" | "TOO_MANY_REQUESTS" | "INVALID_SESSION" | "ORIGIN_NOT_ALLOWED" | "CAPTCHA_UNAVAILABLE" | "INVALID_CREDENTIALS" | "ACCOUNT_SUSPENDED" | "FORBIDDEN" | "LAST_ADMIN_REQUIRED" | "CANNOT_SUSPEND_SELF" | "USER_NOT_ACTIVE" | "ACCESS_LINK_INVALID" | "COURSE_ALREADY_EXISTS" | "COURSE_CHANGED" | "CLASS_ALREADY_HAS_TUTOR" | "PROFESSOR_ALREADY_TUTOR" | "CALENDAR_ALREADY_EXISTS" | "SUBJECT_ALREADY_EXISTS" | "SUBJECT_CODE_ALREADY_EXISTS" | "MEAL_TYPE_ALREADY_EXISTS" | "COURSE_HAS_NO_CALENDAR" | "SCHEDULE_NOT_READY" | "GENERATION_IN_PROGRESS" | "GENERATION_NOT_CANCELLABLE" | "SCHEDULE_NOT_DRAFT" | "DINING_CALENDAR_ALREADY_EXISTS" | "DINING_CALENDAR_ALREADY_ACTIVE" | "DINING_CALENDAR_ARCHIVED" | "DINING_DAY_NOT_OPEN" | "DINING_CALENDAR_DAYS_WITHOUT_LIST";
+        ErrorCode: "NOT_FOUND" | "INVALID_JSON" | "PAYLOAD_TOO_LARGE" | "UNSUPPORTED_MEDIA_TYPE" | "INTERNAL_ERROR" | "REQUEST_TIMEOUT" | "DATABASE_UNAVAILABLE" | "VALIDATION_ERROR" | "EMAIL_ALREADY_REGISTERED" | "SCHOOL_ALREADY_REGISTERED" | "CAPTCHA_CHALLENGE_REQUIRED" | "CAPTCHA_FAILED" | "TOO_MANY_REQUESTS" | "INVALID_SESSION" | "ORIGIN_NOT_ALLOWED" | "CAPTCHA_UNAVAILABLE" | "INVALID_CREDENTIALS" | "ACCOUNT_SUSPENDED" | "FORBIDDEN" | "LAST_ADMIN_REQUIRED" | "CANNOT_SUSPEND_SELF" | "USER_NOT_ACTIVE" | "ACCESS_LINK_INVALID" | "COURSE_ALREADY_EXISTS" | "COURSE_CHANGED" | "CLASS_ALREADY_HAS_TUTOR" | "PROFESSOR_ALREADY_TUTOR" | "CALENDAR_ALREADY_EXISTS" | "SUBJECT_ALREADY_EXISTS" | "SUBJECT_CODE_ALREADY_EXISTS" | "MEAL_TYPE_ALREADY_EXISTS" | "MEAL_TYPE_COLOR_IN_USE" | "MEAL_TYPE_LIMIT_REACHED" | "COURSE_HAS_NO_CALENDAR" | "SCHEDULE_NOT_READY" | "GENERATION_IN_PROGRESS" | "GENERATION_NOT_CANCELLABLE" | "SCHEDULE_NOT_DRAFT" | "DINING_CALENDAR_ALREADY_EXISTS" | "DINING_CALENDAR_ALREADY_ACTIVE" | "DINING_CALENDAR_ARCHIVED" | "DINING_DAY_NOT_OPEN" | "DINING_CALENDAR_DAYS_WITHOUT_LIST";
         ErrorResponse: {
             /** @constant */
             success: false;
@@ -4246,6 +4298,27 @@ export interface components {
                  *       "error": {
                  *         "code": "FORBIDDEN",
                  *         "message": "No tienes permiso para realizar esta operación"
+                 *       }
+                 *     }
+                 */
+                "application/json": components["schemas"]["ErrorResponse"];
+            };
+        };
+        /**
+         * @description El tipo de comida no existe en el colegio del administrador: el identificador es de otro
+         *     colegio, no existe o no es un UUID. No se distingue el caso.
+         */
+        MealTypeNotFound: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "success": false,
+                 *       "error": {
+                 *         "code": "NOT_FOUND",
+                 *         "message": "El tipo de comida no existe"
                  *       }
                  *     }
                  */
@@ -4848,6 +4921,11 @@ export interface components {
          *     (`404`), igual que el de otro colegio.
          */
         UserId: string;
+        /**
+         * @description Identificador del tipo de comida. Un valor que no es un UUID se trata como un tipo inexistente
+         *     (`404`), igual que el de otro colegio.
+         */
+        MealTypeId: string;
         /**
          * @description Identificador de la invitación. Un valor que no es un UUID se trata como una invitación
          *     inexistente (`404`), igual que la de otro colegio.
@@ -7053,11 +7131,13 @@ export interface operations {
                      *           {
                      *             "id": "0192f5a0-0000-7000-8000-0000000000f1",
                      *             "name": "Sin gluten",
+                     *             "color": "blue",
                      *             "createdAt": "2026-12-19T09:30:00.000Z"
                      *           },
                      *           {
                      *             "id": "0192f5a0-0000-7000-8000-0000000000f2",
                      *             "name": "Vegetariana",
+                     *             "color": "indigo",
                      *             "createdAt": "2026-12-19T09:31:00.000Z"
                      *           }
                      *         ]
@@ -7105,6 +7185,7 @@ export interface operations {
                      *         "mealType": {
                      *           "id": "0192f5a0-0000-7000-8000-0000000000f1",
                      *           "name": "Sin gluten",
+                     *           "color": "blue",
                      *           "createdAt": "2026-12-19T09:30:00.000Z"
                      *         }
                      *       }
@@ -7117,9 +7198,76 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             /**
-             * @description Ya existe en el colegio un tipo de comida con ese nombre (sin distinguir mayúsculas ni
-             *     espacios sobrantes, distinguiendo las tildes). No se crea nada.
+             * @description No se crea nada. Dos motivos, que se distinguen por `error.code`:
+             *     - `MEAL_TYPE_ALREADY_EXISTS`: ya existe en el colegio un tipo de comida con ese nombre (sin
+             *       distinguir mayúsculas ni espacios sobrantes, distinguiendo las tildes). Manda sobre el otro
+             *       aunque no queden colores.
+             *     - `MEAL_TYPE_LIMIT_REACHED`: el colegio ya tiene 12 tipos, uno por color de la paleta.
              */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    changeMealTypeColor: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description Identificador del tipo de comida. Un valor que no es un UUID se trata como un tipo inexistente
+                 *     (`404`), igual que el de otro colegio.
+                 */
+                id: components["parameters"]["MealTypeId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "color": "orange"
+                 *     }
+                 */
+                "application/json": components["schemas"]["ChangeMealTypeColorRequest"];
+            };
+        };
+        responses: {
+            /** @description Tipo de comida con su color tal como quedó guardado */
+            200: {
+                headers: {
+                    "Cache-Control": components["headers"]["NoStore"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "success": true,
+                     *       "data": {
+                     *         "mealType": {
+                     *           "id": "0192f5a0-0000-7000-8000-0000000000f1",
+                     *           "name": "Sin gluten",
+                     *           "color": "orange",
+                     *           "createdAt": "2026-12-19T09:30:00.000Z"
+                     *         }
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["MealTypeResponse"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["MealTypeNotFound"];
+            /** @description Otro tipo de comida del colegio ya usa ese color. No cambia nada. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -7129,8 +7277,8 @@ export interface operations {
                      * @example {
                      *       "success": false,
                      *       "error": {
-                     *         "code": "MEAL_TYPE_ALREADY_EXISTS",
-                     *         "message": "Ya existe un tipo de comida con ese nombre en el colegio"
+                     *         "code": "MEAL_TYPE_COLOR_IN_USE",
+                     *         "message": "Otro tipo de comida del colegio ya usa ese color"
                      *       }
                      *     }
                      */
