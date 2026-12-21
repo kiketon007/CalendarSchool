@@ -189,8 +189,9 @@ describe('settings: meal types', () => {
               body: { color: 'indigo' },
               failOnStatusCode: false,
             }).then((response) => {
+              const body = response.body as { error: { code: string } };
               expect(response.status).to.equal(409);
-              expect(response.body.error.code).to.equal('MEAL_TYPE_COLOR_IN_USE');
+              expect(body.error.code).to.equal('MEAL_TYPE_COLOR_IN_USE');
             });
           });
       });
