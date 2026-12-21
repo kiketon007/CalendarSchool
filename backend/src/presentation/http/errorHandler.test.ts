@@ -17,7 +17,12 @@ import {
 import { AccessLinkInvalid, InvitationNotFound } from '../../domain/accessLink/accessLinkErrors.js';
 import { CalendarAlreadyExists, CalendarNotFound } from '../../domain/calendar/calendarErrors.js';
 import { CourseAlreadyExists } from '../../domain/course/courseErrors.js';
-import { MealTypeAlreadyExists } from '../../domain/mealType/mealTypeErrors.js';
+import {
+  MealTypeAlreadyExists,
+  MealTypeColorInUse,
+  MealTypeLimitReached,
+  MealTypeNotFound,
+} from '../../domain/mealType/mealTypeErrors.js';
 import {
   SubjectAlreadyExists,
   SubjectCodeAlreadyExists,
@@ -567,6 +572,36 @@ describe('meal type errors', () => {
     });
     expect(output()).toBe('');
   });
+
+  it.each([
+    [
+      new MealTypeColorInUse(),
+      409,
+      'MEAL_TYPE_COLOR_IN_USE',
+      'Otro tipo de comida del colegio ya usa ese color',
+    ],
+    [
+      new MealTypeLimitReached(),
+      409,
+      'MEAL_TYPE_LIMIT_REACHED',
+      'El colegio ya tiene el máximo de 12 tipos de comida, uno por color',
+    ],
+    [new MealTypeNotFound(), 404, 'NOT_FOUND', 'El tipo de comida no existe'],
+  ])(
+    'responds %o with %i %s and does not log it as a server error',
+    async (error, status, code, message) => {
+      const { logger, output } = captureLogger();
+      const failingApp = express();
+      failingApp.patch('/api/meal-types/x', () => Promise.reject(error));
+      failingApp.use(errorHandler(logger));
+
+      const response = await request(failingApp).patch('/api/meal-types/x');
+
+      expect(response.status).toBe(status);
+      expect(response.body).toEqual({ success: false, error: { code, message } });
+      expect(output()).toBe('');
+    },
+  );
 });
 
 describe('invitation errors', () => {

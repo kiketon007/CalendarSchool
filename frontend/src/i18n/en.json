@@ -1269,6 +1269,25 @@
       "adding": "Adding…"
     },
     "added": "Meal type “{{name}}” added",
+    "limitReached": "You have reached the maximum of {{count}} meal types, one per color",
+    "color": {
+      "change": "Change color",
+      "changeFor": "Change color of {{name}}",
+      "title": "Color of {{name}}",
+      "legend": "Color",
+      "inUse": "In use: {{name}}",
+      "noneFree": "No free colors left: every color is in use by other meal types",
+      "save": "Save",
+      "saving": "Saving…",
+      "cancel": "Cancel",
+      "close": "Close",
+      "changed": "Color of “{{name}}” changed to {{color}}",
+      "errors": {
+        "inUse": "Another meal type already uses that color; choose another one",
+        "notFound": "This meal type no longer exists",
+        "unavailable": "The color could not be changed. Please try again."
+      }
+    },
     "errors": {
       "REQUIRED": "Enter the name of the meal type.",
       "INVALID_LENGTH": "The name cannot be longer than 100 characters.",

@@ -88,6 +88,24 @@ $day-panel-bg: #fafaff;
   min-height: 2.75rem;
 }
 
+// Selector del color de un tipo de comida (modal «Cambiar color»): una opción por fila, de 44 px de alto como
+// mínimo (WCAG 2.5.8), con el «En uso: …» a continuación de su nombre y partiéndose en pantallas estrechas.
+.cs-color-option {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 0.75rem;
+  min-height: 2.75rem;
+
+  .form-check {
+    margin-bottom: 0;
+  }
+
+  .form-check-label {
+    padding-block: 0.5rem;
+  }
+}
+
 // Etiqueta de una sección dentro de una tarjeta (no es un encabezado); 12 px es el mínimo legible.
 .cs-section-label {
   margin-bottom: 0.5rem;

@@ -684,7 +684,7 @@ describe('generated API types', () => {
     }>();
   });
 
-  it('describe the meal types of the school, which only an administrator reads and creates', () => {
+  it('describe the meal types of the school, which only an administrator reads, creates and recolors', () => {
     type List = paths['/api/meal-types']['get'];
     type Create = paths['/api/meal-types']['post'];
     expectTypeOf<keyof List['responses']>().toEqualTypeOf<200 | 401 | 403 | 500 | 503>();
@@ -704,8 +704,22 @@ describe('generated API types', () => {
     expectTypeOf<Schemas['MealType']>().toEqualTypeOf<{
       id: string;
       name: string;
+      color: Schemas['SubjectColor'];
       createdAt: string;
     }>();
+    type ChangeColor = paths['/api/meal-types/{id}']['patch'];
+    expectTypeOf<keyof ChangeColor['responses']>().toEqualTypeOf<
+      200 | 400 | 401 | 403 | 404 | 409 | 500 | 503
+    >();
+    expectTypeOf<ChangeColor['responses'][200]['content']['application/json']>().toEqualTypeOf<
+      Schemas['MealTypeResponse']
+    >();
+    expectTypeOf<ChangeColor['requestBody']['content']['application/json']>().toEqualTypeOf<
+      Schemas['ChangeMealTypeColorRequest']
+    >();
+    expectTypeOf<Schemas['ChangeMealTypeColorRequest']['color']>().toEqualTypeOf<
+      Schemas['SubjectColor']
+    >();
     expectTypeOf<Schemas['MealTypeResponse']['data']>().toEqualTypeOf<{
       mealType: Schemas['MealType'];
     }>();
@@ -713,6 +727,8 @@ describe('generated API types', () => {
       mealTypes: Schemas['MealType'][];
     }>();
     expectTypeOf<'MEAL_TYPE_ALREADY_EXISTS'>().toExtend<Schemas['ErrorCode']>();
+    expectTypeOf<'MEAL_TYPE_COLOR_IN_USE'>().toExtend<Schemas['ErrorCode']>();
+    expectTypeOf<'MEAL_TYPE_LIMIT_REACHED'>().toExtend<Schemas['ErrorCode']>();
   });
 
   it('describe the workload of a course, which only an administrator changes', () => {

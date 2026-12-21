@@ -45,6 +45,11 @@ const page = () => cy.get('[data-testid="settings-page"]');
 const nameField = () => cy.get('#meal-type-name');
 const addButton = () => page().contains('button', es.mealTypes.form.add);
 const items = () => page().find(`ul[aria-labelledby="meal-types-title"] > li`);
+const itemNames = () => page().find('[data-testid="meal-type-name"]');
+const changeColorButton = (name: string) =>
+  page().find(`button[aria-label="Cambiar color de ${name}"]`);
+const colorDialog = () => cy.get('[role="dialog"]');
+const colorOption = (name: string) => colorDialog().contains('label', name);
 const navigation = () => cy.get(`nav[aria-label="${es.header.navigation}"]`);
 
 function expectNoHorizontalScroll() {
@@ -83,9 +88,12 @@ describe('settings: meal types', () => {
     addButton().click();
     cy.wait('@createMealType').its('response.statusCode').should('equal', 201);
 
-    items().then((rows) => {
-      expect([...rows].map((row) => row.textContent)).to.deep.equal(['halal', 'Vegetariana']);
+    itemNames().then((names) => {
+      expect([...names].map((name) => name.textContent)).to.deep.equal(['halal', 'Vegetariana']);
     });
+    // El primer tipo creado recibe el primer color de la paleta y el segundo, el siguiente.
+    items().eq(0).should('contain', 'Añil');
+    items().eq(1).should('contain', 'Azul');
     page().should('contain', '2 tipos de comida');
     page().should('not.contain', es.mealTypes.empty);
 
@@ -100,6 +108,93 @@ describe('settings: meal types', () => {
     cy.wait('@listMealTypes');
     items().should('have.length', 2);
     page().should('contain', 'Vegetariana').and('contain', 'halal');
+    items().eq(0).should('contain', 'Añil');
+  });
+
+  it('changes the color of a meal type without being able to pick the one of another', () => {
+    registerViaApi(uniqueAdmin());
+    cy.visit('/configuracion');
+    cy.wait('@listMealTypes');
+    for (const name of ['Halal', 'Vegetariana']) {
+      nameField().type(name);
+      addButton().click();
+      cy.wait('@createMealType').its('response.statusCode').should('equal', 201);
+    }
+    cy.intercept('PATCH', '/api/meal-types/*').as('changeColor');
+
+    changeColorButton('Halal').click();
+
+    colorDialog().should('contain', 'Color de Halal');
+    colorDialog().contains('legend', es.mealTypes.color.legend);
+    colorDialog().find('input#meal-type-color-blue').should('be.checked');
+    colorDialog().find('input[type="radio"]').should('have.length', 12);
+    // El color de «Vegetariana» (Añil) está en uso: deshabilitado y con quién lo usa.
+    colorDialog().find('input#meal-type-color-indigo').should('be.disabled');
+    colorDialog().should('contain', 'En uso: Vegetariana');
+
+    colorOption('Naranja').click();
+    colorDialog().contains('button', es.mealTypes.color.save).click();
+    cy.wait('@changeColor').its('response.statusCode').should('equal', 200);
+
+    colorDialog().should('not.exist');
+    page().should('contain', 'Color de «Halal» cambiado a Naranja');
+    items().eq(0).should('contain', 'Naranja');
+    changeColorButton('Halal').should('have.focus');
+
+    cy.reload();
+    cy.wait('@listMealTypes');
+    items().eq(0).should('contain', 'Naranja');
+  });
+
+  it('closes the color dialog with Escape without changing anything', () => {
+    registerViaApi(uniqueAdmin());
+    cy.visit('/configuracion');
+    cy.wait('@listMealTypes');
+    nameField().type('Halal');
+    addButton().click();
+    cy.wait('@createMealType');
+    cy.intercept('PATCH', '/api/meal-types/*').as('changeColor');
+
+    changeColorButton('Halal').click();
+    colorOption('Rosa').click();
+    cy.get('body').type('{esc}');
+
+    colorDialog().should('not.exist');
+    items().eq(0).should('contain', 'Azul');
+    changeColorButton('Halal').should('have.focus');
+    cy.get('@changeColor.all').should('have.length', 0);
+  });
+
+  it('answers 409 to a color another meal type already has when the API is called directly', () => {
+    registerViaApi(uniqueAdmin());
+    cy.visit('/configuracion');
+    cy.wait('@listMealTypes');
+    for (const name of ['Halal', 'Vegetariana']) {
+      nameField().type(name);
+      addButton().click();
+      cy.wait('@createMealType');
+    }
+    cy.request({ method: 'POST', url: '/api/auth/refresh', headers: { Origin: APP_ORIGIN } })
+      .its('body.data.session.accessToken')
+      .then((token: string) => {
+        const headers = { Authorization: `Bearer ${token}` };
+        cy.request({ url: '/api/meal-types', headers })
+          .its('body.data.mealTypes')
+          .then((mealTypes: { id: string; name: string }[]) => {
+            const halal = mealTypes.find(({ name }) => name === 'Halal');
+            cy.request({
+              method: 'PATCH',
+              url: `/api/meal-types/${String(halal?.id)}`,
+              headers,
+              body: { color: 'indigo' },
+              failOnStatusCode: false,
+            }).then((response) => {
+              const body = response.body as { error: { code: string } };
+              expect(response.status).to.equal(409);
+              expect(body.error.code).to.equal('MEAL_TYPE_COLOR_IN_USE');
+            });
+          });
+      });
   });
 
   it('validates the name in the browser without sending anything', () => {
@@ -181,6 +276,16 @@ describe('settings: meal types', () => {
       items().should('have.length', 1);
       expectNoHorizontalScroll();
       addButton().invoke('outerHeight').should('be.at.least', 44);
+      changeColorButton('a'.repeat(100)).invoke('outerHeight').should('be.at.least', 44);
+
+      changeColorButton('a'.repeat(100)).click();
+      colorDialog().should('be.visible');
+      expectNoHorizontalScroll();
+      colorDialog()
+        .find('.cs-color-option')
+        .first()
+        .invoke('outerHeight')
+        .should('be.at.least', 44);
     });
   });
 });

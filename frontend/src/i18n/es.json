@@ -1269,6 +1269,25 @@
       "adding": "Añadiendo…"
     },
     "added": "Tipo de comida «{{name}}» añadido",
+    "limitReached": "Has llegado al máximo de {{count}} tipos de comida, uno por color",
+    "color": {
+      "change": "Cambiar color",
+      "changeFor": "Cambiar color de {{name}}",
+      "title": "Color de {{name}}",
+      "legend": "Color",
+      "inUse": "En uso: {{name}}",
+      "noneFree": "No quedan colores libres: todos los colores están en uso por otros tipos de comida",
+      "save": "Guardar",
+      "saving": "Guardando…",
+      "cancel": "Cancelar",
+      "close": "Cerrar",
+      "changed": "Color de «{{name}}» cambiado a {{color}}",
+      "errors": {
+        "inUse": "Ese color ya lo usa otro tipo de comida; elige otro",
+        "notFound": "Este tipo de comida ya no existe",
+        "unavailable": "No se ha podido cambiar el color. Inténtalo de nuevo."
+      }
+    },
     "errors": {
       "REQUIRED": "Escribe el nombre del tipo de comida.",
       "INVALID_LENGTH": "El nombre no puede tener más de 100 caracteres.",

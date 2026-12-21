@@ -32,6 +32,7 @@ import type { CreateCalendar } from './application/calendars/createCalendar.js';
 import type { GetCalendar } from './application/calendars/getCalendar.js';
 import type { ListCalendars } from './application/calendars/listCalendars.js';
 import type { UpdateCalendar } from './application/calendars/updateCalendar.js';
+import type { ChangeMealTypeColor } from './application/mealTypes/changeMealTypeColor.js';
 import type { CreateMealType } from './application/mealTypes/createMealType.js';
 import type { ListMealTypes } from './application/mealTypes/listMealTypes.js';
 import type { CreateSubject } from './application/subjects/createSubject.js';
@@ -170,6 +171,7 @@ export interface AppDependencies {
   listSubjects: Pick<ListSubjects, 'execute'>;
   createMealType: Pick<CreateMealType, 'execute'>;
   listMealTypes: Pick<ListMealTypes, 'execute'>;
+  changeMealTypeColor: Pick<ChangeMealTypeColor, 'execute'>;
   listConstraints: Pick<ListConstraints, 'execute'>;
   getScheduleReadiness: Pick<GetScheduleReadiness, 'execute'>;
   startGeneration: Pick<StartGeneration, 'execute'>;
@@ -274,6 +276,7 @@ export function createApp({
   listSubjects,
   createMealType,
   listMealTypes,
+  changeMealTypeColor,
   listConstraints,
   getScheduleReadiness,
   startGeneration,
@@ -483,7 +486,13 @@ export function createApp({
   // Los tipos de comida del colegio (US-CONFIG-MEALS): solo para el `ADMIN`, también la lectura.
   api.use(
     '/meal-types',
-    mealTypesRouter({ authenticateRequest, createMealType, listMealTypes, logger }),
+    mealTypesRouter({
+      authenticateRequest,
+      createMealType,
+      listMealTypes,
+      changeMealTypeColor,
+      logger,
+    }),
   );
   // El listado de las reglas de reparto del colegio (US20): solo lectura para los dos roles.
   api.use('/constraints', constraintsRouter({ authenticateRequest, listConstraints, logger }));

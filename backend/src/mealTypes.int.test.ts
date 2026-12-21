@@ -79,9 +79,16 @@ const createMealType = (app: App, accessToken: string, body: unknown) =>
 const listMealTypes = (app: App, accessToken: string) =>
   request(app).get('/api/meal-types').set('Authorization', `Bearer ${accessToken}`);
 
+const changeColor = (app: App, accessToken: string, id: string, body: unknown) =>
+  request(app)
+    .patch(`/api/meal-types/${id}`)
+    .set('Authorization', `Bearer ${accessToken}`)
+    .send(body as object);
+
 interface MealTypeBody {
   id: string;
   name: string;
+  color: string;
   createdAt: string;
 }
 
@@ -89,6 +96,10 @@ const mealTypeOf = (response: request.Response) =>
   (response.body as { data: { mealType: MealTypeBody } }).data.mealType;
 const namesOf = (response: request.Response) =>
   (response.body as { data: { mealTypes: MealTypeBody[] } }).data.mealTypes.map(({ name }) => name);
+const colorsOf = (response: request.Response) =>
+  (response.body as { data: { mealTypes: MealTypeBody[] } }).data.mealTypes
+    .map(({ name, color }) => [name, color] as const)
+    .sort(([first], [second]) => (first < second ? -1 : 1));
 const errorOf = (response: request.Response) =>
   (response.body as { error: { code: string; details?: { field: string; code: string }[] } }).error;
 
@@ -127,6 +138,7 @@ describe('meal types against the test database', () => {
     expect(mealTypeOf(response)).toEqual({
       id: expect.stringMatching(/^[0-9a-f-]{36}$/),
       name: 'Sin gluten',
+      color: 'blue',
       createdAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T/),
     });
     const stored = await testPrisma.mealType.findMany();
@@ -276,5 +288,291 @@ describe('meal types against the test database', () => {
     expect(log).not.toContain('uno@example.com');
     expect(log).not.toContain(PASSWORD);
     expect(log).not.toContain('García-López');
+  });
+});
+
+/** Da de alta `count` tipos («Tipo 01»…) y devuelve sus respuestas, de uno en uno para que el color sea el del orden. */
+async function createMany(app: App, accessToken: string, count: number) {
+  const created: MealTypeBody[] = [];
+  for (let index = 1; index <= count; index += 1) {
+    const response = await createMealType(app, accessToken, {
+      name: `Tipo ${String(index).padStart(2, '0')}`,
+    });
+    expect(response.status).toBe(201);
+    created.push(mealTypeOf(response));
+  }
+  return created;
+}
+
+describe('colors of the meal types against the test database', () => {
+  it('assigns the first free color of the palette to each new type, in order', async () => {
+    const { app } = realApp();
+    const { accessToken } = await adminOf(app, 'CEIP Uno', 'uno@example.com');
+
+    const created = await createMany(app, accessToken, 3);
+
+    expect(created.map(({ color }) => color)).toEqual(['blue', 'indigo', 'purple']);
+    expect(colorsOf(await listMealTypes(app, accessToken))).toEqual([
+      ['Tipo 01', 'blue'],
+      ['Tipo 02', 'indigo'],
+      ['Tipo 03', 'purple'],
+    ]);
+  });
+
+  it('reuses the gap that a color change leaves', async () => {
+    const { app } = realApp();
+    const { accessToken } = await adminOf(app, 'CEIP Uno', 'uno@example.com');
+    const [first] = await createMany(app, accessToken, 3);
+    await changeColor(app, accessToken, (first as MealTypeBody).id, { color: 'orange' });
+
+    const response = await createMealType(app, accessToken, { name: 'Nuevo' });
+
+    expect(mealTypeOf(response).color).toBe('blue');
+  });
+
+  it('ignores a color sent in the creation body', async () => {
+    const { app } = realApp();
+    const { accessToken } = await adminOf(app, 'CEIP Uno', 'uno@example.com');
+
+    const response = await createMealType(app, accessToken, { name: 'Halal', color: 'red' });
+
+    expect(mealTypeOf(response).color).toBe('blue');
+  });
+
+  it('starts the palette again in every school', async () => {
+    const { app } = realApp();
+    const first = await adminOf(app, 'CEIP Uno', 'uno@example.com');
+    const second = await adminOf(app, 'CEIP Dos', 'dos@example.com');
+    await createMealType(app, first.accessToken, { name: 'Halal' });
+
+    const response = await createMealType(app, second.accessToken, { name: 'Vegetariana' });
+
+    expect(mealTypeOf(response).color).toBe('blue');
+  });
+
+  it('answers 409 MEAL_TYPE_LIMIT_REACHED to the thirteenth type and creates nothing', async () => {
+    const { app } = realApp();
+    const { accessToken } = await adminOf(app, 'CEIP Uno', 'uno@example.com');
+    const created = await createMany(app, accessToken, 12);
+    expect(new Set(created.map(({ color }) => color)).size).toBe(12);
+
+    const response = await createMealType(app, accessToken, { name: 'Kosher' });
+
+    expect(response.status).toBe(409);
+    expect(errorOf(response).code).toBe('MEAL_TYPE_LIMIT_REACHED');
+    expect(await testPrisma.mealType.count()).toBe(12);
+  });
+
+  it('answers MEAL_TYPE_ALREADY_EXISTS, not the limit, to a repeated name when the school is full', async () => {
+    const { app } = realApp();
+    const { accessToken } = await adminOf(app, 'CEIP Uno', 'uno@example.com');
+    await createMany(app, accessToken, 12);
+
+    const response = await createMealType(app, accessToken, { name: 'tipo 03' });
+
+    expect(response.status).toBe(409);
+    expect(errorOf(response).code).toBe('MEAL_TYPE_ALREADY_EXISTS');
+  });
+
+  it('gives two different colors to two creations at the same time when two are free', async () => {
+    const { app } = realApp();
+    const { accessToken } = await adminOf(app, 'CEIP Uno', 'uno@example.com');
+    await createMany(app, accessToken, 10);
+
+    const responses = await Promise.all([
+      createMealType(app, accessToken, { name: 'Kosher' }),
+      createMealType(app, accessToken, { name: 'Halal' }),
+    ]);
+
+    expect(responses.map(({ status }) => status)).toEqual([201, 201]);
+    expect(responses.map((response) => mealTypeOf(response).color).sort()).toEqual([
+      'brown',
+      'gray',
+    ]);
+  });
+
+  it('answers 201 and 409 MEAL_TYPE_LIMIT_REACHED to two creations at the same time when one color is left', async () => {
+    const { app } = realApp();
+    const { accessToken } = await adminOf(app, 'CEIP Uno', 'uno@example.com');
+    await createMany(app, accessToken, 11);
+
+    const responses = await Promise.all([
+      createMealType(app, accessToken, { name: 'Kosher' }),
+      createMealType(app, accessToken, { name: 'Halal' }),
+    ]);
+
+    expect(responses.map(({ status }) => status).sort()).toEqual([201, 409]);
+    const rejected = responses.find(({ status }) => status === 409);
+    expect(errorOf(rejected as request.Response).code).toBe('MEAL_TYPE_LIMIT_REACHED');
+    expect(await testPrisma.mealType.count()).toBe(12);
+  });
+});
+
+describe('changing the color of a meal type against the test database', () => {
+  async function schoolWith(count: number) {
+    const realApps = realApp();
+    const admin = await adminOf(realApps.app, 'CEIP Uno', 'uno@example.com');
+    const created = await createMany(realApps.app, admin.accessToken, count);
+    return { ...realApps, ...admin, created };
+  }
+
+  it('changes the color, answers the type and shows it in the list', async () => {
+    const { app, accessToken, created } = await schoolWith(2);
+    const [halal] = created as [MealTypeBody, MealTypeBody];
+
+    const response = await changeColor(app, accessToken, halal.id, { color: 'orange' });
+
+    expect(response.status).toBe(200);
+    expect(response.headers['cache-control']).toBe('no-store');
+    expect(mealTypeOf(response)).toEqual({ ...halal, color: 'orange' });
+    expect(colorsOf(await listMealTypes(app, accessToken))).toEqual([
+      ['Tipo 01', 'orange'],
+      ['Tipo 02', 'indigo'],
+    ]);
+  });
+
+  it('accepts the color the type already has', async () => {
+    const { app, accessToken, created } = await schoolWith(1);
+    const [halal] = created as [MealTypeBody];
+
+    const response = await changeColor(app, accessToken, halal.id, { color: 'blue' });
+
+    expect(response.status).toBe(200);
+    expect(mealTypeOf(response).color).toBe('blue');
+  });
+
+  it('answers 409 MEAL_TYPE_COLOR_IN_USE when another type of the school has the color', async () => {
+    const { app, accessToken, created } = await schoolWith(2);
+    const [halal] = created as [MealTypeBody, MealTypeBody];
+
+    const response = await changeColor(app, accessToken, halal.id, { color: 'indigo' });
+
+    expect(response.status).toBe(409);
+    expect(errorOf(response).code).toBe('MEAL_TYPE_COLOR_IN_USE');
+    expect(colorsOf(await listMealTypes(app, accessToken))).toEqual([
+      ['Tipo 01', 'blue'],
+      ['Tipo 02', 'indigo'],
+    ]);
+  });
+
+  it('accepts a color that another school uses', async () => {
+    const { app, accessToken, created } = await schoolWith(1);
+    const other = await adminOf(app, 'CEIP Dos', 'dos@example.com');
+    await createMealType(app, other.accessToken, { name: 'Vegetariana' });
+    const [halal] = created as [MealTypeBody];
+
+    const response = await changeColor(app, accessToken, halal.id, { color: 'blue' });
+
+    expect(response.status).toBe(200);
+  });
+
+  it('lets only one of two changes to the same color at the same time win', async () => {
+    const { app, accessToken, created } = await schoolWith(2);
+    const [first, second] = created as [MealTypeBody, MealTypeBody];
+
+    const responses = await Promise.all([
+      changeColor(app, accessToken, first.id, { color: 'orange' }),
+      changeColor(app, accessToken, second.id, { color: 'orange' }),
+    ]);
+
+    expect(responses.map(({ status }) => status).sort()).toEqual([200, 409]);
+    expect(await testPrisma.mealType.count({ where: { color: 'orange' } })).toBe(1);
+  });
+
+  it.each([
+    ['a color outside the palette', { color: 'magenta' }, 'INVALID_FORMAT'],
+    ['a color that is not a text', { color: 3 }, 'INVALID_FORMAT'],
+    ['a missing color', {}, 'REQUIRED'],
+    ['a null color', { color: null }, 'REQUIRED'],
+  ])('answers 400 with the field to %s and changes nothing', async (_label, body, code) => {
+    const { app, accessToken, created } = await schoolWith(1);
+    const [halal] = created as [MealTypeBody];
+
+    const response = await changeColor(app, accessToken, halal.id, body);
+
+    expect(response.status).toBe(400);
+    expect(errorOf(response)).toMatchObject({
+      code: 'VALIDATION_ERROR',
+      details: [{ field: 'color', code }],
+    });
+    expect(colorsOf(await listMealTypes(app, accessToken))).toEqual([['Tipo 01', 'blue']]);
+  });
+
+  it('ignores the other properties of the body: the name does not change', async () => {
+    const { app, accessToken, created } = await schoolWith(1);
+    const [halal] = created as [MealTypeBody];
+
+    const response = await changeColor(app, accessToken, halal.id, {
+      color: 'orange',
+      name: 'Otro nombre',
+    });
+
+    expect(response.status).toBe(200);
+    expect(mealTypeOf(response)).toMatchObject({ name: 'Tipo 01', color: 'orange' });
+  });
+
+  it('answers the same 404 to an unknown id, an id of another school and an id that is not a UUID', async () => {
+    const { app, accessToken, created } = await schoolWith(1);
+    const other = await adminOf(app, 'CEIP Dos', 'dos@example.com');
+    const foreign = mealTypeOf(await createMealType(app, other.accessToken, { name: 'Halal' }));
+    const [halal] = created as [MealTypeBody];
+
+    const responses = [
+      await changeColor(app, accessToken, crypto.randomUUID(), { color: 'orange' }),
+      await changeColor(app, accessToken, foreign.id, { color: 'orange' }),
+      await changeColor(app, accessToken, 'not-a-uuid', { color: 'orange' }),
+    ];
+
+    for (const response of responses) {
+      expect(response.status).toBe(404);
+      expect(response.body).toEqual(responses[0]?.body);
+      expect(errorOf(response).code).toBe('NOT_FOUND');
+    }
+    expect(colorsOf(await listMealTypes(app, accessToken))).toEqual([[halal.name, 'blue']]);
+    expect(colorsOf(await listMealTypes(app, other.accessToken))).toEqual([['Halal', 'blue']]);
+  });
+
+  it('answers 403 to a MEMBER before looking at the id or the body, and changes nothing', async () => {
+    const school = await schoolWith(1);
+    const { app, accessToken, created } = school;
+    const memberToken = await memberOf(school, school.schoolId);
+    const [halal] = created as [MealTypeBody];
+
+    const known = await changeColor(app, memberToken, halal.id, { color: 'orange' });
+    const malformed = await changeColor(app, memberToken, 'not-a-uuid', { color: 'magenta' });
+
+    expect(known.status).toBe(403);
+    expect(errorOf(known).code).toBe('FORBIDDEN');
+    expect(malformed.status).toBe(403);
+    expect(colorsOf(await listMealTypes(app, accessToken))).toEqual([['Tipo 01', 'blue']]);
+  });
+
+  it('answers 401 without a session', async () => {
+    const { app, created } = await schoolWith(1);
+    const [halal] = created as [MealTypeBody];
+
+    const response = await request(app)
+      .patch(`/api/meal-types/${halal.id}`)
+      .send({ color: 'orange' });
+
+    expect(response.status).toBe(401);
+    expect(await testPrisma.mealType.count({ where: { color: 'orange' } })).toBe(0);
+  });
+
+  it('logs the change with the id and both colors, and the rejection, without student data', async () => {
+    const { app, logOutput, accessToken, created } = await schoolWith(2);
+    const [first] = created as [MealTypeBody, MealTypeBody];
+
+    await changeColor(app, accessToken, first.id, { color: 'orange' });
+    await changeColor(app, accessToken, first.id, { color: 'indigo' });
+
+    const log = logOutput();
+    expect(log).toContain('MEAL_TYPE_COLOR_CHANGED');
+    expect(log).toContain('"previous_color":"blue"');
+    expect(log).toContain('"color":"orange"');
+    expect(log).toContain('MEAL_TYPE_COLOR_CHANGE_REJECTED');
+    expect(log).toContain('color_in_use');
+    expect(log).not.toContain('uno@example.com');
+    expect(log).not.toContain(PASSWORD);
   });
 });

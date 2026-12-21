@@ -4,7 +4,12 @@ import Button from 'react-bootstrap/Button';
 import Form from 'react-bootstrap/Form';
 import Spinner from 'react-bootstrap/Spinner';
 import { useTranslation } from 'react-i18next';
-import { mealTypesService, type MealType } from '../services/mealTypesService';
+import {
+  MEAL_TYPE_LIMIT,
+  mealTypesService,
+  type MealType,
+  type MealTypeColor,
+} from '../services/mealTypesService';
 import { useSession } from '../session/SessionProvider';
 import { sortMealTypes } from '../utils/mealTypeOrder';
 import {
@@ -14,6 +19,8 @@ import {
   type FieldErrorCode,
 } from '../validation/mealTypeValidation';
 import { ListSection } from './ListSection';
+import { MealTypeColorModal } from './MealTypeColorModal';
+import { SubjectColorSwatch } from './SubjectColorSwatch';
 
 type ListState =
   { status: 'loading' } | { status: 'loaded'; mealTypes: MealType[] } | { status: 'error' };
@@ -24,6 +31,7 @@ type NameError = FieldErrorCode | 'alreadyExists';
 const TITLE_ID = 'meal-types-title';
 const NAME_ID = 'meal-type-name';
 const NAME_ERROR_ID = 'meal-type-name-error';
+const LIMIT_ID = 'meal-type-limit';
 
 interface MealTypesSectionProps {
   /** El servidor respondió `403`: el rol cambió con la página abierta. Quien monta la sección decide cómo salir. */
@@ -34,8 +42,10 @@ interface MealTypesSectionProps {
  * Tipos de comida del colegio (US-CONFIG-MEALS), solo para administradores: el listado (ordenado por el
  * servidor con las reglas del castellano) y el formulario para dar de alta uno. Pide la lista una sola vez
  * y, tras un alta, inserta el tipo devuelto en su sitio sin volver a pedirla, vacía el campo y le devuelve
- * el foco para encadenar altas. No edita ni borra. Un fallo de la lista o del alta se avisa aquí, sin
- * afectar a la página que la monta.
+ * el foco para encadenar altas. No edita el nombre ni borra. Cada fila muestra el color del tipo
+ * (US-CONFIG-MEALS_b) con su nombre escrito y un botón «Cambiar color» que abre un modal; el color es único
+ * en el colegio, así que con 12 tipos el formulario de alta se deshabilita. Un fallo de la lista o del alta se
+ * avisa aquí, sin afectar a la página que la monta.
  */
 export function MealTypesSection({ onForbidden }: MealTypesSectionProps) {
   const { t } = useTranslation();
@@ -46,6 +56,13 @@ export function MealTypesSection({ onForbidden }: MealTypesSectionProps) {
   const [nameError, setNameError] = useState<NameError | null>(null);
   const [createFailed, setCreateFailed] = useState(false);
   const [addedName, setAddedName] = useState<string | null>(null);
+  const [limitAlert, setLimitAlert] = useState(false);
+  // Tipo cuyo color se cambia y si el modal está a la vista (el tipo se conserva al cerrar, mientras se oculta).
+  const [colorTarget, setColorTarget] = useState<MealType | null>(null);
+  const [colorOpen, setColorOpen] = useState(false);
+  const [colorChange, setColorChange] = useState<{ name: string; color: MealTypeColor } | null>(
+    null,
+  );
   const [isSubmitting, setIsSubmitting] = useState(false);
   const nameInput = useRef<HTMLInputElement>(null);
   // Guarda síncrona contra el doble envío (el estado no se actualiza entre dos pulsaciones del mismo ciclo);
@@ -89,6 +106,41 @@ export function MealTypesSection({ onForbidden }: MealTypesSectionProps) {
     });
   }, [attempt, authorizedFetch, onForbidden]);
 
+  /**
+   * Vuelve a leer la lista sin pasar por «Cargando»: se usa con el modal abierto, cuando lo que muestra puede
+   * estar desfasado. Si falla, se deja lo que había; el siguiente intento de guardar lo avisará.
+   */
+  function refreshList() {
+    void mealTypesService.list(authorizedFetch).then((outcome) => {
+      if (!mounted.current) {
+        return;
+      }
+      if (outcome.status === 'loaded') {
+        setList({ status: 'loaded', mealTypes: sortMealTypes(outcome.mealTypes) });
+      } else if (outcome.status === 'forbidden') {
+        onForbidden();
+      }
+    });
+  }
+
+  function onColorChanged(changed: MealType) {
+    setList((current) =>
+      current.status === 'loaded'
+        ? {
+            status: 'loaded',
+            mealTypes: sortMealTypes(
+              current.mealTypes.map((mealType) =>
+                mealType.id === changed.id ? changed : mealType,
+              ),
+            ),
+          }
+        : current,
+    );
+    setAddedName(null);
+    setColorChange({ name: changed.name, color: changed.color });
+    setColorOpen(false);
+  }
+
   function retry() {
     setList({ status: 'loading' });
     setAttempt((current) => current + 1);
@@ -105,6 +157,8 @@ export function MealTypesSection({ onForbidden }: MealTypesSectionProps) {
       return;
     }
     setAddedName(null);
+    setColorChange(null);
+    setLimitAlert(false);
     setCreateFailed(false);
 
     const invalid = validateMealTypeName(name);
@@ -135,6 +189,7 @@ export function MealTypesSection({ onForbidden }: MealTypesSectionProps) {
             : current,
         );
         setName('');
+        setColorChange(null);
         setAddedName(outcome.mealType.name);
         nameInput.current?.focus();
         break;
@@ -152,6 +207,12 @@ export function MealTypesSection({ onForbidden }: MealTypesSectionProps) {
       case 'alreadyExists':
         failOnName('alreadyExists');
         break;
+      case 'limitReached':
+        // Otro administrador completó los 12 con la página abierta: se avisa y se vuelve a leer la lista, que
+        // deja el formulario deshabilitado. Lo escrito se conserva.
+        setLimitAlert(true);
+        refreshList();
+        break;
       case 'forbidden':
         onForbidden();
         break;
@@ -164,6 +225,7 @@ export function MealTypesSection({ onForbidden }: MealTypesSectionProps) {
   }
 
   const mealTypes = list.status === 'loaded' ? list.mealTypes : [];
+  const atLimit = mealTypes.length >= MEAL_TYPE_LIMIT;
 
   return (
     <ListSection
@@ -181,9 +243,14 @@ export function MealTypesSection({ onForbidden }: MealTypesSectionProps) {
                 type="text"
                 autoComplete="off"
                 value={name}
+                disabled={atLimit}
                 isInvalid={nameError !== null}
                 aria-invalid={nameError !== null}
-                aria-describedby={nameError ? NAME_ERROR_ID : undefined}
+                aria-describedby={
+                  [nameError ? NAME_ERROR_ID : null, atLimit || limitAlert ? LIMIT_ID : null]
+                    .filter(Boolean)
+                    .join(' ') || undefined
+                }
                 onChange={(event) => {
                   setName(event.target.value);
                 }}
@@ -194,10 +261,15 @@ export function MealTypesSection({ onForbidden }: MealTypesSectionProps) {
                 </Form.Control.Feedback>
               )}
             </div>
-            <Button type="submit" disabled={isSubmitting} className="cs-form-action">
+            <Button type="submit" disabled={isSubmitting || atLimit} className="cs-form-action">
               {isSubmitting ? t('mealTypes.form.adding') : t('mealTypes.form.add')}
             </Button>
           </div>
+          {(atLimit || limitAlert) && (
+            <Form.Text id={LIMIT_ID} role={limitAlert ? 'alert' : undefined} className="d-block">
+              {t('mealTypes.limitReached', { count: MEAL_TYPE_LIMIT })}
+            </Form.Text>
+          )}
         </Form.Group>
       </Form>
 
@@ -210,6 +282,16 @@ export function MealTypesSection({ onForbidden }: MealTypesSectionProps) {
       {addedName !== null && (
         <p role="status" className="text-success-emphasis text-break">
           {t('mealTypes.added', { name: addedName })}
+        </p>
+      )}
+
+      {colorChange !== null && (
+        <p role="status" className="text-success-emphasis text-break">
+          {t('mealTypes.color.changed', {
+            name: colorChange.name,
+            color: t(`subjects.colors.${colorChange.color}`),
+            interpolation: { escapeValue: false },
+          })}
         </p>
       )}
 
@@ -234,12 +316,48 @@ export function MealTypesSection({ onForbidden }: MealTypesSectionProps) {
       {mealTypes.length > 0 && (
         <ul aria-labelledby={TITLE_ID} className="list-unstyled mb-0">
           {mealTypes.map((mealType) => (
-            <li key={mealType.id} className="cs-list-item text-break">
-              {mealType.name}
+            <li
+              key={mealType.id}
+              className="cs-list-item d-flex flex-wrap align-items-center gap-2 gap-sm-3"
+            >
+              <span className="text-break me-auto" data-testid="meal-type-name">
+                {mealType.name}
+              </span>
+              <span className="d-inline-flex align-items-center gap-2">
+                <SubjectColorSwatch color={mealType.color} decorative />
+                <span>{t(`subjects.colors.${mealType.color}`)}</span>
+              </span>
+              <Button
+                variant="outline-secondary"
+                size="sm"
+                className="cs-form-action"
+                aria-label={t('mealTypes.color.changeFor', {
+                  name: mealType.name,
+                  interpolation: { escapeValue: false },
+                })}
+                onClick={() => {
+                  setColorTarget(mealType);
+                  setColorOpen(true);
+                }}
+              >
+                {t('mealTypes.color.change')}
+              </Button>
             </li>
           ))}
         </ul>
       )}
+
+      <MealTypeColorModal
+        show={colorOpen}
+        mealType={colorTarget}
+        mealTypes={mealTypes}
+        onClose={() => {
+          setColorOpen(false);
+        }}
+        onChanged={onColorChanged}
+        onStale={refreshList}
+        onForbidden={onForbidden}
+      />
     </ListSection>
   );
 }
