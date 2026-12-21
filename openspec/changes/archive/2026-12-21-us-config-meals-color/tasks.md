@@ -182,7 +182,7 @@
 
 ## 13. Despliegue y comprobación en producción
 
-- [ ] 13.1 Antes de integrar, comprobar en producción (consulta de solo lectura) que ningún colegio tiene más de 12 tipos de comida
-- [ ] 13.2 Abrir la PR con los grupos 0–12 y, tras integrarla la persona usuaria, verificar el despliegue automático (con la migración) y el smoke test
-- [ ] 13.3 Comprobar en producción que `/configuracion` sirve la SPA con la CSP, que el bundle contiene el cambio y que `PATCH /api/meal-types/{id}` sin token responde `401`; la persona usuaria, con un navegador real, ve los colores y cambia uno
-- [ ] 13.4 Documentar el resultado en `reports/<fecha>-step-13-production-config-meals-color.md`
+- [x] 13.1 Antes de integrar, comprobar en producción (consulta de solo lectura) que ningún colegio tiene más de 12 tipos de comida
+- [x] 13.2 Abrir la PR con los grupos 0–12 y, tras integrarla la persona usuaria, verificar el despliegue automático (con la migración) y el smoke test
+- [x] 13.3 Comprobar en producción que `/configuracion` sirve la SPA con la CSP, que el bundle contiene el cambio y que `PATCH /api/meal-types/{id}` sin token responde `401`; la persona usuaria, con un navegador real, ve los colores y cambia uno
+- [x] 13.4 Documentar el resultado en `reports/<fecha>-step-13-production-config-meals-color.md`
