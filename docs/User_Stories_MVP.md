@@ -7064,6 +7064,456 @@ Como usuario del colegio, quiero que «Comedor» sea la primera opción del men�
 
 ---
 
+## Módulo: Comedor: tipos de comida e informes
+
+Siete historias que salen del uso real del comedor y no están en el PRD original: **requieren validación del responsable de producto antes de implementarse**. Lo que no está en la petición original lleva el tag `[Asumido]`.
+
+## Contexto
+
+- El catálogo de tipos de comida existe desde US-CONFIG-MEALS (`/configuracion`, solo `ADMIN`; `GET` y `POST /api/meal-types`, un tipo por nombre normalizado y colegio, sin editar ni borrar). Aún no lo usa la ficha del alumno.
+- El «Tipo de comida» del alumno es hoy un texto libre de 0 a 255 caracteres (`students.food_type`, dato sensible), solo con «Comedor: Sí». La beca (`scholarship`) también es solo de los alumnos con comedor.
+- Pasar lista (`/comedor/asistencia/:classId`, los dos roles) marca hoy la beca con un fondo de color, un icono y el texto «Beca», y no muestra el tipo de comida.
+- El informe (`/comedor/calendarios/:id/informe`, solo `ADMIN`, pestañas «Día», «Mes» y «Calendario») se llama «Recuentos y coste». En «Día», cada clase se despliega con sus alumnos (tipo de comida en texto, observaciones y las marcas «Beca» y «Añadido») y se exporta a HTML (US-COMEDOR-6). En «Mes», la tabla «Clases» da los asistentes y el coste de cada clase, sin desplegar.
+- La paleta de colores ya existe para las asignaturas: 12 colores con nombre (azul, índigo, morado, rosa, rojo, naranja, amarillo, verde, verde azulado, cian, marrón y gris). `[Asumido]` Los tipos de comida usan esa misma paleta.
+
+**Dependencias:** US-CONFIG-MEALS_b (color) y US-CONFIG-MEALS_c (tipo de comida en la ficha) van primero; US-COMEDOR-9, 11, 12 y 13 necesitan las dos. US-COMEDOR-10 (renombrar «Recuentos y coste») es independiente.
+
+---
+
+### US-CONFIG-MEALS_b: Color de cada tipo de comida
+
+#### Historia de usuario
+
+Como administrador del colegio, quiero que cada tipo de comida tenga un color asignado por defecto que pueda cambiar desde «Configuración», para reconocer de un vistazo el tipo de comida de cada alumno en el comedor y en los informes.
+
+#### Criterios de aceptación
+
+1. **Color por defecto al crear**
+   - Dado que soy administrador en `/configuracion`,
+   - Cuando doy de alta el tipo «Vegetariana»,
+   - Entonces se guarda con un color asignado sin que yo lo elija.
+
+2. **Qué color se asigna**
+   - Dado que el colegio ya tiene tipos con los colores azul e índigo,
+   - Cuando doy de alta un tipo nuevo,
+   - Entonces recibe el primer color de la paleta, en su orden, que no usa ningún otro tipo del colegio (morado). `[Asumido]` (el orden de la paleta)
+
+3. **Tipos que ya existen**
+   - Dado que el colegio tenía tipos de comida antes de esta historia,
+   - Cuando se despliega,
+   - Entonces cada uno recibe un color con la misma regla, recorriéndolos por orden alfabético (castellano), y ninguno queda sin color ni comparte color con otro del colegio. `[Asumido]` (el orden alfabético)
+
+4. **Colegio con más de 12 tipos al desplegar**
+   - Dado que algún colegio tiene más de 12 tipos de comida antes de esta historia,
+   - Cuando se aplica la migración,
+   - Entonces la migración falla sin cambiar nada e indica el colegio, para resolverlo a mano antes de desplegar. `[Asumido]`
+
+5. **Color visible en el listado**
+   - Dado que veo el listado «Tipos de comida»,
+   - Cuando miro un tipo,
+   - Entonces veo su nombre, una muestra de su color y el nombre del color como texto («Verde»), de modo que el color no es la única pista. `[Asumido]` (el nombre del color en texto)
+
+6. **Cambiar el color**
+   - Dado que «Vegetariana» es verde,
+   - Cuando pulso «Cambiar color» en su fila, elijo «Naranja» entre los colores de la paleta que no usa otro tipo y guardo,
+   - Entonces su fila muestra el naranja, un aviso de confirmación (`role="status"`) lo anuncia y el foco vuelve al botón «Cambiar color» de esa fila. `[Asumido]` (el botón y el selector de colores)
+
+7. **Un color no se repite**
+   - Dado que «Sin gluten» ya es naranja,
+   - Cuando abro «Cambiar color» de «Vegetariana»,
+   - Entonces «Naranja» aparece deshabilitado, con el texto «En uso: Sin gluten», y no se puede elegir; el color actual de «Vegetariana» aparece marcado como seleccionado. `[Asumido]` (deshabilitado y con el texto)
+
+8. **La API rechaza un color en uso**
+   - Dado que «Sin gluten» ya es naranja (o otro administrador se lo ha puesto mientras yo tenía el selector abierto),
+   - Cuando se guarda «Naranja» para «Vegetariana»,
+   - Entonces la API responde `409` con un código de error propio (`MEAL_TYPE_COLOR_IN_USE`), no cambia nada y la pantalla muestra el error (`role="alert"`) y recarga los colores en uso. `[Asumido]` (el `409` y el código)
+
+9. **Máximo de 12 tipos**
+   - Dado que el colegio ya tiene 12 tipos de comida (todos los colores en uso),
+   - Cuando intento dar de alta otro,
+   - Entonces el formulario de alta está deshabilitado con el texto «Has llegado al máximo de 12 tipos de comida, uno por color», y si se envía por la API responde `409` (`MEAL_TYPE_LIMIT_REACHED`) sin crear nada. `[Asumido]` (consecuencia de no repetir colores con una paleta de 12)
+
+10. **Sin colores libres para cambiar**
+    - Dado que el colegio tiene 12 tipos,
+    - Cuando abro «Cambiar color» de cualquiera,
+    - Entonces todos los demás colores aparecen deshabilitados con su «En uso: …» y un texto indica que no quedan colores libres: no se pueden intercambiar dos colores directamente. `[Asumido]`
+
+11. **Cancelar el cambio**
+    - Dado que he abierto «Cambiar color» y elegido otro color,
+    - Cuando pulso «Cancelar» o Escape,
+    - Entonces el tipo conserva su color y no se envía nada. `[Asumido]`
+
+12. **El cambio se ve en todas partes**
+    - Dado que he cambiado el color de «Vegetariana»,
+    - Cuando abro de nuevo pasar lista o el informe del comedor,
+    - Entonces sus alumnos aparecen con el color nuevo, también en los días pasados: el color es del tipo, no se guarda en cada asistencia. `[Asumido]`
+
+13. **Solo colores de la paleta**
+    - Dado que se envía un color que no es de la paleta (por ejemplo «magenta») o ninguno,
+    - Cuando se intenta guardar,
+    - Entonces la API responde `400` con el error en el campo del color y no cambia nada.
+
+14. **Solo administradores y su colegio**
+    - Dado que soy `MEMBER`, o el tipo es de otro colegio,
+    - Cuando intento cambiar su color por la API,
+    - Entonces responde `403` (`MEMBER`) o `404` (otro colegio o tipo inexistente) y no cambia nada; sin sesión válida responde `401`.
+
+15. **Error al guardar**
+    - Dado que falla la red o el servidor al cambiar el color,
+    - Cuando pulso «Guardar»,
+    - Entonces se muestra el error (`role="alert"`), el tipo conserva el color anterior y el color elegido sigue seleccionado para reintentar.
+
+16. **Nombre y borrado sin cambios**
+    - Dado que la petición pide cambiar solo el color,
+    - Cuando miro el listado,
+    - Entonces el nombre sigue sin poder editarse y los tipos sin poder borrarse. `[Asumido]`
+
+17. **Contraste**
+    - Dado que un nombre de tipo se muestra sobre su color (chip o celda),
+    - Cuando se mide el contraste,
+    - Entonces el texto cumple WCAG 2.1 AA (4,5:1) con los 12 colores: cada color de la paleta tiene su tono de fondo y su color de texto. `[Asumido]`
+
+**Requisitos no funcionales:** el modelo añade el color a la tabla de tipos de comida (obligatorio, con los valores de la paleta de las asignaturas, único por colegio con un índice único sobre colegio y color, y la migración da color a los existentes); el contrato añade el color en las respuestas de `GET` y `POST /api/meal-types` y un endpoint solo `ADMIN` para cambiarlo (`PATCH /api/meal-types/{id}` con `{ color }`, idempotente) y los códigos `MEAL_TYPE_COLOR_IN_USE` y `MEAL_TYPE_LIMIT_REACHED` en el enum `ErrorCode` `[Asumido]`; el evento del cambio registra el identificador y los colores, nunca datos de alumnos; textos por i18n; sin violaciones de `axe` y sin desplazamiento horizontal a 360 px.
+
+---
+
+### US-CONFIG-MEALS_c: Tipo de comida del alumno elegido del catálogo
+
+#### Historia de usuario
+
+Como usuario del colegio, quiero elegir el «Tipo de comida» de cada alumno en un selector con los tipos dados de alta en «Configuración», para que todos los alumnos usen los mismos tipos y el comedor pueda contarlos y colorearlos.
+
+#### Criterios de aceptación
+
+1. **Selector en la edición**
+   - Dado que edito a un alumno con «Comedor: Sí»,
+   - Cuando miro el campo «Tipo de comida»,
+   - Entonces es un selector con la opción «Sin tipo de comida» y los tipos del colegio ordenados alfabéticamente (castellano), con su tipo actual elegido.
+
+2. **También en el alta**
+   - Dado que doy de alta un alumno con «Comedor: Sí»,
+   - Cuando miro «Tipo de comida»,
+   - Entonces es el mismo selector, con «Sin tipo de comida» elegido por defecto. `[Asumido]` (la petición habla de la edición; el formulario es el mismo)
+
+3. **Sin comedor no hay tipo**
+   - Dado que el alumno tiene «Comedor: No»,
+   - Cuando miro el formulario,
+   - Entonces el selector no está disponible, como hoy el texto; si cambio a «No» con un tipo elegido, al guardar el alumno queda sin tipo de comida.
+
+4. **Guardar el tipo**
+   - Dado que elijo «Sin gluten» y guardo,
+   - Cuando el servidor lo acepta,
+   - Entonces el alumno queda con ese tipo y, al volver a editarlo, aparece elegido.
+
+5. **Los dos roles**
+   - Dado que un `MEMBER` puede editar alumnos,
+   - Cuando abre el formulario,
+   - Entonces ve el mismo selector con los mismos tipos: la consulta de los tipos de comida pasa a estar disponible para los dos roles, mientras que darlos de alta y cambiar su color sigue siendo solo del `ADMIN`. `[Asumido]`
+
+6. **Catálogo vacío**
+   - Dado que el colegio no tiene ningún tipo de comida,
+   - Cuando abro el formulario de un alumno con comedor,
+   - Entonces el selector solo ofrece «Sin tipo de comida» y un texto de ayuda dice que los tipos los da de alta un administrador en «Configuración» (con un enlace a `/configuracion` solo para el `ADMIN`). `[Asumido]`
+
+7. **Error al cargar los tipos**
+   - Dado que falla la carga de los tipos de comida,
+   - Cuando abro el formulario,
+   - Entonces se muestra un aviso con «Reintentar», el selector queda deshabilitado y el resto del formulario se puede usar y guardar sin cambiar el tipo actual. `[Asumido]`
+
+8. **Validación en el servidor**
+   - Dado que se envía un tipo que no existe o es de otro colegio, o un tipo con «Comedor: No»,
+   - Cuando se guarda el alumno,
+   - Entonces la API responde `400` con el error en el campo del tipo de comida y no cambia nada. `[Asumido]` (el código de error)
+
+9. **Datos que ya existen: coinciden con el catálogo**
+   - Dado que un alumno tenía escrito «sin gluten » y el catálogo tiene «Sin gluten»,
+   - Cuando se despliega la historia,
+   - Entonces el alumno queda con el tipo «Sin gluten»: la comparación es la misma que la de los duplicados del catálogo (sin espacios sobrantes ni distinguir mayúsculas; las tildes distinguen). `[Asumido]`
+
+10. **Datos que ya existen: no coinciden**
+    - Dado que un alumno tenía escrito un texto que no coincide con ningún tipo del catálogo,
+    - Cuando se despliega la historia,
+    - Entonces queda «Sin tipo de comida» y el texto no se pierde: se añade al final de sus «Observaciones» como «Tipo de comida anterior: {texto}». `[Asumido]` (decisión para validar: el texto es un dato sensible y no debe convertirse en un nombre del catálogo, que sí puede constar en los registros)
+
+11. **Datos sensibles**
+    - Dado que el tipo de comida de un alumno es un dato sensible,
+    - Cuando se guarda o se consulta,
+    - Entonces ni los logs ni los eventos contienen la relación entre un alumno y su tipo de comida, como hoy. `[Asumido]`
+
+12. **Accesibilidad**
+    - Dado que uso el formulario con teclado o lector de pantalla,
+    - Cuando llego al selector,
+    - Entonces tiene la etiqueta «Tipo de comida», su texto de ayuda ligado por `aria-describedby` y sus errores en el campo, sin violaciones de `axe`.
+
+**Requisitos no funcionales:** el modelo sustituye el texto libre del alumno por una referencia al tipo de comida del colegio (migración de datos revisada a mano según los criterios 9 y 10, con el `CHECK` de «sin comedor no hay tipo» adaptado; `MODELO_DATOS.md` y diagrama al día); el contrato cambia el campo del alumno de texto a identificador del tipo (y devuelve su nombre y color al leerlo) y abre `GET /api/meal-types` a `MEMBER`; `test-fixtures` y la validación compartida del alumno se actualizan; textos por i18n.
+
+---
+
+### US-COMEDOR-9: Pasar lista con el tipo de comida y sin la beca
+
+#### Historia de usuario
+
+Como usuario del colegio que pasa lista en el comedor, quiero ver el tipo de comida de cada alumno resaltado con su color y no ver su beca, para servir a cada uno lo que le corresponde sin ruido.
+
+#### Criterios de aceptación
+
+1. **Sin beca en la lista**
+   - Dado que Lucía tiene beca de comedor,
+   - Cuando abro pasar lista de su clase (`/comedor/asistencia/:classId`),
+   - Entonces su fila no tiene el fondo de beca, ni el icono, ni el texto «Beca»: ningún alumno muestra la beca. La beca sigue en la ficha del alumno. `[Asumido]` (se lee como quitar la marca de beca, no a los alumnos con beca, que siguen en la lista)
+
+2. **Tipo de comida con su color**
+   - Dado que Marcos tiene el tipo «Sin gluten», que es naranja,
+   - Cuando miro su fila,
+   - Entonces junto a su nombre aparece «Sin gluten» como texto sobre un fondo naranja (un chip). `[Asumido]` (el sombreado como chip junto al nombre)
+
+3. **Sin tipo de comida**
+   - Dado que un alumno no tiene tipo de comida,
+   - Cuando miro su fila,
+   - Entonces solo aparece su nombre, sin chip ni texto vacío.
+
+4. **Alumnos añadidos**
+   - Dado que he añadido a mano un alumno con tipo de comida,
+   - Cuando aparece en la lista,
+   - Entonces muestra su chip de tipo de comida y además la marca «Añadido» y «Quitar», como hoy.
+
+5. **Los dos roles**
+   - Dado que un `MEMBER` o un `ADMIN` pasa lista,
+   - Cuando abre el panel,
+   - Entonces los dos ven el tipo de comida de la misma forma.
+
+6. **Accesible y no solo color**
+   - Dado que uso un lector de pantalla,
+   - Cuando llego a la casilla de Marcos,
+   - Entonces se anuncia su nombre como etiqueta y el tipo de comida como descripción (`aria-describedby`); el tipo se distingue por su texto, el color es un apoyo, y el contraste del chip cumple AA. `[Asumido]`
+
+7. **Lo demás no cambia**
+   - Dado que paso lista,
+   - Cuando marco, desmarco, uso «Marcar a todos», añado o quito alumnos y guardo,
+   - Entonces todo funciona como hoy, el recuento «{n} de {total} asistentes» no cambia y las casillas miden al menos 44 px de alto, sin desplazamiento horizontal a 360 px con nombres y tipos largos.
+
+**Requisitos no funcionales:** la respuesta del panel de asistencia añade el tipo de comida de cada alumno (nombre y color) y deja de incluir la beca, que la pantalla ya no usa `[Asumido]`; ni los logs ni los eventos incluyen nombres ni tipos de comida; se actualiza el escenario «Beca accesible» de la spec `dining-attendance` y los E2E de pasar lista; textos por i18n.
+
+---
+
+### US-COMEDOR-10: «Recuentos y coste» pasa a llamarse «Informes»
+
+#### Historia de usuario
+
+Como administrador del colegio, quiero que la sección «Recuentos y coste» se llame «Informes», para encontrarla con el nombre con el que la busco.
+
+#### Criterios de aceptación
+
+1. **Título de la página**
+   - Dado que abro el informe de un calendario,
+   - Cuando miro la cabecera de la página,
+   - Entonces el título es «Informes» (y el sobretítulo «Comedor» no cambia). `[Asumido]` (el sobretítulo)
+
+2. **Enlaces**
+   - Dado que estoy en `/comedor` (calendario vigente) o en el detalle de un calendario,
+   - Cuando miro el enlace al informe,
+   - Entonces dice «Informes» y su nombre accesible es «Informes de {calendario}».
+
+3. **Documento exportado**
+   - Dado que exporto un informe a HTML,
+   - Cuando abro el documento,
+   - Entonces su título es «Informes del comedor · {calendario}». `[Asumido]`
+
+4. **Ningún texto antiguo**
+   - Dado que busco «Recuentos y coste» en la interfaz en castellano,
+   - Cuando recorro la aplicación y los documentos exportados,
+   - Entonces no aparece en ningún sitio.
+
+5. **Inglés**
+   - Dado que la interfaz está en inglés,
+   - Cuando miro los mismos textos,
+   - Entonces «Counts and cost» pasa a «Reports». `[Asumido]`
+
+6. **Rutas sin cambios**
+   - Dado que tengo guardada la dirección de un informe,
+   - Cuando la abro,
+   - Entonces funciona igual: la ruta (`/comedor/calendarios/:id/informe`), la API y los permisos no cambian. `[Asumido]`
+
+**Requisitos no funcionales:** solo textos (`es.json` y `en.json`) y sus tests y E2E; se actualizan la descripción del endpoint en `docs/api-spec.yml`, las specs `dining-reports` y `frontend/CLAUDE.md`, que hablan de «Recuentos y coste» `[Asumido]`; sin cambios de API ni de modelo de datos.
+
+---
+
+### US-COMEDOR-11: Asistentes por tipo de comida en el informe de un día
+
+#### Historia de usuario
+
+Como administrador del colegio, quiero ver en el informe de un día el total de asistentes y cuántos asistieron de cada tipo de comida, cada uno con su color, para saber cuántos menús de cada tipo se sirvieron.
+
+#### Criterios de aceptación
+
+1. **Total del día**
+   - Dado que el lunes asistieron 25 alumnos al comedor,
+   - Cuando abro la pestaña «Día» del informe en ese lunes,
+   - Entonces veo «25 asistentes» (la tarjeta de asistentes que ya existe).
+
+2. **Total por tipo de comida**
+   - Dado que de esos 25, 4 son «Sin gluten», 3 «Vegetariana» y 18 no tienen tipo,
+   - Cuando miro el informe del día,
+   - Entonces veo un bloque «Por tipo de comida» con «Sin gluten: 4» y «Vegetariana: 3», cada uno con el fondo del color de su tipo, y «Sin tipo de comida: 18» sin color de tipo. `[Asumido]` (el bloque y la fila «Sin tipo de comida»)
+
+3. **Los totales cuadran**
+   - Dado el informe de un día,
+   - Cuando sumo las cifras de «Por tipo de comida»,
+   - Entonces suman los asistentes del día, contando a los añadidos a mano. `[Asumido]`
+
+4. **Qué tipo cuenta**
+   - Dado que un alumno cambió de tipo de comida después de ese día,
+   - Cuando miro un día pasado,
+   - Entonces cuenta con el tipo que tiene hoy en su ficha, como el resto de datos de los alumnos del informe; si su ficha se borró, cuenta en «Sin tipo de comida». `[Asumido]`
+
+5. **Orden y tipos sin asistentes**
+   - Dado que el colegio tiene tipos sin asistentes ese día,
+   - Cuando miro el bloque,
+   - Entonces solo aparecen los tipos con algún asistente, por orden alfabético (castellano), y «Sin tipo de comida» al final si hay alguno. `[Asumido]`
+
+6. **Día sin asistentes o sin listas**
+   - Dado un día sin listas o con 0 asistentes,
+   - Cuando lo abro,
+   - Entonces el bloque no muestra filas y dice «Ningún asistente este día». `[Asumido]`
+
+7. **Solo en «Día»**
+   - Dado que estoy en «Mes» o «Calendario»,
+   - Cuando miro el informe,
+   - Entonces no aparece el bloque. `[Asumido]` (la petición lo pide en el informe de cada día)
+
+8. **Exportación del día**
+   - Dado que exporto a HTML el informe de un día,
+   - Cuando abro el documento,
+   - Entonces incluye el bloque «Por tipo de comida» con las mismas cifras y colores, que también salen al imprimir. `[Asumido]`
+
+9. **Accesible**
+   - Dado que uso un lector de pantalla,
+   - Cuando llego al bloque,
+   - Entonces es una lista (o tabla) con su título, cada cifra lleva su nombre de tipo como texto y el contraste cumple AA con los 12 colores; sin violaciones de `axe` ni desplazamiento horizontal a 360 px.
+
+**Requisitos no funcionales:** el informe de un día (`from` = `to`) añade el recuento de asistentes por tipo de comida (identificador, nombre, color y asistentes, más los que no tienen tipo) `[Asumido]`; se calcula con una sola consulta agregada, sin una petición por alumno; ni los logs ni los eventos incluyen datos de alumnos; textos por i18n.
+
+---
+
+### US-COMEDOR-12: Alumnos de una clase en el informe del día con su tipo de comida y sin beca
+
+#### Historia de usuario
+
+Como administrador del colegio, quiero que al desplegar los alumnos de una clase en el informe del día no aparezca la beca y el tipo de comida tenga el fondo de su color, para leer la lista igual que al pasar lista.
+
+#### Criterios de aceptación
+
+1. **Sin beca**
+   - Dado que en la pestaña «Día» pulso «Alumnos» en la fila de una clase,
+   - Cuando se despliega su lista,
+   - Entonces ningún alumno muestra la marca «Beca».
+
+2. **Tipo de comida con su color**
+   - Dado que un alumno de la lista tiene «Vegetariana», que es verde,
+   - Cuando miro su fila,
+   - Entonces su tipo de comida aparece como texto sobre fondo verde; si no tiene tipo, la celda queda vacía, como hoy.
+
+3. **Lo demás no cambia**
+   - Dado que miro la lista desplegada,
+   - Cuando la recorro,
+   - Entonces conserva «Apellidos, Nombre», las observaciones, la marca «Añadido», «Alumno borrado» al final y el orden de hoy.
+
+4. **Exportación de la clase**
+   - Dado que exporto a HTML la lista de una clase,
+   - Cuando abro el documento,
+   - Entonces tampoco tiene la beca y el tipo de comida lleva el fondo de su color, también al imprimir. `[Asumido]`
+
+5. **Accesible**
+   - Dado que uso un lector de pantalla,
+   - Cuando recorro la tabla de alumnos,
+   - Entonces el tipo de comida se lee como texto y el contraste cumple AA; sin violaciones de `axe`.
+
+**Requisitos no funcionales:** la respuesta de los alumnos de una clase en un día devuelve el tipo de comida con su nombre y color y deja de devolver la beca `[Asumido]`; ni los logs ni los eventos incluyen datos de alumnos; se actualizan los requisitos «Alumnos de una clase en un día del informe», «Expandir una clase en "Clases del día"» y «Exportar la lista de una clase a HTML A4» de `dining-reports`.
+
+---
+
+### US-COMEDOR-13: Cuadrícula de asistencia de una clase en el informe del mes
+
+#### Historia de usuario
+
+Como administrador del colegio, quiero abrir cada clase del informe del mes en una cuadrícula con los días en columnas y los alumnos en filas, marcando con una «x» los días que comió cada uno y con el fondo del color de su tipo de comida, para ver de un vistazo la asistencia de cada alumno en el mes.
+
+#### Criterios de aceptación
+
+1. **Abrir una clase**
+   - Dado que estoy en la pestaña «Mes» del informe,
+   - Cuando pulso una clase de la tabla «Clases»,
+   - Entonces se despliega debajo de su fila su cuadrícula del mes; al pulsarla otra vez se pliega. `[Asumido]` (desplegar en la propia tabla, como «Alumnos» en «Día»)
+
+2. **Columnas: los días**
+   - Dado que el mes tiene 21 días de comedor,
+   - Cuando miro la cuadrícula,
+   - Entonces tiene una columna por día de comedor del mes (laborables que no están marcados sin comedor), en orden, con el número del día y la inicial del día de la semana en la cabecera. `[Asumido]` (solo los días de comedor, no los fines de semana ni los días sin comedor)
+
+3. **Filas: los alumnos**
+   - Dado que 14 alumnos de la clase comieron algún día del mes,
+   - Cuando miro la cuadrícula,
+   - Entonces tiene una fila por cada uno, con «Apellidos, Nombre» y su tipo de comida como texto, ordenadas por apellidos y nombre (castellano); los alumnos que no comieron ningún día no aparecen.
+
+4. **Las marcas**
+   - Dado que Marcos comió el 3 y el 5,
+   - Cuando miro su fila,
+   - Entonces las celdas del 3 y del 5 tienen una «x» y las demás están vacías.
+
+5. **El color de la fila**
+   - Dado que Marcos tiene «Sin gluten», que es naranja,
+   - Cuando miro su fila,
+   - Entonces las celdas de su fila tienen el fondo naranja; las filas de alumnos sin tipo de comida no tienen color. `[Asumido]` (el color se aplica a toda la fila del alumno)
+
+6. **Qué datos usa**
+   - Dado que un alumno cambió de clase o de tipo de comida durante el mes,
+   - Cuando miro la cuadrícula de una clase,
+   - Entonces salen los alumnos que constan en las listas de esa clase cada día (también los añadidos a mano), con el tipo de comida de hoy; si su ficha se borró, sale al final como «Alumno borrado», sin nombre ni color. `[Asumido]`
+
+7. **Días sin lista**
+   - Dado que la clase no pasó lista un día de comedor ya pasado,
+   - Cuando miro su columna,
+   - Entonces la cabecera marca «Sin lista» (como texto, no solo con estilo) y sus celdas están vacías. `[Asumido]`
+
+8. **Totales**
+   - Dado que miro la cuadrícula,
+   - Cuando llego al final de cada fila y de cada columna,
+   - Entonces veo los días que comió cada alumno y los asistentes de cada día, que coinciden con los del informe. `[Asumido]`
+
+9. **Clase sin asistentes**
+   - Dado que una clase no tuvo ningún asistente en el mes,
+   - Cuando la despliego,
+   - Entonces se muestra «Ningún alumno de esta clase comió en el comedor este mes» en lugar de la cuadrícula. `[Asumido]`
+
+10. **Carga y errores**
+    - Dado que despliego una clase,
+    - Cuando se piden sus datos,
+    - Entonces se hace una sola petición por clase y mes, con un estado de carga, y si falla un error con «Reintentar» dentro de la fila, sin perder el resto del informe. `[Asumido]`
+
+11. **Móvil y anchura**
+    - Dado que la pantalla mide 360 px,
+    - Cuando despliego una cuadrícula de 23 días,
+    - Entonces la cuadrícula se desplaza en horizontal dentro de su contenedor con la columna de los alumnos fija, y la página no tiene desplazamiento horizontal. `[Asumido]`
+
+12. **Accesible**
+    - Dado que uso un lector de pantalla,
+    - Cuando recorro la cuadrícula,
+    - Entonces es una tabla con su título («{curso} · {clase}: asistencia de {mes}»), cabeceras de fila (alumno) y de columna (día) y celdas que se leen «Asistió» o vacías; el tipo de comida se lee como texto, el color es un apoyo con contraste AA, y el botón de la clase indica si está desplegada (`aria-expanded`). `[Asumido]`
+
+13. **Solo administradores**
+    - Dado que soy `MEMBER`, o pido una clase o un calendario de otro colegio,
+    - Cuando intento obtener la cuadrícula,
+    - Entonces la API responde `403` (`MEMBER`) o `404`, como el resto del informe; sin sesión válida, `401`.
+
+14. **Sin exportación por ahora**
+    - Dado que exporto a HTML el informe del mes,
+    - Cuando abro el documento,
+    - Entonces no incluye las cuadrículas: exportarlas sería otra historia. `[Asumido]`
+
+**Requisitos no funcionales:** un endpoint nuevo solo `ADMIN` para la asistencia de una clase en un mes de un calendario (días de comedor del mes con su estado, y alumnos con sus días, su tipo de comida y si su ficha se borró), con `Cache-Control: no-store` y en solo lectura `[Asumido]`; se resuelve con consultas agregadas, sin una consulta por alumno ni por día; los nombres y tipos de comida no se escriben en logs ni eventos; textos por i18n; sin violaciones de `axe`.
+
+---
+
 ## Resumen de Historias por Módulo
 
 | Módulo | Historias | CAs | Status |
@@ -7078,6 +7528,7 @@ Como usuario del colegio, quiero que «Comedor» sea la primera opción del men�
 | **Generación de Horarios (Fase 2)** | US-ALGO-CHECK, US-ALGO-RUN, US-ALGO-VIEW, US-ALGO-VIEW_b, US-ALGO-RUN_b, US-ALGO-CONFIRM, US-ALGO-CONFIRM_b, US-ALGO-ORTOOLS (mejora) | 25+ | Especificadas (8 US); implementadas 7: US-ALGO-CHECK, US-ALGO-RUN (motor y ejecución), US-ALGO-VIEW, US-ALGO-VIEW_b, US-ALGO-CONFIRM, US-ALGO-CONFIRM_b (horarios anteriores) y US-ALGO-RUN_b (mejora con las preferencias). US-ALGO-ORTOOLS está implementada en dos cambios (`us-algo-ortools-motor` y `us-algo-ortools-despliegue`, integrados y desplegados): un segundo motor con OR-Tools, que cada despliegue elige con la variable `SCHEDULE_ENGINE` del entorno `prod` de GitHub; por defecto, el motor actual. El motor por defecto es de TypeScript, en segundo plano con la base de datos (exploración del 2026-11-02) |
 | **Gestión del comedor** | US-COMEDOR-1 (calendario del comedor), US-COMEDOR-2, US-COMEDOR-3, US-COMEDOR-4 a 8 | 97 | US-COMEDOR-1, 2 y 3 implementadas (`us-comedor-calendario`, `us-comedor-asistencia` y `us-comedor-informes`); US-COMEDOR-4 (enlace a «Recuentos y coste» en `/comedor`) implementada (`us-comedor-enlace-informe`); 5 (sin tabla «Clases» en el HTML del día) implementada (`us-comedor-exportar-dia`); 6 (alumnos de cada clase del día, con exportación) implementada (`us-comedor-alumnos-clase`); 7 (días agrupados por meses en «Calendario», con exportación por meses) implementada (`us-comedor-meses-calendario`); 8 (clase por defecto de cada usuario) implementada (`us-comedor-clase-por-defecto`) |
 | **Administración y mejoras de navegación** | US-USERS-MODAL, US-CONFIG-MEALS, US-UI-EDIT_a a e, US-UI-MENU | 68 | Especificadas el 2026-12-18 y validadas por el responsable de producto; US-USERS-MODAL implementada y desplegada (2026-12-19), US-CONFIG-MEALS implementada y desplegada (2026-12-19), US-UI-EDIT_a a e implementadas y desplegadas (2026-12-20), US-UI-MENU implementada y desplegada (2026-12-20) |
+| **Comedor: tipos de comida e informes** | US-CONFIG-MEALS_b, US-CONFIG-MEALS_c, US-COMEDOR-9 a 13 | 70 | Especificadas el 2026-12-21; pendientes de validar por el responsable de producto; sin implementar |
 | **Interfaz de usuario** | US-UI-THEME, US-UI-SHELL, US-UI-LISTS_a, US-UI-LISTS_b, US-UI-LISTS_c, US-UI-HOME, US-UI-REST | 35+ | Historias técnicas para integrar el diseño de la maqueta (Bootstrap con tema); enriquecidas el 2026-11-06; implementadas 7: US-UI-THEME (tema en Sass, `PageHeader` y clases `cs-`), US-UI-SHELL (barra lateral, cabecera y menú de usuario), US-UI-LISTS_a (`/cursos` y `/calendarios`, con `ListSection`), US-UI-LISTS_b (`/profesores`, `/profesores/resumen` y `/alumnos`) US-UI-LISTS_c (`/asignaturas` y `/reglas`) US-UI-HOME (la portada, con banner y siete secciones enlazadas; con US-UI-MENU, ocho y «Comedor» primero) y US-UI-REST_a (`/horarios`, con insignia de estado y tarjetas de cifras). Orden: THEME → SHELL → LISTS → HOME → REST |
 
 **Total Criterios de Aceptación (MVP):** 281+ CAs  
