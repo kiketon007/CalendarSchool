@@ -68,8 +68,8 @@
 
 ## 9. Despliegue y comprobación en producción
 
-- [ ] 9.1 Abrir la PR con los grupos 0–8 y, tras integrarla la persona usuaria, verificar el despliegue automático y el smoke test
-- [ ] 9.2 Comprobar en producción:
+- [x] 9.1 Abrir la PR con los grupos 0–8 y, tras integrarla la persona usuaria, verificar el despliegue automático y el smoke test
+- [x] 9.2 Comprobar en producción:
   - el bundle contiene «Informes de {{name}}» y «{{name}} reports», y no «Recuentos y coste»;
   - la persona usuaria, con un navegador real, ve «Informes» en la pastilla del vigente de `/comedor` y en el título del informe (recargando una pestaña que estuviera abierta).
-- [ ] 9.3 Documentar el resultado en `reports/<fecha>-step-9-production-comedor-10.md`
+- [x] 9.3 Documentar el resultado en `reports/<fecha>-step-9-production-comedor-10.md`
