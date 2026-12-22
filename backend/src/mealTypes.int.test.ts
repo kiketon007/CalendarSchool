@@ -249,7 +249,7 @@ describe('meal types against the test database', () => {
     expect(await testPrisma.mealType.count({ where: { schoolId: second.schoolId } })).toBe(0);
   });
 
-  it('answers 403 to a MEMBER in both operations and changes nothing', async () => {
+  it('lets a MEMBER read the meal types of their school but not create one', async () => {
     const realApps = realApp();
     const { app } = realApps;
     const { accessToken, schoolId } = await adminOf(app, 'CEIP Uno', 'uno@example.com');
@@ -259,11 +259,25 @@ describe('meal types against the test database', () => {
     const read = await listMealTypes(app, memberToken);
     const write = await createMealType(app, memberToken, { name: 'Vegetariana' });
 
-    expect(read.status).toBe(403);
-    expect(errorOf(read).code).toBe('FORBIDDEN');
+    expect(read.status).toBe(200);
+    expect(namesOf(read)).toEqual(['Halal']);
     expect(write.status).toBe(403);
     expect(errorOf(write).code).toBe('FORBIDDEN');
     expect(namesOf(await listMealTypes(app, accessToken))).toEqual(['Halal']);
+  });
+
+  it('does not show a MEMBER the meal types of another school', async () => {
+    const realApps = realApp();
+    const { app } = realApps;
+    const first = await adminOf(app, 'CEIP Uno', 'uno@example.com');
+    const second = await adminOf(app, 'CEIP Dos', 'dos@example.com');
+    await createMealType(app, second.accessToken, { name: 'Halal' });
+    const memberToken = await memberOf(realApps, first.schoolId);
+
+    const read = await listMealTypes(app, memberToken);
+
+    expect(read.status).toBe(200);
+    expect(namesOf(read)).toEqual([]);
   });
 
   it('answers 401 without a session in both operations', async () => {

@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 import type { CoursesState } from '../components/ProfessorForm';
 import { StudentForm, type StudentSubmitResult } from '../components/StudentForm';
+import { useMealTypes } from '../hooks/useMealTypes';
 import { coursesService } from '../services/coursesService';
 import { studentsService } from '../services/studentsService';
 import { useSession } from '../session/SessionProvider';
@@ -16,22 +17,25 @@ const EMPTY_VALUES: StudentFormValues = {
   classId: '',
   cafeteria: '',
   scholarship: false,
-  foodType: '',
+  mealTypeId: '',
   observations: '',
 };
 
 /**
  * Página para crear un alumno (US14): cuelga de `AuthenticatedLayout` y la usan los dos roles. Pide la
- * lista de cursos una sola vez para ofrecer los cursos y sus clases, y deja el formulario (validación,
- * foco, guarda contra el doble envío) a `StudentForm`. Con el `201` vuelve al listado con el nombre del
- * alumno para el aviso. Si el servidor dice que el curso o la clase ya no existen (otra persona los
- * borró), vuelve a pedir los cursos sin vaciar el formulario y deja que éste marque el campo; cualquier
- * otro fallo muestra un aviso general conservando lo escrito.
+ * lista de cursos y la de tipos de comida una sola vez cada una para ofrecer los cursos y sus clases y el
+ * tipo de comida del alumno, y deja el formulario (validación, foco, guarda contra el doble envío) a
+ * `StudentForm`. Con el `201` vuelve al listado con el nombre del alumno para el aviso. Si el servidor dice
+ * que el curso, la clase o el tipo de comida ya no existen (otra persona los borró), vuelve a pedir la lista
+ * correspondiente sin vaciar el formulario y deja que éste marque el campo; cualquier otro fallo muestra un
+ * aviso general conservando lo escrito. El aviso del catálogo vacío enlaza a «Configuración» solo para el
+ * `ADMIN`.
  */
 export function CreateStudentPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const { authorizedFetch } = useSession();
+  const { authorizedFetch, state: session } = useSession();
+  const mealTypes = useMealTypes();
   const [coursesState, setCoursesState] = useState<CoursesState>({ status: 'loading' });
   // Intento de carga de los cursos: subirlo vuelve a pedirlos (reintento o curso borrado por otra persona).
   const [attempt, setAttempt] = useState(0);
@@ -98,6 +102,12 @@ export function CreateStudentPage() {
           // Se conserva la lista que se ve hasta que llegue la nueva: el formulario no se vacía.
           setAttempt((current) => current + 1);
         }
+        if (
+          outcome.details.some(({ field, code }) => field === 'mealTypeId' && code === 'NOT_FOUND')
+        ) {
+          // Se conserva la lista que se ve hasta que llegue la nueva: el formulario no se vacía.
+          mealTypes.refresh();
+        }
         return { status: 'validationError', errors: studentErrorsFromServer(outcome.details) };
       case 'unauthenticated':
         // `AuthenticatedLayout` ya lleva a /login al quedar la sesión sin validez.
@@ -114,6 +124,9 @@ export function CreateStudentPage() {
         initialValues={EMPTY_VALUES}
         courses={coursesState}
         onRetryCourses={retryCourses}
+        mealTypes={mealTypes.state}
+        onRetryMealTypes={mealTypes.retry}
+        canOpenSettings={session.status === 'authenticated' && session.data.user.role === 'ADMIN'}
         onSubmit={save}
       />
     </Container>

@@ -17,7 +17,7 @@ export type StudentFieldName =
   | 'classId'
   | 'cafeteria'
   | 'scholarship'
-  | 'foodType'
+  | 'mealTypeId'
   | 'observations';
 
 export interface InvalidCase {

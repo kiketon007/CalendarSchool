@@ -212,12 +212,23 @@ describe('dining attendance schema', () => {
   describe('students without dining', () => {
     const base = { id: STUDENT_ID, schoolId: SCHOOL_ID, firstName: 'Luis', lastName: 'Pérez' };
 
-    it('accepts a student without dining who keeps their scholarship and food type', async () => {
+    it('accepts a student without dining who keeps their scholarship and meal type', async () => {
+      const mealTypeId = id();
+      await testPrisma.mealType.create({
+        data: {
+          id: mealTypeId,
+          schoolId: SCHOOL_ID,
+          name: 'Sin gluten',
+          normalizedName: 'sin gluten',
+          color: 'blue',
+        },
+      });
+
       await expect(
         testPrisma.student.create({
-          data: { ...base, cafeteria: false, scholarship: true, foodType: 'Sin gluten' },
+          data: { ...base, cafeteria: false, scholarship: true, mealTypeId },
         }),
-      ).resolves.toMatchObject({ cafeteria: false, scholarship: true, foodType: 'Sin gluten' });
+      ).resolves.toMatchObject({ cafeteria: false, scholarship: true, mealTypeId });
     });
 
     it('still rejects a student with dining and without a scholarship answer', async () => {

@@ -4,6 +4,7 @@ import { parseCreateStudentRequest } from './createStudentRequest.js';
 
 const COURSE_ID = '0192f5a0-0000-7000-8000-0000000000d1';
 const CLASS_ID = '0192f5a0-0000-7000-8000-0000000000e1';
+const MEAL_TYPE_ID = '0192f5a0-0000-7000-8000-0000000000f1';
 
 /** Cuerpo válido sobre el que cada test cambia solo lo que prueba. */
 const BASE = {
@@ -26,7 +27,7 @@ describe('parseCreateStudentRequest', () => {
     ['classId', BASE],
     ['cafeteria', BASE],
     ['scholarship', WITH_CAFETERIA],
-    ['foodType', WITH_CAFETERIA],
+    ['mealTypeId', WITH_CAFETERIA],
     ['observations', WITH_CAFETERIA],
   ] as const)('%s (shared table)', (field, base) => {
     const cases = studentFieldCases(field);
@@ -51,7 +52,7 @@ describe('parseCreateStudentRequest', () => {
     );
   });
 
-  describe('cafeteria, scholarship and food type (shared table)', () => {
+  describe('cafeteria, scholarship and meal type (shared table)', () => {
     const cases = comedorCases();
 
     it.each(cases.valid.map((body) => [label(body), body]))(
@@ -89,33 +90,33 @@ describe('parseCreateStudentRequest', () => {
           classId: null,
           cafeteria: false,
           scholarship: null,
-          foodType: null,
+          mealTypeId: null,
           observations: null,
         },
       });
     });
 
-    it('ignores the scholarship and the food type of a student without cafeteria', () => {
+    it('ignores the scholarship and the meal type of a student without cafeteria', () => {
       const result = parseCreateStudentRequest({
         ...BASE,
         cafeteria: false,
         scholarship: true,
-        foodType: 'Sin gluten',
+        mealTypeId: MEAL_TYPE_ID,
       });
 
       expect(result).toMatchObject({
         success: true,
-        data: { cafeteria: false, scholarship: null, foodType: null },
+        data: { cafeteria: false, scholarship: null, mealTypeId: null },
       });
     });
 
-    it('keeps the class, the scholarship, the food type and the observations when they come', () => {
+    it('keeps the class, the scholarship, the meal type and the observations when they come', () => {
       const result = parseCreateStudentRequest({
         ...BASE,
         classId: CLASS_ID,
         cafeteria: true,
         scholarship: true,
-        foodType: '  Sin   gluten ',
+        mealTypeId: MEAL_TYPE_ID,
         observations: '  Primera línea\nSegunda   línea  ',
       });
 
@@ -128,21 +129,31 @@ describe('parseCreateStudentRequest', () => {
           classId: CLASS_ID,
           cafeteria: true,
           scholarship: true,
-          // Los espacios repetidos se colapsan en el tipo de comida; las observaciones solo se recortan.
-          foodType: 'Sin gluten',
+          // Las observaciones solo se recortan: conservan los saltos de línea y los espacios interiores.
+          mealTypeId: MEAL_TYPE_ID,
           observations: 'Primera línea\nSegunda   línea',
         },
       });
     });
 
-    it('turns an empty or blank food type and observations into null', () => {
+    it('turns blank observations and a null meal type into null', () => {
       const result = parseCreateStudentRequest({
         ...WITH_CAFETERIA,
-        foodType: '   ',
+        mealTypeId: null,
         observations: '\n  ',
       });
 
-      expect(result).toMatchObject({ success: true, data: { foodType: null, observations: null } });
+      expect(result).toMatchObject({
+        success: true,
+        data: { mealTypeId: null, observations: null },
+      });
+    });
+
+    it('ignores a food type sent as free text', () => {
+      const result = parseCreateStudentRequest({ ...WITH_CAFETERIA, foodType: 'Vegetariana' });
+
+      expect(result).toMatchObject({ success: true, data: { mealTypeId: null } });
+      expect(Object.keys((result as { data: object }).data)).not.toContain('foodType');
     });
 
     it('treats an explicit null class like a missing one', () => {
@@ -152,10 +163,9 @@ describe('parseCreateStudentRequest', () => {
     });
 
     it('measures the limits in characters, not in UTF-16 code units', () => {
-      // 255 y 5000 puntos de código fuera del plano básico: 510 y 10000 unidades UTF-16.
+      // 5000 puntos de código fuera del plano básico: 10000 unidades UTF-16.
       const result = parseCreateStudentRequest({
         ...WITH_CAFETERIA,
-        foodType: '😀'.repeat(255),
         observations: '😀'.repeat(5000),
       });
 
@@ -180,8 +190,8 @@ describe('parseCreateStudentRequest', () => {
           'classId',
           'courseId',
           'firstName',
-          'foodType',
           'lastName',
+          'mealTypeId',
           'observations',
           'scholarship',
         ].sort(),
@@ -196,7 +206,7 @@ describe('parseCreateStudentRequest', () => {
         classId: 'abc',
         cafeteria: 'sí',
         scholarship: 'x',
-        foodType: { raw: 5 },
+        mealTypeId: 5,
         observations: 7,
       });
 
@@ -213,12 +223,12 @@ describe('parseCreateStudentRequest', () => {
       });
     });
 
-    it('does not judge the scholarship or the food type while the cafeteria is invalid', () => {
+    it('does not judge the scholarship or the meal type while the cafeteria is invalid', () => {
       const result = parseCreateStudentRequest({
         ...BASE,
         cafeteria: undefined,
         scholarship: true,
-        foodType: 'x',
+        mealTypeId: 'x',
       });
 
       expect(result).toEqual({

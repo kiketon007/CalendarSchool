@@ -1,6 +1,9 @@
 import type { IsoDate } from '../time/isoDate.js';
 
-/** Los datos de la ficha de un alumno tal como constan hoy (sensibles: foodType y observations). */
+/**
+ * Los datos de la ficha de un alumno tal como constan hoy (sensibles: `foodType`, el nombre del tipo de
+ * comida del catálogo, y `observations`).
+ */
 export interface ClassListStudentRecord {
   readonly lastName: string;
   readonly firstName: string;

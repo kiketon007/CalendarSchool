@@ -4,6 +4,7 @@ import { testPrisma, testSchema } from '../../../test/support/testPrisma.js';
 const SCHOOL_ID = '0192f5a0-0000-7000-8000-000000000001';
 const COURSE_ID = '0192f5a0-0000-7000-8000-0000000000c1';
 const CLASS_ID = '0192f5a0-0000-7000-8000-0000000000d1';
+const MEAL_TYPE_ID = '0192f5a0-0000-7000-8000-0000000000f1';
 
 let sequence = 0;
 function id() {
@@ -44,6 +45,15 @@ describe('students schema', () => {
         classes: { create: [{ id: CLASS_ID, name: 'A', normalizedName: 'a' }] },
       },
     });
+    await testPrisma.mealType.create({
+      data: {
+        id: MEAL_TYPE_ID,
+        schoolId: SCHOOL_ID,
+        name: 'Sin gluten',
+        normalizedName: 'sin gluten',
+        color: 'blue',
+      },
+    });
   });
 
   it('stores a student with the optional fields empty and defaults the dates', async () => {
@@ -54,25 +64,25 @@ describe('students schema', () => {
       classId: null,
       cafeteria: false,
       scholarship: null,
-      foodType: null,
+      mealTypeId: null,
       observations: null,
     });
     expect(stored.createdAt).toBeInstanceOf(Date);
     expect(stored.updatedAt).toBeInstanceOf(Date);
   });
 
-  it('stores a long observations text, with line breaks, and a food type of 255 characters', async () => {
+  it('stores a long observations text, with line breaks, and a meal type', async () => {
     const observations = `${'a'.repeat(4990)}\n${'b'.repeat(9)}`;
     const stored = await testPrisma.student.create({
       data: student({
         cafeteria: true,
         scholarship: true,
-        foodType: 'x'.repeat(255),
+        mealTypeId: MEAL_TYPE_ID,
         observations,
       }),
     });
 
-    expect(stored.foodType).toHaveLength(255);
+    expect(stored.mealTypeId).toBe(MEAL_TYPE_ID);
     expect(stored.observations).toBe(observations);
   });
 
@@ -87,8 +97,8 @@ describe('students schema', () => {
   it.each([
     ['a scholarship', { scholarship: true }],
     ['a refused scholarship', { scholarship: false }],
-    ['a food type', { foodType: 'Sin gluten' }],
-    ['a scholarship and a food type', { scholarship: true, foodType: 'Sin gluten' }],
+    ['a meal type', { mealTypeId: MEAL_TYPE_ID }],
+    ['a scholarship and a meal type', { scholarship: true, mealTypeId: MEAL_TYPE_ID }],
   ])(
     'keeps %s without cafeteria: leaving the dining service does not erase them',
     async (_name, extra) => {
@@ -105,7 +115,7 @@ describe('students schema', () => {
     ).rejects.toThrow(/students_scholarship_check/);
     await expect(
       testPrisma.student.create({
-        data: student({ cafeteria: true, scholarship: null, foodType: 'Sin gluten' }),
+        data: student({ cafeteria: true, scholarship: null, mealTypeId: MEAL_TYPE_ID }),
       }),
     ).rejects.toThrow(/students_scholarship_check/);
     await expect(testPrisma.student.count()).resolves.toBe(0);
@@ -114,8 +124,11 @@ describe('students schema', () => {
   it.each([
     ['with a scholarship', { scholarship: true }],
     ['without a scholarship', { scholarship: false }],
-    ['with a scholarship and a food type', { scholarship: true, foodType: 'Sin gluten' }],
-    ['without a scholarship and with a food type', { scholarship: false, foodType: 'Vegetariana' }],
+    ['with a scholarship and a meal type', { scholarship: true, mealTypeId: MEAL_TYPE_ID }],
+    [
+      'without a scholarship and with a meal type',
+      { scholarship: false, mealTypeId: MEAL_TYPE_ID },
+    ],
   ])(
     'stores a student with cafeteria %s: the CHECKs do not reject valid answers',
     async (_name, extra) => {
@@ -124,6 +137,33 @@ describe('students schema', () => {
       ).resolves.toMatchObject({ cafeteria: true, ...extra });
     },
   );
+
+  it('rejects a meal type that does not exist, by the foreign key students_meal_type_id_fkey', async () => {
+    await expect(
+      testPrisma.student.create({
+        data: student({ mealTypeId: '0192f5a0-0000-7000-8000-0000000000ff' }),
+      }),
+    ).rejects.toThrow(/students_meal_type_id_fkey/);
+  });
+
+  it('does not let a meal type in use be deleted: the foreign key restricts it', async () => {
+    await testPrisma.student.create({
+      data: student({ cafeteria: true, scholarship: false, mealTypeId: MEAL_TYPE_ID }),
+    });
+
+    await expect(testPrisma.mealType.delete({ where: { id: MEAL_TYPE_ID } })).rejects.toThrow(
+      /students_meal_type_id_fkey/,
+    );
+    await expect(testPrisma.mealType.count()).resolves.toBe(1);
+  });
+
+  it('lets a meal type that nobody uses be deleted', async () => {
+    await testPrisma.student.create({ data: student() });
+
+    await expect(
+      testPrisma.mealType.delete({ where: { id: MEAL_TYPE_ID } }),
+    ).resolves.toBeDefined();
+  });
 
   it('rejects a student of a school, a course or a class that does not exist', async () => {
     const missing = '0192f5a0-0000-7000-8000-0000000000ff';
@@ -157,7 +197,7 @@ describe('students schema', () => {
     expect(stored).toMatchObject({ courseId: COURSE_ID, classId: null });
   });
 
-  it('has an index on the school, the course and the class', async () => {
+  it('has an index on the school, the course, the class and the meal type', async () => {
     const indexes = await testPrisma.$queryRaw<{ indexdef: string }[]>`
       SELECT indexdef FROM pg_indexes
       WHERE schemaname = ${testSchema} AND tablename = 'students'`;
@@ -166,5 +206,6 @@ describe('students schema', () => {
     expect(definitions).toContain('(school_id)');
     expect(definitions).toContain('(course_id)');
     expect(definitions).toContain('(class_id)');
+    expect(definitions).toContain('(meal_type_id)');
   });
 });

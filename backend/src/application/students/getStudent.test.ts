@@ -12,7 +12,7 @@ const student: Student = {
   class: { id: 'c1', name: 'A' },
   cafeteria: true,
   scholarship: false,
-  foodType: 'Vegetariana',
+  mealType: { id: '0192f5a0-0000-7000-8000-0000000000f1', name: 'Vegetariana', color: 'indigo' },
   observations: 'Necesita apoyo',
 };
 

@@ -2379,8 +2379,9 @@ paths:
         - bearerAuth: []
       description: |
         Devuelve los tipos de comida del colegio de la persona que hace la petición, y solo esos.
-        **Solo para el rol `ADMIN`**: un `MEMBER` recibe `403 FORBIDDEN`. Se autentica con el access
-        token y no exige la cabecera `Origin`. Ordenados por nombre según las reglas del castellano
+        Disponible para los roles `ADMIN` y `MEMBER`, porque los dos eligen el tipo de comida de un
+        alumno (US-CONFIG-MEALS_c); dar de alta un tipo y cambiar su color siguen siendo solo del `ADMIN`.
+        Se autentica con el access token y no exige la cabecera `Origin`. Ordenados por nombre según las reglas del castellano
         (sin distinguir mayúsculas, con la «ñ» tras la «n» y las vocales con tilde junto a la suya) y,
         a igualdad, por `id`; el orden lo da la aplicación, no la intercalación de la base de datos,
         para que sea el mismo en todos los entornos. No admite paginación ni filtros: cualquier
@@ -2409,8 +2410,6 @@ paths:
                       createdAt: '2026-12-19T09:31:00.000Z'
         '401':
           $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
         '500':
           $ref: '#/components/responses/InternalError'
         '503':
@@ -3394,19 +3393,25 @@ paths:
         repetidos se colapsan) y las mismas reglas que el registro; no hay unicidad. `courseId` es
         obligatorio y `classId`, si viene, es opcional. `cafeteria` (si come en el comedor) es
         obligatorio. Con `cafeteria: true`, `scholarship` (beca de comedor) es obligatorio; con
-        `cafeteria: false`, `scholarship` y `foodType` se ignoran sin error y el alumno nuevo los guarda
-        como `null`.
-        `foodType` tiene como máximo 255 caracteres y `observations` 5000, tras recortar los extremos;
-        vacíos equivalen a `null`.
+        `cafeteria: false`, `scholarship` y `mealTypeId` se ignoran sin error y el alumno nuevo los guarda
+        como `null`. `mealTypeId` es el UUID de un tipo del catálogo de tipos de comida del colegio
+        (`GET /api/meal-types`) o `null` si no tiene; `observations` tiene como máximo 5000 caracteres,
+        tras recortar los extremos, y vacías equivalen a `null`. Una propiedad `foodType` del cuerpo se
+        ignora.
 
-        **Datos sensibles.** `foodType` y `observations` pueden contener datos de salud de menores: se
-        guardan, pero no se devuelven en el listado ni se escriben en ningún log.
+        **Datos sensibles.** `mealTypeId` y `observations` pueden revelar datos de salud o creencias de
+        menores: se guardan, pero no se devuelven en el listado ni se escriben en ningún log (ningún log
+        relaciona a un alumno con su tipo de comida).
 
         **Curso y clase.** El curso debe ser del colegio y la clase, si se indica, de ese curso. Un
         curso inexistente o de otro colegio es un `400` con `courseId` y `NOT_FOUND`; una clase
         inexistente, de otro curso o de otro colegio, un `400` con `classId` y `NOT_FOUND` (sin distinguir
         los casos). Un borrado simultáneo del curso no puede dejar al alumno con un curso o una clase
         inexistentes.
+
+        **Tipo de comida.** Con `cafeteria: true`, un `mealTypeId` que no es de un tipo del colegio
+        (inexistente o de otro colegio, sin distinguir los casos) es un `400` con `mealTypeId` y
+        `NOT_FOUND`; uno que no es un UUID, `INVALID_FORMAT`. Con `cafeteria: false` no se comprueba.
       requestBody:
         required: true
         content:
@@ -3420,7 +3425,7 @@ paths:
               classId: 0192f5a0-0000-7000-8000-0000000000e1
               cafeteria: true
               scholarship: false
-              foodType: Vegetariana
+              mealTypeId: 0192f5a0-0000-7000-8000-0000000000f1
               observations: Necesita apoyo en lectura
       responses:
         '201':
@@ -3447,7 +3452,10 @@ paths:
                       name: A
                     cafeteria: true
                     scholarship: false
-                    foodType: Vegetariana
+                    mealType:
+                      id: 0192f5a0-0000-7000-8000-0000000000f1
+                      name: Vegetariana
+                      color: indigo
                     observations: Necesita apoyo en lectura
         '400':
           $ref: '#/components/responses/ValidationError'
@@ -3467,7 +3475,7 @@ paths:
         Devuelve los alumnos del colegio de la persona que hace la petición, y solo esos, cada uno con
         su curso y su clase (`null` si el curso se borró o el alumno no tiene clase). Disponible para los
         roles `ADMIN` y `MEMBER`. Van ordenados por apellido y después por nombre con la comparación del
-        castellano. Sin paginación, sin filtros y sin los datos sensibles (`foodType` y `observations`):
+        castellano. Sin paginación, sin filtros y sin los datos sensibles (`mealType` y `observations`):
         cualquier parámetro de la consulta se ignora.
       responses:
         '200':
@@ -3518,7 +3526,7 @@ paths:
         - bearerAuth: []
       description: |
         Devuelve el alumno con ese identificador si es del colegio de la persona que hace la petición,
-        **con sus datos sensibles** (`foodType` y `observations`, que el listado no trae). Disponible para
+        **con sus datos sensibles** (`mealType`, con su nombre y su color actuales, y `observations`, que el listado no trae). Disponible para
         los roles `ADMIN` y `MEMBER`. Un alumno de otro colegio, inexistente o con un identificador que no
         es un UUID responde `404` sin distinguir el caso.
       responses:
@@ -3546,7 +3554,10 @@ paths:
                       name: A
                     cafeteria: true
                     scholarship: false
-                    foodType: Vegetariana
+                    mealType:
+                      id: 0192f5a0-0000-7000-8000-0000000000f1
+                      name: Vegetariana
+                      color: indigo
                     observations: Necesita apoyo en lectura
         '401':
           $ref: '#/components/responses/Unauthorized'
@@ -3570,10 +3581,12 @@ paths:
         identificador que no es un UUID responde `404` sin cambiar nada. Gana el último guardado: no hay
         control de versión.
 
-        **Reglas.** Las mismas que `POST /api/students`. Lo que falta o es `null` (`classId`, `foodType`,
+        **Reglas.** Las mismas que `POST /api/students`. Lo que falta o es `null` (`classId`, `mealTypeId`,
         `observations`) deja el campo vacío: no significa «no tocar». Con `cafeteria: false`, la beca y el
-        tipo de comida del cuerpo se ignoran y se conservan los que el alumno ya tenía guardados (dar de
-        baja a un alumno del comedor no borra su beca ni su tipo de comida).
+        tipo de comida del cuerpo se ignoran, también un `mealTypeId` inexistente o de otro colegio, y se
+        conservan los que el alumno ya tenía guardados (dar de baja a un alumno del comedor no borra su
+        beca ni su tipo de comida). Con comedor, un `mealTypeId` que no es del colegio es un `400` con
+        `mealTypeId` y `NOT_FOUND`.
 
         **Curso y clase.** El curso debe ser del colegio y la clase, si se indica, de ese curso (`400` con
         `NOT_FOUND` en `courseId` o `classId`, sin distinguir los casos). Un alumno sin curso (se borró el
@@ -3593,7 +3606,7 @@ paths:
               classId: 0192f5a0-0000-7000-8000-0000000000e1
               cafeteria: true
               scholarship: false
-              foodType: Vegetariana
+              mealTypeId: 0192f5a0-0000-7000-8000-0000000000f1
               observations: null
       responses:
         '200':
@@ -3620,7 +3633,10 @@ paths:
                       name: A
                     cafeteria: true
                     scholarship: false
-                    foodType: Vegetariana
+                    mealType:
+                      id: 0192f5a0-0000-7000-8000-0000000000f1
+                      name: Vegetariana
+                      color: indigo
                     observations: null
         '400':
           $ref: '#/components/responses/ValidationError'
@@ -5493,7 +5509,8 @@ paths:
         pueden ser de salud: la respuesta lleva `no-store` y el servidor no los escribe en el log.
 
         La clase y el curso son los nombres guardados en la lista de ese día. De cada alumno se devuelven los
-        datos que constan hoy en su ficha (`lastName`, `firstName`, `foodType`, `observations`, `scholarship`) y
+        datos que constan hoy en su ficha (`lastName`, `firstName`, `foodType`, que es el nombre de su tipo de comida del
+        catálogo, `observations`, `scholarship`) y
         `added`, que es del día. Si la ficha ya no existe, el alumno viene con `deleted: true` y esos cinco campos
         a `null`, y cuenta en `attendees`. El orden es por apellidos y nombre con la comparación del castellano y
         los alumnos borrados, al final. Una clase que cambió de nombre o cuyos alumnos cambiaron de clase se
@@ -6217,13 +6234,16 @@ components:
           anyOf:
             - type: 'null'
             - type: boolean
-        foodType:
+        mealTypeId:
           description: |
-            Tipo de comida (hasta 255 caracteres), p. ej. «Vegetariana». Dato sensible. Con
-            `cafeteria: false` se ignora; vacío equivale a `null`
+            Tipo de comida del alumno: el identificador de un tipo del catálogo del colegio
+            (`GET /api/meal-types`), o `null` si no tiene. Dato sensible. Con `cafeteria: false` se ignora
+            (en la edición se conserva el guardado). Con comedor, uno que no es del colegio es un `400`
+            `NOT_FOUND`
           anyOf:
             - type: 'null'
             - type: string
+              format: uuid
         observations:
           description: |
             Observaciones (hasta 5000 caracteres, con saltos de línea). Dato sensible; vacío equivale
@@ -6234,14 +6254,14 @@ components:
     UpdateStudentRequest:
       description: |
         Estado final de un alumno: los mismos campos y reglas que `CreateStudentRequest`. Lo que falta o
-        es `null` (`classId`, `foodType` con comedor, `observations`) deja el campo vacío; con
+        es `null` (`classId`, `mealTypeId` con comedor, `observations`) deja el campo vacío; con
         `cafeteria: false` se conservan la beca y el tipo de comida guardados.
       allOf:
         - $ref: '#/components/schemas/CreateStudentRequest'
     StudentSummary:
       type: object
       description: |
-        Alumno de un colegio tal como lo muestra el listado: sin los datos sensibles (`foodType` y
+        Alumno de un colegio tal como lo muestra el listado: sin los datos sensibles (`mealType` y
         `observations`)
       required: [id, firstName, lastName, course, class, cafeteria, scholarship]
       additionalProperties: false
@@ -6273,7 +6293,7 @@ components:
     Student:
       type: object
       description: Alumno de un colegio con todos sus datos, incluidos los sensibles
-      required: [id, firstName, lastName, course, class, cafeteria, scholarship, foodType, observations]
+      required: [id, firstName, lastName, course, class, cafeteria, scholarship, mealType, observations]
       additionalProperties: false
       properties:
         id:
@@ -6300,16 +6320,31 @@ components:
           anyOf:
             - type: 'null'
             - type: boolean
-        foodType:
-          description: Tipo de comida, o `null`. Dato sensible
+        mealType:
+          description: Tipo de comida con su nombre y su color actuales, o `null`. Dato sensible
           anyOf:
             - type: 'null'
-            - type: string
+            - $ref: '#/components/schemas/StudentMealType'
         observations:
           description: Observaciones, o `null`. Dato sensible
           anyOf:
             - type: 'null'
             - type: string
+    StudentMealType:
+      type: object
+      description: |
+        Tipo de comida de un alumno tal como está hoy en el catálogo del colegio. Dato sensible cuando se
+        relaciona con un alumno
+      required: [id, name, color]
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        color:
+          $ref: '#/components/schemas/SubjectColor'
     StudentResponse:
       type: object
       required: [success, data]
@@ -8985,7 +9020,9 @@ components:
           type: [string, 'null']
         foodType:
           type: [string, 'null']
-          description: Dato sensible, el que consta hoy en la ficha
+          description: |
+            Dato sensible: el nombre del tipo de comida del catálogo que consta hoy en la ficha, o `null`
+            si no tiene
         observations:
           type: [string, 'null']
           description: Dato sensible, el que consta hoy en la ficha

@@ -463,7 +463,7 @@ describe('generated API types', () => {
       classId?: string | null;
       cafeteria: boolean;
       scholarship?: boolean | null;
-      foodType?: string | null;
+      mealTypeId?: string | null;
       observations?: string | null;
     }>();
     // El curso y la clase pueden ser `null` (el curso se borró, o el alumno no tiene clase).
@@ -477,7 +477,7 @@ describe('generated API types', () => {
       scholarship: boolean | null;
     }>();
     // Los datos sensibles solo salen en la respuesta del alta, nunca en el listado.
-    expectTypeOf<keyof Schemas['StudentSummary']>().not.toExtend<'foodType' | 'observations'>();
+    expectTypeOf<keyof Schemas['StudentSummary']>().not.toExtend<'mealType' | 'observations'>();
     expectTypeOf<Schemas['Student']>().toEqualTypeOf<{
       id: string;
       firstName: string;
@@ -486,8 +486,14 @@ describe('generated API types', () => {
       class: Schemas['StudentReference'] | null;
       cafeteria: boolean;
       scholarship: boolean | null;
-      foodType: string | null;
+      mealType: Schemas['StudentMealType'] | null;
       observations: string | null;
+    }>();
+    // El tipo de comida se lee con su nombre y su color actuales, el de la paleta de las asignaturas.
+    expectTypeOf<Schemas['StudentMealType']>().toEqualTypeOf<{
+      id: string;
+      name: string;
+      color: Schemas['SubjectColor'];
     }>();
     expectTypeOf<Schemas['StudentResponse']['data']>().toEqualTypeOf<{
       student: Schemas['Student'];
@@ -684,10 +690,10 @@ describe('generated API types', () => {
     }>();
   });
 
-  it('describe the meal types of the school, which only an administrator reads, creates and recolors', () => {
+  it('describe the meal types of the school, which both roles read and only an administrator creates and recolors', () => {
     type List = paths['/api/meal-types']['get'];
     type Create = paths['/api/meal-types']['post'];
-    expectTypeOf<keyof List['responses']>().toEqualTypeOf<200 | 401 | 403 | 500 | 503>();
+    expectTypeOf<keyof List['responses']>().toEqualTypeOf<200 | 401 | 500 | 503>();
     expectTypeOf<keyof Create['responses']>().toEqualTypeOf<
       201 | 400 | 401 | 403 | 409 | 500 | 503
     >();

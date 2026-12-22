@@ -74,6 +74,38 @@ function createCourseViaApi(name: string, classNames: string[], use?: (course: A
   });
 }
 
+interface ApiMealType {
+  id: string;
+  name: string;
+}
+
+/** Da de alta un tipo de comida del catálogo por la API y da el tipo creado. */
+function createMealTypeViaApi(name: string, use?: (mealType: ApiMealType) => void) {
+  withAccessToken((accessToken) => {
+    cy.request({
+      method: 'POST',
+      url: '/api/meal-types',
+      headers: { Authorization: `Bearer ${accessToken}` },
+      body: { name },
+    }).then((response) => {
+      expect(response.status).to.equal(201);
+      use?.((response.body as { data: { mealType: ApiMealType } }).data.mealType);
+    });
+  });
+}
+
+/** Crea un miembro del colegio y deja su sesión en el navegador. */
+function loginAsMember(admin: TestAdmin) {
+  const email = admin.email.replace('alumnos.', 'miembro.');
+  cy.task('createUser', { schoolEmail: admin.email, email, password: PASSWORD, role: 'MEMBER' });
+  cy.request({
+    method: 'POST',
+    url: '/api/auth/login',
+    headers: { Origin: 'http://localhost:4173' },
+    body: { email, password: PASSWORD, captcha: { version: 'v3', token: 'e2e' } },
+  });
+}
+
 /** Borra un curso por la API, como haría otra persona a la vez. */
 function deleteCourseViaApi(courseId: string) {
   withAccessToken((accessToken) => {
@@ -94,7 +126,7 @@ interface NewStudentBody {
   classId?: string;
   cafeteria: boolean;
   scholarship?: boolean;
-  foodType?: string;
+  mealTypeId?: string;
   observations?: string;
 }
 
@@ -112,11 +144,288 @@ function createStudentViaApi(body: NewStudentBody) {
   });
 }
 
+/** Lo que de la respuesta de un alumno interesa a estos tests. */
+interface StudentResponseBody {
+  data: { student: { mealType: { name: string } | null } };
+}
+interface SentStudentBody {
+  mealTypeId?: string | null;
+}
+
+describe('the meal type of a student (US-CONFIG-MEALS_c)', () => {
+  const editLink = (name: string) => cy.get(`[aria-label="Editar ${name}"]`);
+  const mealTypeField = () => cy.get('#student-mealTypeId');
+  const cafeteriaYes = () => cy.contains('label', form.cafeteriaYes);
+  const cafeteriaNo = () => cy.contains('label', /^No$/);
+
+  beforeEach(() => {
+    cy.intercept('POST', '/api/students').as('createStudent');
+    cy.intercept('PUT', '/api/students/*').as('updateStudent');
+    cy.intercept('GET', '/api/students/*').as('getStudent');
+    cy.intercept('GET', '/api/courses').as('listCourses');
+    cy.intercept('GET', '/api/meal-types').as('listMealTypes');
+  });
+
+  const noHorizontalScroll = () =>
+    cy.document().then((document) => {
+      expect(document.documentElement.scrollWidth).to.be.at.most(
+        document.documentElement.clientWidth,
+      );
+    });
+
+  /** Rellena lo mínimo del alta de un alumno con comedor, sin tocar el tipo de comida. */
+  function fillNewStudent(name: string) {
+    firstNameField().type(name);
+    lastNameField().type('García');
+    courseField().should('be.enabled');
+    courseField().select('1º Primaria');
+    cafeteriaYes().click();
+    cy.contains('label', form.scholarship).click();
+  }
+
+  it('lets an administrator choose a meal type of the catalog, change it, remove it and get it back', () => {
+    registerViaApi(uniqueAdmin());
+    createMealTypeViaApi('Vegetariana');
+    createMealTypeViaApi('Sin gluten');
+    createCourseViaApi('1º Primaria', ['A']);
+    cy.visit('/alumnos/nuevo');
+    cy.wait(['@listCourses', '@listMealTypes']);
+
+    fillNewStudent('Juan');
+    mealTypeField().should('be.enabled').and('have.value', '');
+    mealTypeField()
+      .find('option')
+      .then(($options) => {
+        expect([...$options].map((option) => option.textContent)).to.deep.equal([
+          form.mealTypeNone,
+          'Sin gluten',
+          'Vegetariana',
+        ]);
+      });
+    mealTypeField().select('Sin gluten');
+    saveButton().click();
+
+    cy.wait('@createStudent').then(({ request, response }) => {
+      expect(response?.statusCode).to.equal(201);
+      expect((request.body as SentStudentBody).mealTypeId).to.be.a('string');
+      expect((response?.body as StudentResponseBody).data.student.mealType).to.include({
+        name: 'Sin gluten',
+      });
+    });
+    cy.location('pathname').should('equal', '/alumnos');
+    cy.contains('Sin gluten').should('not.exist');
+
+    editLink('García, Juan').click();
+    cy.wait(['@getStudent', '@listMealTypes']);
+    mealTypeField().should('be.enabled');
+    mealTypeField().find('option:selected').should('have.text', 'Sin gluten');
+    saveButton().should('be.disabled');
+
+    mealTypeField().select('Vegetariana');
+    saveButton().should('be.enabled').click();
+    cy.wait('@updateStudent').its('response.statusCode').should('equal', 200);
+
+    editLink('García, Juan').click();
+    mealTypeField().should('be.enabled');
+    mealTypeField().find('option:selected').should('have.text', 'Vegetariana');
+    mealTypeField().select(form.mealTypeNone);
+    saveButton().should('be.enabled').click();
+    cy.wait('@updateStudent').then(({ request, response }) => {
+      expect(response?.statusCode).to.equal(200);
+      expect((request.body as SentStudentBody).mealTypeId).to.equal(null);
+      expect((response?.body as StudentResponseBody).data.student.mealType).to.equal(null);
+    });
+
+    editLink('García, Juan').click();
+    mealTypeField().should('be.enabled').and('have.value', '');
+  });
+
+  it('keeps the saved meal type when the answer about the cafeteria goes to "No" and back to "Yes"', () => {
+    registerViaApi(uniqueAdmin());
+    createMealTypeViaApi('Vegetariana', (mealType) => {
+      createCourseViaApi('1º Primaria', ['A'], (course) => {
+        createStudentViaApi({
+          firstName: 'Juan',
+          lastName: 'García',
+          courseId: course.id,
+          cafeteria: true,
+          scholarship: false,
+          mealTypeId: mealType.id,
+        });
+      });
+    });
+    cy.visit('/alumnos');
+    editLink('García, Juan').click();
+    cy.wait(['@getStudent', '@listMealTypes']);
+    mealTypeField().should('be.enabled');
+
+    cafeteriaNo().click();
+    mealTypeField().should('not.exist');
+    saveButton().should('be.enabled').click();
+    cy.wait('@updateStudent').its('response.statusCode').should('equal', 200);
+
+    editLink('García, Juan').click();
+    cy.get('input#student-cafeteria-no').should('be.checked');
+    mealTypeField().should('not.exist');
+    cafeteriaYes().click();
+    mealTypeField().find('option:selected').should('have.text', 'Vegetariana');
+  });
+
+  it('explains where to add the meal types, with a link to the settings for an administrator', () => {
+    registerViaApi(uniqueAdmin());
+    createCourseViaApi('1º Primaria', ['A']);
+    cy.visit('/alumnos/nuevo');
+    cy.wait(['@listCourses', '@listMealTypes']);
+
+    cafeteriaYes().click();
+
+    mealTypeField().find('option').should('have.length', 1).and('have.text', form.mealTypeNone);
+    cy.contains('a', 'Configuración').should('have.attr', 'href', '/configuracion');
+    cy.contains('Los tipos de comida los da de alta un administrador en').should('be.visible');
+    cy.contains('a', 'Configuración').click();
+    cy.location('pathname').should('equal', '/configuracion');
+  });
+
+  it('gives a member the same select with the same meal types, and no link to the settings', () => {
+    const admin = uniqueAdmin();
+    registerViaApi(admin);
+    createMealTypeViaApi('Vegetariana');
+    createCourseViaApi('1º Primaria', ['A']);
+    loginAsMember(admin);
+    cy.visit('/alumnos/nuevo');
+    cy.wait(['@listCourses', '@listMealTypes']).then(([, mealTypes]) => {
+      expect(mealTypes.response?.statusCode).to.equal(200);
+    });
+
+    cafeteriaYes().click();
+
+    mealTypeField().should('be.enabled');
+    mealTypeField().select('Vegetariana');
+    mealTypeField().find('option:selected').should('have.text', 'Vegetariana');
+  });
+
+  it('tells a member that there are no meal types yet, without a link to the settings', () => {
+    const admin = uniqueAdmin();
+    registerViaApi(admin);
+    createCourseViaApi('1º Primaria', ['A']);
+    loginAsMember(admin);
+    cy.visit('/alumnos/nuevo');
+    cy.wait(['@listCourses', '@listMealTypes']);
+
+    cafeteriaYes().click();
+
+    cy.contains(form.mealTypesEmptyMember).should('be.visible');
+    cy.get('main').contains('a', 'Configuración').should('not.exist');
+  });
+
+  it('keeps the meal type of the student, disabled, when the meal types cannot be loaded, and loads them on retry', () => {
+    registerViaApi(uniqueAdmin());
+    createMealTypeViaApi('Vegetariana', (mealType) => {
+      createCourseViaApi('1º Primaria', ['A'], (course) => {
+        createStudentViaApi({
+          firstName: 'Juan',
+          lastName: 'García',
+          courseId: course.id,
+          cafeteria: true,
+          scholarship: false,
+          mealTypeId: mealType.id,
+        });
+      });
+    });
+    cy.visit('/alumnos');
+    cy.intercept('GET', '/api/meal-types', {
+      statusCode: 503,
+      body: { success: false, error: { code: 'DATABASE_UNAVAILABLE', message: 'No disponible' } },
+    }).as('failedMealTypes');
+    editLink('García, Juan').click();
+    cy.wait(['@getStudent', '@failedMealTypes']);
+
+    cy.contains('[role="alert"]', form.mealTypesLoadError).should('be.visible');
+    mealTypeField().should('be.disabled');
+    mealTypeField().find('option:selected').should('have.text', 'Vegetariana');
+    firstNameField().type('ito');
+    saveButton().should('be.enabled').click();
+    cy.wait('@updateStudent').then(({ request, response }) => {
+      expect(response?.statusCode).to.equal(200);
+      expect((request.body as SentStudentBody).mealTypeId).to.be.a('string');
+      expect((response?.body as StudentResponseBody).data.student.mealType).to.include({
+        name: 'Vegetariana',
+      });
+    });
+
+    editLink('García, Juanito').click();
+    cy.wait('@getStudent');
+    cy.contains('[role="alert"]', form.mealTypesLoadError).should('be.visible');
+    cy.intercept('GET', '/api/meal-types', (request) => {
+      request.continue();
+    }).as('listMealTypesAgain');
+    cy.contains('button', form.mealTypesRetry).click();
+    cy.wait('@listMealTypesAgain');
+    mealTypeField().should('be.enabled');
+    mealTypeField().find('option:selected').should('have.text', 'Vegetariana');
+  });
+
+  it('answers 400 NOT_FOUND for a meal type that does not exist and ignores the free text of the old field', () => {
+    registerViaApi(uniqueAdmin());
+    createCourseViaApi('1º Primaria', ['A'], (course) => {
+      withAccessToken((accessToken) => {
+        const body = {
+          firstName: 'Juan',
+          lastName: 'García',
+          courseId: course.id,
+          cafeteria: true,
+          scholarship: false,
+        };
+        cy.request({
+          method: 'POST',
+          url: '/api/students',
+          headers: { Authorization: `Bearer ${accessToken}` },
+          body: { ...body, mealTypeId: '0192f5a0-0000-7000-8000-0000000000ff' },
+          failOnStatusCode: false,
+        }).then((response) => {
+          expect(response.status).to.equal(400);
+          expect((response.body as { error: { details: unknown } }).error.details).to.deep.equal([
+            { field: 'mealTypeId', code: 'NOT_FOUND' },
+          ]);
+        });
+        cy.request({
+          method: 'POST',
+          url: '/api/students',
+          headers: { Authorization: `Bearer ${accessToken}` },
+          body: { ...body, foodType: 'Vegetariana' },
+        }).then((response) => {
+          expect(response.status).to.equal(201);
+          expect((response.body as StudentResponseBody).data.student.mealType).to.equal(null);
+        });
+      });
+    });
+  });
+
+  it('shows the form with a meal type of 100 characters without horizontal scrolling at 360 px and at 1280 px', () => {
+    registerViaApi(uniqueAdmin());
+    createMealTypeViaApi('x'.repeat(100));
+    createCourseViaApi('1º Primaria', ['A']);
+    for (const [width, height] of [
+      [360, 740],
+      [1280, 800],
+    ] as const) {
+      cy.viewport(width, height);
+      cy.visit('/alumnos/nuevo');
+      cy.wait(['@listCourses', '@listMealTypes']);
+
+      fillNewStudent('Juan');
+      mealTypeField().should('be.enabled').select('x'.repeat(100));
+      noHorizontalScroll();
+    }
+  });
+});
+
 describe('students', () => {
   beforeEach(() => {
     cy.intercept('POST', '/api/students').as('createStudent');
     cy.intercept('GET', '/api/students').as('listStudents');
     cy.intercept('GET', '/api/courses').as('listCourses');
+    cy.intercept('GET', '/api/meal-types').as('listMealTypes');
   });
 
   const noHorizontalScroll = () =>
@@ -177,12 +486,13 @@ describe('students', () => {
 
   it('lets an administrator create a student with class, cafeteria and scholarship and see them in the list', () => {
     registerViaApi(uniqueAdmin());
+    createMealTypeViaApi('Vegetariana');
     createCourseViaApi('1º Primaria', ['A', 'B']);
     cy.visit('/alumnos');
     cy.contains(es.students.empty).should('be.visible');
 
     cy.contains('a', es.students.create).click();
-    cy.wait('@listCourses');
+    cy.wait(['@listCourses', '@listMealTypes']);
     firstNameField().type('Juan');
     lastNameField().type('García');
     courseField().should('be.enabled');
@@ -190,7 +500,7 @@ describe('students', () => {
     classField().select('A');
     cy.contains('label', es.students.form.cafeteriaYes).click();
     cy.contains('label', form.scholarship).click();
-    cy.get('#student-foodType').type('Vegetariana');
+    cy.get('#student-mealTypeId').should('be.enabled').select('Vegetariana');
     cy.get('#student-observations').type('Necesita apoyo');
     saveButton().click();
 
@@ -213,7 +523,7 @@ describe('students', () => {
     courseField().should('be.enabled');
     courseField().select('1º Primaria');
     cy.contains('label', /^No$/).click();
-    cy.get('#student-foodType').should('not.exist');
+    cy.get('#student-mealTypeId').should('not.exist');
     saveButton().click();
 
     cy.wait('@createStudent').its('response.statusCode').should('equal', 201);
@@ -532,25 +842,27 @@ describe('students', () => {
     function populate(use?: (courses: { first: ApiCourse; second: ApiCourse }) => void) {
       const admin = uniqueAdmin();
       registerViaApi(admin);
-      createCourseViaApi('1º Primaria', ['A', 'B'], (first) => {
-        createCourseViaApi('2º Primaria', ['A'], (second) => {
-          createStudentViaApi({
-            firstName: 'Juan',
-            lastName: 'García López',
-            courseId: first.id,
-            classId: first.classes[0]?.id ?? '',
-            cafeteria: true,
-            scholarship: true,
-            foodType: 'Vegetariana',
-            observations: 'Necesita apoyo',
+      createMealTypeViaApi('Vegetariana', (mealType) => {
+        createCourseViaApi('1º Primaria', ['A', 'B'], (first) => {
+          createCourseViaApi('2º Primaria', ['A'], (second) => {
+            createStudentViaApi({
+              firstName: 'Juan',
+              lastName: 'García López',
+              courseId: first.id,
+              classId: first.classes[0]?.id ?? '',
+              cafeteria: true,
+              scholarship: true,
+              mealTypeId: mealType.id,
+              observations: 'Necesita apoyo',
+            });
+            createStudentViaApi({
+              firstName: 'Ana',
+              lastName: 'Álvarez',
+              courseId: first.id,
+              cafeteria: false,
+            });
+            use?.({ first, second });
           });
-          createStudentViaApi({
-            firstName: 'Ana',
-            lastName: 'Álvarez',
-            courseId: first.id,
-            cafeteria: false,
-          });
-          use?.({ first, second });
         });
       });
       return admin;
@@ -571,7 +883,8 @@ describe('students', () => {
       courseField().find('option:selected').should('have.text', '1º Primaria');
       classField().find('option:selected').should('have.text', 'A');
       cy.get('input#student-cafeteria').should('be.checked');
-      cy.get('#student-foodType').should('have.value', 'Vegetariana');
+      cy.get('#student-mealTypeId').should('be.enabled');
+      cy.get('#student-mealTypeId option:selected').should('have.text', 'Vegetariana');
       cy.get('#student-observations').should('have.value', 'Necesita apoyo');
       saveButton().should('be.disabled');
 
@@ -628,24 +941,25 @@ describe('students', () => {
       studentRow('García López, Juan').should('contain', '2º Primaria · Sin clase');
     });
 
-    it('turns the cafeteria to "No", which hides the scholarship and the food type but keeps them saved', () => {
+    it('turns the cafeteria to "No", which hides the scholarship and the meal type but keeps them saved', () => {
       populate();
       cy.visit('/alumnos');
       editLink('García López, Juan').click();
-      cy.get('#student-foodType').should('have.value', 'Vegetariana');
+      cy.get('#student-mealTypeId').should('be.enabled');
+      cy.get('#student-mealTypeId option:selected').should('have.text', 'Vegetariana');
 
       cafeteriaNo().click();
-      cy.get('#student-foodType').should('not.exist');
+      cy.get('#student-mealTypeId').should('not.exist');
       saveButton().should('be.enabled').click();
 
       cy.wait('@updateStudent').its('response.statusCode').should('equal', 200);
       studentRow('García López, Juan').should('contain', 'No').and('not.contain', 'Sí');
       editLink('García López, Juan').click();
       cy.get('input#student-cafeteria-no').should('be.checked');
-      cy.get('#student-foodType').should('not.exist');
+      cy.get('#student-mealTypeId').should('not.exist');
       // US-COMEDOR-2: dar de baja del comedor no borra la beca ni el tipo de comida guardados.
       cafeteriaYes().click();
-      cy.get('#student-foodType').should('have.value', 'Vegetariana');
+      cy.get('#student-mealTypeId option:selected').should('have.text', 'Vegetariana');
     });
 
     it('assigns a course to a student whose course was deleted, asking for it before saving', () => {
@@ -867,7 +1181,6 @@ describe('students', () => {
             classId: first.classes[0]?.id ?? '',
             cafeteria: true,
             scholarship: true,
-            foodType: 'Vegetariana',
             observations: 'Necesita apoyo',
           });
           createStudentViaApi({

@@ -91,6 +91,16 @@ async function seedWorld(): Promise<World> {
       },
     },
   });
+  const mealTypeId = nextId();
+  await testPrisma.mealType.create({
+    data: {
+      id: mealTypeId,
+      schoolId: SCHOOL_ID,
+      name: 'Vegetariana',
+      normalizedName: 'vegetariana',
+      color: 'blue',
+    },
+  });
   const student = async (
     firstName: string,
     lastName: string,
@@ -109,7 +119,7 @@ async function seedWorld(): Promise<World> {
         lastName,
         cafeteria,
         scholarship,
-        foodType: 'Vegetariana',
+        mealTypeId,
         observations: 'Diabetes',
       },
     });
@@ -188,7 +198,9 @@ describe('PrismaDiningAttendanceRepository', () => {
     it('never carries the food type or the observations', async () => {
       const panel = await attendance.getPanel(SCHOOL_ID, world.classA, TODAY, TODAY);
 
-      expect(JSON.stringify(panel)).not.toMatch(/Vegetariana|Diabetes|foodType|observations/);
+      expect(JSON.stringify(panel)).not.toMatch(
+        /Vegetariana|Diabetes|foodType|mealType|observations/,
+      );
     });
 
     it.each([

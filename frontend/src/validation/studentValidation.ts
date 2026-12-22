@@ -5,8 +5,7 @@ import { validateField } from './registrationValidation';
 export type FieldErrorCode = components['schemas']['FieldErrorCode'];
 type FieldError = components['schemas']['FieldError'];
 
-/** Máximo de caracteres del tipo de comida y de las observaciones (como el backend). */
-export const FOOD_TYPE_MAX_LENGTH = 255;
+/** Máximo de caracteres de las observaciones (como el backend). */
 export const OBSERVATIONS_MAX_LENGTH = 5000;
 
 /** Campos del formulario de un alumno (la beca es una casilla: solo el servidor puede rechazarla). */
@@ -17,14 +16,15 @@ export const STUDENT_FIELDS = [
   'classId',
   'cafeteria',
   'scholarship',
-  'foodType',
+  'mealTypeId',
   'observations',
 ] as const;
 export type StudentField = (typeof STUDENT_FIELDS)[number];
 
 /**
  * Lo que hay en el formulario. La clase vacía es «sin clase»; el comedor empieza sin elegir (`''`) y
- * se exige elegir; la beca y el tipo de comida solo cuentan con comedor.
+ * se exige elegir; la beca y el tipo de comida solo cuentan con comedor, y el tipo de comida vacío es «Sin
+ * tipo de comida».
  */
 export interface StudentFormValues {
   firstName: string;
@@ -33,7 +33,7 @@ export interface StudentFormValues {
   classId: string;
   cafeteria: '' | 'yes' | 'no';
   scholarship: boolean;
-  foodType: string;
+  mealTypeId: string;
   observations: string;
 }
 export type StudentErrors = Partial<Record<StudentField, FieldErrorCode>>;
@@ -70,9 +70,9 @@ export function validateStudentCafeteria(value: string): FieldErrorCode | undefi
   return value === 'yes' || value === 'no' ? undefined : 'INVALID_FORMAT';
 }
 
-/** El tipo de comida es opcional y tiene un máximo de caracteres tras limpiarlo. */
-export function validateStudentFoodType(value: string): FieldErrorCode | undefined {
-  return lengthOf(cleaned(value)) > FOOD_TYPE_MAX_LENGTH ? 'INVALID_LENGTH' : undefined;
+/** El tipo de comida es opcional (`''` es «Sin tipo de comida»); si hay valor, debe ser un UUID. */
+export function validateStudentMealType(value: string): FieldErrorCode | undefined {
+  return value === '' || UUID.test(value) ? undefined : 'INVALID_FORMAT';
 }
 
 /** Las observaciones son opcionales; solo se recortan los extremos y tienen un máximo de caracteres. */
@@ -94,7 +94,7 @@ export function validateStudent(values: StudentFormValues): StudentErrors | null
     classId: validateStudentClass(values.classId),
     cafeteria: validateStudentCafeteria(values.cafeteria),
     scholarship: undefined,
-    foodType: values.cafeteria === 'yes' ? validateStudentFoodType(values.foodType) : undefined,
+    mealTypeId: values.cafeteria === 'yes' ? validateStudentMealType(values.mealTypeId) : undefined,
     observations: validateStudentObservations(values.observations),
   };
   for (const field of STUDENT_FIELDS) {
@@ -127,7 +127,7 @@ function bodyToSend(values: StudentFormValues): string {
       classId: values.classId,
       cafeteria: values.cafeteria === 'yes',
       scholarship: values.scholarship,
-      foodType: cleaned(values.foodType),
+      mealTypeId: values.mealTypeId,
       observations: values.observations.trim(),
     }),
   );

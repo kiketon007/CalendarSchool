@@ -15,8 +15,9 @@ export interface StudentRepository {
    * Crea el alumno en una única transacción y lo devuelve con su curso y su clase. Comprueba dentro de la
    * transacción, con la fila del curso bloqueada en modo compartido, que el curso es del colegio y que la
    * clase, si se indica, es de ese curso: un borrado o una edición simultáneos del curso esperan y no
-   * pueden dejar al alumno con un curso o una clase inexistentes. Lanza `CourseNotFound` o `ClassNotFound`
-   * (sin crear nada).
+   * pueden dejar al alumno con un curso o una clase inexistentes. Con comedor, comprueba también que el
+   * tipo de comida, si se indica, es del colegio. Lanza `CourseNotFound`, `ClassNotFound` o
+   * `MealTypeNotFound` (sin crear nada). Sin comedor, el tipo de comida se ignora y se guarda `null`.
    */
   create(
     schoolId: string,
@@ -35,8 +36,10 @@ export interface StudentRepository {
    * Guarda el estado final del alumno en una única transacción y devuelve cómo estaba y cómo quedó, o
    * `null` si el alumno es de otro colegio o no existe (no se cambia nada). Bloquea el curso elegido en
    * modo compartido y después al alumno (el mismo orden que el borrado del curso, para no formar un
-   * ciclo) y comprueba que el curso es del colegio y que la clase, si se indica, es de ese curso. Lanza
-   * `CourseNotFound` o `ClassNotFound` sin cambiar nada.
+   * ciclo) y comprueba que el curso es del colegio y que la clase, si se indica, es de ese curso. Con
+   * comedor, comprueba también que el tipo de comida, si se indica, es del colegio; sin comedor, ignora
+   * el del cambio y conserva el guardado. Lanza `CourseNotFound`, `ClassNotFound` o `MealTypeNotFound`
+   * sin cambiar nada.
    */
   update(
     schoolId: string,

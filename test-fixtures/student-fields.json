@@ -1,5 +1,5 @@
 {
-  "_comment": "Tabla de ejemplos de los campos de un alumno, compartida por los tests del backend y del frontend (US14). 'value': null = campo ausente. Un valor {repeat, times, prefix?, suffix?} se expande a prefix + repeat×times + suffix. Un valor {raw: x} se usa tal cual (x puede ser un número o un booleano). 'code' es el código de campo que debe devolver la validación. 'scholarship', 'foodType' y 'observations' se prueban con cafeteria = true (y, para foodType y observations, con scholarship = false); 'comedor' recoge las combinaciones de cafeteria, scholarship y foodType. El nombre y el apellido siguen las reglas de la persona del registro (registration-fields.json).",
+  "_comment": "Tabla de ejemplos de los campos de un alumno, compartida por los tests del backend y del frontend (US14). 'value': null = campo ausente. Un valor {repeat, times, prefix?, suffix?} se expande a prefix + repeat×times + suffix. Un valor {raw: x} se usa tal cual (x puede ser un número o un booleano). 'code' es el código de campo que debe devolver la validación. 'scholarship', 'mealTypeId' y 'observations' se prueban con cafeteria = true (y, para mealTypeId y observations, con scholarship = false); 'comedor' recoge las combinaciones de cafeteria, scholarship y mealTypeId. 'mealTypeId' es el UUID de un tipo de comida del colegio o null (el UUID del ejemplo no tiene por qué existir: la pertenencia al colegio no es del formato). El nombre y el apellido siguen las reglas de la persona del registro (registration-fields.json).",
   "firstName": {
     "valid": [
       "José María",
@@ -215,26 +215,24 @@
       }
     ]
   },
-  "foodType": {
-    "valid": [
-      null,
-      "",
-      "   ",
-      "Vegetariana",
-      "  Sin   gluten  ",
-      "Alérgico a frutos secos",
-      {
-        "repeat": "a",
-        "times": 255
-      }
-    ],
+  "mealTypeId": {
+    "valid": [null, "0192f5a0-0000-7000-8000-0000000000f1"],
     "invalid": [
       {
-        "value": {
-          "repeat": "a",
-          "times": 256
-        },
-        "code": "INVALID_LENGTH"
+        "value": "abc",
+        "code": "INVALID_FORMAT"
+      },
+      {
+        "value": "",
+        "code": "INVALID_FORMAT"
+      },
+      {
+        "value": "Vegetariana",
+        "code": "INVALID_FORMAT"
+      },
+      {
+        "value": "0192f5a0-0000-7000-8000-0000000000f",
+        "code": "INVALID_FORMAT"
       },
       {
         "value": {
@@ -273,7 +271,7 @@
     ]
   },
   "comedor": {
-    "_comment": "Cuerpos parciales (se mezclan con un alumno válido) y los errores que deben dar, en orden. Sin comedor, la beca y el tipo de comida del cuerpo se ignoran sin error.",
+    "_comment": "Cuerpos parciales (se mezclan con un alumno válido) y los errores que deben dar, en orden. Sin comedor, la beca y el tipo de comida del cuerpo (aunque no sea un UUID) se ignoran sin error.",
     "valid": [
       {
         "cafeteria": {
@@ -282,7 +280,7 @@
         "scholarship": {
           "raw": true
         },
-        "foodType": "Vegetariana"
+        "mealTypeId": "0192f5a0-0000-7000-8000-0000000000f1"
       },
       {
         "cafeteria": {
@@ -302,13 +300,13 @@
           "raw": false
         },
         "scholarship": null,
-        "foodType": null
+        "mealTypeId": null
       },
       {
         "cafeteria": {
           "raw": false
         },
-        "foodType": "   "
+        "mealTypeId": "abc"
       },
       {
         "cafeteria": {
@@ -330,7 +328,7 @@
         "cafeteria": {
           "raw": false
         },
-        "foodType": "Sin gluten"
+        "mealTypeId": "0192f5a0-0000-7000-8000-0000000000f1"
       },
       {
         "cafeteria": {
@@ -339,7 +337,7 @@
         "scholarship": {
           "raw": true
         },
-        "foodType": "Sin gluten"
+        "mealTypeId": "0192f5a0-0000-7000-8000-0000000000f1"
       }
     ],
     "invalid": [

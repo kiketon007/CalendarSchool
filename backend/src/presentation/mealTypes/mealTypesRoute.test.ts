@@ -368,14 +368,15 @@ describe('meal types routes', () => {
       expect(response.body).toEqual({ success: true, data: { mealTypes: [] } });
     });
 
-    it('responds 403 FORBIDDEN to a MEMBER and does not read the meal types', async () => {
+    it('responds 200 to a MEMBER too, with the meal types of their school', async () => {
       authenticate.mockResolvedValue(identityWith('MEMBER'));
+      listMealTypes.mockResolvedValue([]);
 
       const response = await authorizedGet();
 
-      expect(response.status).toBe(403);
-      expect(response.body).toMatchObject({ success: false, error: { code: 'FORBIDDEN' } });
-      expect(listMealTypes).not.toHaveBeenCalled();
+      expect(response.status).toBe(200);
+      expect(response.body).toEqual({ success: true, data: { mealTypes: [] } });
+      expect(listMealTypes).toHaveBeenCalledExactlyOnceWith({ schoolId: SCHOOL_ID });
     });
 
     it('responds 503 DATABASE_UNAVAILABLE when the database does not respond', async () => {

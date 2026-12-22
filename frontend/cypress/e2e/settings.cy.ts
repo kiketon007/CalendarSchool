@@ -239,7 +239,7 @@ describe('settings: meal types', () => {
     cy.get('@listMealTypes.all').should('have.length', 0);
   });
 
-  it('answers 403 to a member who calls the API directly', () => {
+  it('lets a member read the meal types through the API, for the form of a student, but not create or recolor them', () => {
     const admin = uniqueAdmin();
     registerViaApi(admin);
     loginAsMember(admin);
@@ -247,9 +247,22 @@ describe('settings: meal types', () => {
     cy.request({ method: 'POST', url: '/api/auth/refresh', headers: { Origin: APP_ORIGIN } })
       .its('body.data.session.accessToken')
       .then((token: string) => {
+        const headers = { Authorization: `Bearer ${token}` };
+        cy.request({ url: '/api/meal-types', headers }).its('status').should('equal', 200);
         cy.request({
+          method: 'POST',
           url: '/api/meal-types',
-          headers: { Authorization: `Bearer ${token}` },
+          headers,
+          body: { name: 'Halal' },
+          failOnStatusCode: false,
+        })
+          .its('status')
+          .should('equal', 403);
+        cy.request({
+          method: 'PATCH',
+          url: `/api/meal-types/${crypto.randomUUID()}`,
+          headers,
+          body: { color: 'red' },
           failOnStatusCode: false,
         })
           .its('status')

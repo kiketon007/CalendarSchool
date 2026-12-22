@@ -418,10 +418,19 @@ const classListOf = (response: request.Response) =>
 
 describe('dining class list API', () => {
   it('lists the attendees by last name with their data of today, the added mark and the deleted last', async () => {
-    const { adminHttp, world, calendarId } = await setup();
+    const { admin, adminHttp, world, calendarId } = await setup();
+    const sinGluten = await testPrisma.mealType.create({
+      data: {
+        id: crypto.randomUUID(),
+        schoolId: admin.schoolId,
+        name: 'Sin gluten',
+        normalizedName: 'sin gluten',
+        color: 'blue',
+      },
+    });
     await testPrisma.student.update({
       where: { id: world.ana },
-      data: { foodType: 'Sin gluten', observations: 'Alergia a las nueces' },
+      data: { mealTypeId: sinGluten.id, observations: 'Alergia a las nueces' },
     });
     // Pablo no tiene comedor: consta como añadido a mano ese día.
     await adminHttp.save(world.classA, '2026-11-09', [world.ana, world.luis, world.pablo]);
@@ -487,10 +496,19 @@ describe('dining class list API', () => {
   });
 
   it('reads an archived calendar and logs nothing about the students', async () => {
-    const { harness, adminHttp, world, calendarId } = await setup();
+    const { harness, admin, adminHttp, world, calendarId } = await setup();
+    const secreta = await testPrisma.mealType.create({
+      data: {
+        id: crypto.randomUUID(),
+        schoolId: admin.schoolId,
+        name: 'Dietasecreta',
+        normalizedName: 'dietasecreta',
+        color: 'blue',
+      },
+    });
     await testPrisma.student.update({
       where: { id: world.ana },
-      data: { foodType: 'Dietasecreta', observations: 'Observacionsecreta' },
+      data: { mealTypeId: secreta.id, observations: 'Observacionsecreta' },
     });
     await adminHttp.save(world.classA, '2026-11-09', [world.ana]);
     expect((await adminHttp.archive(calendarId)).status).toBe(200);

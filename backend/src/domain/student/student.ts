@@ -1,8 +1,23 @@
+import type { SubjectColor } from '../subject/subject.js';
+
 /** Un curso o una clase de un alumno, con su nombre. */
 export interface StudentReference {
   /** UUIDv7. */
   readonly id: string;
   readonly name: string;
+}
+
+/**
+ * Tipo de comida de un alumno tal como está hoy en el catálogo del colegio (US-CONFIG-MEALS_c): el nombre y
+ * el color se leen del tipo, así que un cambio de color se ve en la ficha sin tocarla. Relacionado con un
+ * alumno es un dato sensible.
+ */
+export interface StudentMealType {
+  /** UUIDv7 del tipo de comida. */
+  readonly id: string;
+  readonly name: string;
+  /** Clave de la paleta compartida con las asignaturas (`SubjectColor`). */
+  readonly color: SubjectColor;
 }
 
 /**
@@ -26,8 +41,8 @@ export interface StudentSummary {
 
 /** Alumno con todos sus datos, incluidos los sensibles (solo la respuesta del alta los lleva). */
 export interface Student extends StudentSummary {
-  /** Tipo de comida (dato sensible), o `null`. */
-  readonly foodType: string | null;
+  /** Tipo de comida del catálogo del colegio (dato sensible), o `null`. */
+  readonly mealType: StudentMealType | null;
   /** Observaciones (dato sensible), o `null`. */
   readonly observations: string | null;
 }
@@ -41,8 +56,11 @@ export interface NewStudent {
   readonly cafeteria: boolean;
   /** `null` si no come en el comedor; con comedor, siempre un booleano. */
   readonly scholarship: boolean | null;
-  /** `null` si no come en el comedor o no se indicó. */
-  readonly foodType: string | null;
+  /**
+   * Tipo de comida (dato sensible): el identificador de un tipo del catálogo del colegio, o `null` si no
+   * come en el comedor o no se indicó. Con comedor, el repositorio comprueba que es del colegio.
+   */
+  readonly mealTypeId: string | null;
   readonly observations: string | null;
 }
 

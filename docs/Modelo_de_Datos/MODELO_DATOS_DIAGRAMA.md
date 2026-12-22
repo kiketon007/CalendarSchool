@@ -28,6 +28,7 @@ erDiagram
     schools ||--o{ professors : "school_id"
     schools ||--o{ dining_calendars : "school_id"
     schools ||--o{ meal_types : "school_id"
+    meal_types |o--o{ students : "meal_type_id (RESTRICT)"
     dining_calendars ||--o{ dining_closed_days : "calendar_id (CASCADE)"
     dining_calendars ||--o{ dining_prices : "calendar_id (CASCADE)"
     dining_calendars ||--o{ dining_attendance_lists : "calendar_id"
@@ -109,6 +110,7 @@ erDiagram
         uuid id PK
         uuid course_id FK "nulo"
         uuid class_id FK "nulo"
+        uuid meal_type_id FK "nulo, RESTRICT"
         boolean cafeteria
     }
     professors {
@@ -245,7 +247,7 @@ erDiagram
 | Módulo | Tablas | Relaciones principales |
 |---|---|---|
 | 1. Colegios, usuarios y autenticación | `municipalities`, `schools`, `users`, `refresh_tokens`, `rate_limit_attempts`, `access_links` | `municipalities → schools → users → refresh_tokens`; `access_links` apunta al colegio y a dos usuarios (quién lo creó y, en un restablecimiento, a quién afecta) |
-| 2. Cursos, clases y alumnos | `courses`, `classes`, `students` | `courses → classes`; el alumno cuelga del curso y de la clase con `SET NULL` |
+| 2. Cursos, clases y alumnos | `courses`, `classes`, `students` | `courses → classes`; el alumno cuelga del curso y de la clase con `SET NULL`, y su tipo de comida es una referencia a `meal_types` con `RESTRICT` |
 | 3. Profesores | `professors`, `professor_unavailabilities`, `professor_assignments` | El tutor es `classes.tutor_id`; las asignaciones cruzan profesor, asignatura-en-curso y clase |
 | 4. Calendarios | `calendars`, `calendar_periods` | Un curso sigue como máximo un calendario (`courses.calendar_id`) |
 | 5. Asignaturas y reglas | `subjects`, `subject_courses`, `scheduling_constraints`, `scheduling_constraint_slots` | `subject_courses` (clave `(subject_id, course_id)`) es la pareja de la que cuelgan reglas y asignaciones |

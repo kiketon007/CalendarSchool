@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import type { CoursesState } from '../components/ProfessorForm';
 import { StudentForm, type StudentSubmitResult } from '../components/StudentForm';
+import { useMealTypes } from '../hooks/useMealTypes';
 import { coursesService } from '../services/coursesService';
 import { studentsService, type Student } from '../services/studentsService';
 import { useSession } from '../session/SessionProvider';
@@ -27,19 +28,21 @@ function valuesOf(student: Student): StudentFormValues {
     classId: student.class?.id ?? '',
     cafeteria: student.cafeteria ? 'yes' : 'no',
     scholarship: student.scholarship === true,
-    foodType: student.foodType ?? '',
+    mealTypeId: student.mealType?.id ?? '',
     observations: student.observations ?? '',
   };
 }
 
 /**
  * Edición de un alumno (US17): cuelga de `AuthenticatedLayout` y la usan los dos roles. Pide el alumno
- * (con sus datos sensibles) y los cursos una sola vez cada uno aunque `StrictMode` ejecute los efectos dos
- * veces, y deja el formulario (el mismo del alta, con «Guardar» solo con cambios) a `StudentForm`. Un
+ * (con sus datos sensibles), los cursos y los tipos de comida una sola vez cada uno aunque `StrictMode`
+ * ejecute los efectos dos veces, y deja el formulario (el mismo del alta, con «Guardar» solo con cambios) a `StudentForm`. Un
  * `404` al cargar o al guardar (otro colegio, inexistente o borrado mientras se editaba) muestra «no
  * existe o ya no está disponible» con un enlace al listado; un fallo al cargar ofrece «Reintentar». Un
  * alumno sin curso (el suyo se borró) lo avisa y pide uno para guardar. Si el servidor dice que el curso o
- * la clase ya no existen, vuelve a pedir los cursos sin vaciar el formulario. Con el `200` vuelve al
+ * la clase o el tipo de comida ya no existen, vuelve a pedir la lista correspondiente sin vaciar el
+ * formulario; si los tipos de comida no se cargan, el desplegable muestra el del alumno desactivado y el
+ * resto se puede guardar sin cambiarlo. Con el `200` vuelve al
  * listado, reemplazando la entrada del historial, con la misma búsqueda (filtros y página) con la que
  * se salió de él, que llega en el estado de la navegación, y con el nombre del alumno para el aviso.
  * Sin ese estado (se entró por un enlace directo; recargar la página lo conserva) vuelve al listado sin filtros. La
@@ -49,7 +52,8 @@ export function EditStudentPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const location = useLocation();
-  const { authorizedFetch } = useSession();
+  const { authorizedFetch, state: session } = useSession();
+  const mealTypes = useMealTypes();
   const { id = '' } = useParams();
   const [state, setState] = useState<StudentState>({ status: 'loading' });
   const [coursesState, setCoursesState] = useState<CoursesState>({ status: 'loading' });
@@ -152,6 +156,12 @@ export function EditStudentPage() {
           // Se conserva la lista que se ve hasta que llegue la nueva: el formulario no se vacía.
           setCoursesAttempt((current) => current + 1);
         }
+        if (
+          outcome.details.some(({ field, code }) => field === 'mealTypeId' && code === 'NOT_FOUND')
+        ) {
+          // Se conserva la lista que se ve hasta que llegue la nueva: el formulario no se vacía.
+          mealTypes.refresh();
+        }
         return { status: 'validationError', errors: studentErrorsFromServer(outcome.details) };
       case 'notFound':
         if (mounted.current) {
@@ -200,6 +210,15 @@ export function EditStudentPage() {
           initialValues={valuesOf(state.student)}
           courses={coursesState}
           onRetryCourses={retryCourses}
+          mealTypes={mealTypes.state}
+          onRetryMealTypes={mealTypes.retry}
+          currentMealType={
+            state.student.mealType && {
+              id: state.student.mealType.id,
+              name: state.student.mealType.name,
+            }
+          }
+          canOpenSettings={session.status === 'authenticated' && session.data.user.role === 'ADMIN'}
           requireChanges
           courseMissingNotice={state.student.course === null}
           cancelTo={returnTo}

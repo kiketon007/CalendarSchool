@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { DatabaseUnavailable } from '../../application/databaseUnavailable.js';
 import type { NewStudent, StudentChanges } from '../../domain/student/student.js';
+import { MealTypeNotFound } from '../../domain/mealType/mealTypeErrors.js';
 import { ClassNotFound, CourseNotFound } from '../../domain/student/studentErrors.js';
 import { testDatabaseUrl, testPrisma } from '../../../test/support/testPrisma.js';
 import { createPrismaClient } from './createPrismaClient.js';
@@ -12,6 +13,11 @@ const courseRepository = new PrismaCourseRepository(testPrisma);
 
 const SCHOOL_ID = '0192f5a0-0000-7000-8000-000000000001';
 const OTHER_SCHOOL_ID = '0192f5a0-0000-7000-8000-000000000002';
+/** Tipos de comida del colegio y uno del otro colegio (se crean en cada test). */
+const VEGETARIANA_ID = '0192f5a0-0000-7000-8000-0000000000f1';
+const SIN_GLUTEN_ID = '0192f5a0-0000-7000-8000-0000000000f2';
+const OTHER_SCHOOL_MEAL_TYPE_ID = '0192f5a0-0000-7000-8000-0000000000f3';
+const VEGETARIANA = { id: VEGETARIANA_ID, name: 'Vegetariana', color: 'indigo' };
 
 let sequence = 0;
 const nextId = () => `0192f5a0-0000-7000-8000-${String(4000 + ++sequence).padStart(12, '0')}`;
@@ -23,7 +29,7 @@ function newStudent(firstName: string, lastName: string, overrides: Partial<NewS
     lastName,
     cafeteria: false,
     scholarship: null,
-    foodType: null,
+    mealTypeId: null,
     observations: null,
     ...overrides,
   } satisfies NewStudent;
@@ -66,6 +72,15 @@ describe('PrismaStudentRepository', () => {
         data: { id, name, normalizedName: name, municipalityCode: '46250' },
       });
     }
+    for (const [id, schoolId, name, color] of [
+      [VEGETARIANA_ID, SCHOOL_ID, 'Vegetariana', 'indigo'],
+      [SIN_GLUTEN_ID, SCHOOL_ID, 'Sin gluten', 'blue'],
+      [OTHER_SCHOOL_MEAL_TYPE_ID, OTHER_SCHOOL_ID, 'Halal', 'blue'],
+    ] as const) {
+      await testPrisma.mealType.create({
+        data: { id, schoolId, name, normalizedName: name.toLowerCase(), color },
+      });
+    }
   });
 
   describe('create', () => {
@@ -83,19 +98,19 @@ describe('PrismaStudentRepository', () => {
         class: null,
         cafeteria: false,
         scholarship: null,
-        foodType: null,
+        mealType: null,
         observations: null,
       });
       const stored = await testPrisma.student.findUniqueOrThrow({ where: { id: student.id } });
       expect(stored).toMatchObject({ schoolId: SCHOOL_ID, courseId, classId: null });
     });
 
-    it('stores the class, the scholarship, the food type and the observations and returns them', async () => {
+    it('stores the class, the scholarship, the meal type and the observations and returns them', async () => {
       const { courseId, classes } = await createCourse(SCHOOL_ID, '1º Primaria', ['A', 'B']);
       const student = newStudent('Ana', 'Álvarez', {
         cafeteria: true,
         scholarship: true,
-        foodType: 'Alérgico a frutos secos',
+        mealTypeId: VEGETARIANA_ID,
         observations: 'Primera línea\nSegunda línea',
       });
 
@@ -106,7 +121,7 @@ describe('PrismaStudentRepository', () => {
         class: { id: classes[1]?.id, name: 'B' },
         cafeteria: true,
         scholarship: true,
-        foodType: 'Alérgico a frutos secos',
+        mealType: VEGETARIANA,
         observations: 'Primera línea\nSegunda línea',
       });
       const stored = await testPrisma.student.findUniqueOrThrow({ where: { id: student.id } });
@@ -123,7 +138,75 @@ describe('PrismaStudentRepository', () => {
         null,
       );
 
-      expect(created).toMatchObject({ cafeteria: true, scholarship: false, foodType: null });
+      expect(created).toMatchObject({ cafeteria: true, scholarship: false, mealType: null });
+    });
+
+    it('throws MealTypeNotFound for a meal type of another school and creates nothing', async () => {
+      const { courseId } = await createCourse(SCHOOL_ID, '1º Primaria');
+
+      await expect(
+        repository.create(
+          SCHOOL_ID,
+          newStudent('Juan', 'García', {
+            cafeteria: true,
+            scholarship: false,
+            mealTypeId: OTHER_SCHOOL_MEAL_TYPE_ID,
+          }),
+          courseId,
+          null,
+        ),
+      ).rejects.toBeInstanceOf(MealTypeNotFound);
+
+      await expect(studentCount()).resolves.toBe(0);
+    });
+
+    it('throws MealTypeNotFound for a meal type that does not exist', async () => {
+      const { courseId } = await createCourse(SCHOOL_ID, '1º Primaria');
+
+      await expect(
+        repository.create(
+          SCHOOL_ID,
+          newStudent('Juan', 'García', {
+            cafeteria: true,
+            scholarship: false,
+            mealTypeId: '0192f5a0-0000-7000-8000-0000000000ff',
+          }),
+          courseId,
+          null,
+        ),
+      ).rejects.toBeInstanceOf(MealTypeNotFound);
+
+      await expect(studentCount()).resolves.toBe(0);
+    });
+
+    it('checks the course before the meal type', async () => {
+      const { courseId } = await createCourse(OTHER_SCHOOL_ID, '1º Primaria');
+
+      await expect(
+        repository.create(
+          SCHOOL_ID,
+          newStudent('Juan', 'García', {
+            cafeteria: true,
+            scholarship: false,
+            mealTypeId: OTHER_SCHOOL_MEAL_TYPE_ID,
+          }),
+          courseId,
+          null,
+        ),
+      ).rejects.toBeInstanceOf(CourseNotFound);
+    });
+
+    it('ignores the meal type of a student without cafeteria, even one of another school', async () => {
+      const { courseId } = await createCourse(SCHOOL_ID, '1º Primaria');
+
+      const created = await repository.create(
+        SCHOOL_ID,
+        newStudent('Juan', 'García', { cafeteria: false, mealTypeId: OTHER_SCHOOL_MEAL_TYPE_ID }),
+        courseId,
+        null,
+      );
+
+      expect(created.mealType).toBeNull();
     });
 
     it('throws CourseNotFound for a course of another school and creates nothing', async () => {
@@ -248,7 +331,7 @@ describe('PrismaStudentRepository', () => {
       const withClass = newStudent('Juan', 'García', {
         cafeteria: true,
         scholarship: true,
-        foodType: 'Vegetariana',
+        mealTypeId: VEGETARIANA_ID,
         observations: 'Texto',
       });
       await repository.create(SCHOOL_ID, withClass, courseId, classes[0]?.id ?? null);
@@ -266,7 +349,7 @@ describe('PrismaStudentRepository', () => {
           scholarship: true,
         },
       ]);
-      expect(Object.keys(students[0] ?? {})).not.toContain('foodType');
+      expect(Object.keys(students[0] ?? {})).not.toContain('mealType');
       expect(Object.keys(students[0] ?? {})).not.toContain('observations');
     });
 
@@ -314,7 +397,7 @@ describe('PrismaStudentRepository', () => {
       const student = newStudent('Juan', 'García', {
         cafeteria: true,
         scholarship: true,
-        foodType: 'Vegetariana',
+        mealTypeId: VEGETARIANA_ID,
         observations: 'Diabetes tipo 1',
       });
       await repository.create(SCHOOL_ID, student, first.courseId, first.classes[0]?.id ?? null);
@@ -325,7 +408,7 @@ describe('PrismaStudentRepository', () => {
     const SAME_DATA = {
       cafeteria: true,
       scholarship: true,
-      foodType: 'Vegetariana',
+      mealTypeId: VEGETARIANA_ID,
       observations: 'Diabetes tipo 1',
     } as const;
 
@@ -349,7 +432,7 @@ describe('PrismaStudentRepository', () => {
         class: { id: first.classes[0]?.id, name: 'A' },
         cafeteria: true,
         scholarship: true,
-        foodType: 'Vegetariana',
+        mealType: VEGETARIANA,
         observations: 'Diabetes tipo 1',
       });
       await expect(repository.findById(SCHOOL_ID, student.id)).resolves.toEqual(result?.after);
@@ -406,29 +489,93 @@ describe('PrismaStudentRepository', () => {
       expect(result?.after).toMatchObject({
         cafeteria: false,
         scholarship: true,
-        foodType: 'Vegetariana',
+        mealType: VEGETARIANA,
         observations: null,
       });
       const stored = await testPrisma.student.findUniqueOrThrow({ where: { id: student.id } });
       expect(stored).toMatchObject({
         cafeteria: false,
         scholarship: true,
-        foodType: 'Vegetariana',
+        mealTypeId: VEGETARIANA_ID,
       });
     });
 
-    it('overwrites the scholarship and the food type when the student eats at school', async () => {
+    it('overwrites the scholarship and the meal type when the student eats at school', async () => {
       const { first, student } = await seedStudent();
 
       const result = await repository.update(
         SCHOOL_ID,
         student.id,
-        changesFor('Juan', 'García', { cafeteria: true, scholarship: false, foodType: null }),
+        changesFor('Juan', 'García', { cafeteria: true, scholarship: false, mealTypeId: null }),
         first.courseId,
         first.classes[0]?.id ?? null,
       );
 
-      expect(result?.after).toMatchObject({ cafeteria: true, scholarship: false, foodType: null });
+      expect(result?.after).toMatchObject({ cafeteria: true, scholarship: false, mealType: null });
+    });
+
+    it('changes the meal type to another one of the school', async () => {
+      const { first, student } = await seedStudent();
+
+      const result = await repository.update(
+        SCHOOL_ID,
+        student.id,
+        changesFor('Juan', 'García', { ...SAME_DATA, mealTypeId: SIN_GLUTEN_ID }),
+        first.courseId,
+        first.classes[0]?.id ?? null,
+      );
+
+      expect(result?.before.mealType).toEqual(VEGETARIANA);
+      expect(result?.after.mealType).toEqual({
+        id: SIN_GLUTEN_ID,
+        name: 'Sin gluten',
+        color: 'blue',
+      });
+    });
+
+    it('throws MealTypeNotFound for a meal type of another school and changes nothing', async () => {
+      const { first, student } = await seedStudent();
+
+      await expect(
+        repository.update(
+          SCHOOL_ID,
+          student.id,
+          changesFor('Otro', 'Nombre', { ...SAME_DATA, mealTypeId: OTHER_SCHOOL_MEAL_TYPE_ID }),
+          first.courseId,
+          first.classes[0]?.id ?? null,
+        ),
+      ).rejects.toBeInstanceOf(MealTypeNotFound);
+
+      await expect(repository.findById(SCHOOL_ID, student.id)).resolves.toMatchObject({
+        firstName: 'Juan',
+        mealType: VEGETARIANA,
+      });
+    });
+
+    it('ignores a meal type of another school when the student has no cafeteria and keeps the saved one', async () => {
+      const { first, student } = await seedStudent();
+
+      const result = await repository.update(
+        SCHOOL_ID,
+        student.id,
+        changesFor('Juan', 'García', { cafeteria: false, mealTypeId: OTHER_SCHOOL_MEAL_TYPE_ID }),
+        first.courseId,
+        first.classes[0]?.id ?? null,
+      );
+
+      expect(result?.after).toMatchObject({ cafeteria: false, mealType: VEGETARIANA });
+    });
+
+    it('shows the current name and color of the meal type', async () => {
+      const { student } = await seedStudent();
+      await testPrisma.mealType.update({
+        where: { id: VEGETARIANA_ID },
+        data: { color: 'orange' },
+      });
+
+      await expect(repository.findById(SCHOOL_ID, student.id)).resolves.toMatchObject({
+        mealType: { id: VEGETARIANA_ID, name: 'Vegetariana', color: 'orange' },
+      });
     });
 
     it('assigns a course to a student whose course was deleted', async () => {
@@ -668,7 +815,7 @@ describe('PrismaStudentRepository', () => {
       const doomed = newStudent('Ana', 'García', {
         cafeteria: true,
         scholarship: true,
-        foodType: 'Vegetariana',
+        mealTypeId: VEGETARIANA_ID,
         observations: 'Alérgica a los frutos secos',
       });
       const stays = newStudent('Juan', 'López');
@@ -805,7 +952,7 @@ describe('PrismaStudentRepository', () => {
       const student = newStudent('Juan', 'García', {
         cafeteria: true,
         scholarship: true,
-        foodType: 'Vegetariana',
+        mealTypeId: VEGETARIANA_ID,
         observations: 'Necesita apoyo\ncon la lectura',
       });
       await repository.create(SCHOOL_ID, student, courseId, classes[1]?.id ?? null);
@@ -818,7 +965,7 @@ describe('PrismaStudentRepository', () => {
         class: { id: classes[1]?.id, name: 'B' },
         cafeteria: true,
         scholarship: true,
-        foodType: 'Vegetariana',
+        mealType: VEGETARIANA,
         observations: 'Necesita apoyo\ncon la lectura',
       });
     });
@@ -831,7 +978,7 @@ describe('PrismaStudentRepository', () => {
       await expect(repository.findById(SCHOOL_ID, student.id)).resolves.toMatchObject({
         course: { id: courseId, name: '1º Primaria' },
         class: null,
-        foodType: null,
+        mealType: null,
         observations: null,
       });
     });
