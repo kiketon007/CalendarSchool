@@ -140,8 +140,13 @@ interface PanelBody {
   date: string;
   status: string;
   listSaved: boolean;
-  students: { id: string; attended: boolean; added: boolean; scholarship: boolean }[];
-  addableStudents: { id: string }[];
+  students: {
+    id: string;
+    attended: boolean;
+    added: boolean;
+    mealType: { id: string; name: string; color: string } | null;
+  }[];
+  addableStudents: { id: string; mealType: { id: string; name: string; color: string } | null }[];
 }
 
 const panelOf = (response: request.Response) =>
@@ -204,11 +209,22 @@ describe('dining attendance API', () => {
       data: { today: { date: TODAY, status: 'OPEN', attendees: 0 } },
     });
 
-    const opened = panelOf(await memberHttp.panel(world.classA));
+    const openedResponse = await memberHttp.panel(world.classA);
+    const opened = panelOf(openedResponse);
     expect(opened).toMatchObject({ status: 'OPEN', listSaved: false });
     expect(opened.students.map(({ id }) => id)).toEqual([world.luis, world.ana]);
-    expect(opened.students.find(({ id }) => id === world.ana)?.scholarship).toBe(true);
-    expect(opened.addableStudents.map(({ id }) => id)).toEqual([world.pablo]);
+    // El tipo de comida de la ficha, con su color, también en quien se puede añadir; nunca la beca.
+    const mealType = { name: 'Alérgico a frutos secos', color: 'blue' };
+    expect(opened.students.find(({ id }) => id === world.ana)?.mealType).toMatchObject(mealType);
+    expect(opened.addableStudents).toEqual([
+      {
+        id: world.pablo,
+        firstName: 'Pablo',
+        lastName: 'Mora',
+        mealType: expect.objectContaining(mealType),
+      },
+    ]);
+    expect(JSON.stringify(openedResponse.body)).not.toMatch(/scholarship|observations|Diabetes/u);
 
     const first = await memberHttp.save(world.classA, {
       changes: [{ studentId: world.ana, attended: true }],

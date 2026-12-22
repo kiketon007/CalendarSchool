@@ -5623,7 +5623,10 @@ paths:
         panel. Con el día `OPEN`, `students` trae los alumnos que hoy están en la clase con comedor más los
         que ya tienen fila en la lista de ese día (aunque hoy estén en otra clase o sin comedor), sin los
         alumnos borrados, por apellidos y nombre con la comparación del castellano; `addableStudents` trae
-        los alumnos de la clase sin comedor que aún no están en la lista. **Nunca** incluye `foodType` ni
+        los alumnos de la clase sin comedor que aún no están en la lista. Cada alumno de las dos listas
+        lleva su `mealType` (el tipo de comida de su ficha con su nombre y su color de hoy, o `null`), también
+        si no tiene comedor, porque el tipo se conserva sin comedor: es un dato sensible, por eso la
+        respuesta es `no-store`. **Nunca** incluye la beca (`scholarship`, US-COMEDOR-9), `foodType` ni
         `observations`. Un alumno con comedor y sin clase no aparece en ningún panel.
       responses:
         '200':
@@ -5653,13 +5656,17 @@ paths:
                       - id: 0192f5a0-0000-7000-8000-0000000000a1
                         firstName: Ana
                         lastName: García
-                        scholarship: true
+                        mealType:
+                          id: 0192f5a0-0000-7000-8000-0000000000f1
+                          name: Sin gluten
+                          color: orange
                         attended: false
                         added: false
                     addableStudents:
                       - id: 0192f5a0-0000-7000-8000-0000000000a2
                         firstName: Luis
                         lastName: Pérez
+                        mealType: null
         '400':
           $ref: '#/components/responses/ValidationError'
         '401':
@@ -9104,7 +9111,7 @@ components:
               $ref: '#/components/schemas/DiningToday'
     DiningAttendanceStudent:
       type: object
-      required: [id, firstName, lastName, scholarship, attended, added]
+      required: [id, firstName, lastName, mealType, attended, added]
       additionalProperties: false
       properties:
         id:
@@ -9114,9 +9121,11 @@ components:
           type: string
         lastName:
           type: string
-        scholarship:
-          type: boolean
-          description: Cierto solo si el alumno tiene comedor y beca
+        mealType:
+          description: Tipo de comida de la ficha con su nombre y su color actuales, o `null`. Dato sensible
+          anyOf:
+            - type: 'null'
+            - $ref: '#/components/schemas/StudentMealType'
         attended:
           type: boolean
           description: Si consta como asistente (falso si aún no tiene fila en la lista)
@@ -9125,7 +9134,7 @@ components:
           description: El alumno no tenía comedor cuando entró en la lista del día
     DiningAddableStudent:
       type: object
-      required: [id, firstName, lastName]
+      required: [id, firstName, lastName, mealType]
       additionalProperties: false
       properties:
         id:
@@ -9135,6 +9144,11 @@ components:
           type: string
         lastName:
           type: string
+        mealType:
+          description: Tipo de comida de la ficha con su nombre y su color actuales, o `null`. Dato sensible
+          anyOf:
+            - type: 'null'
+            - $ref: '#/components/schemas/StudentMealType'
     DiningAttendanceRef:
       type: object
       required: [id, name]
