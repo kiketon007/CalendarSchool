@@ -9,6 +9,8 @@ import {
 import { validateField } from './registrationValidation';
 
 const COURSE_ID = '0192f5a0-0000-7000-8000-0000000000d1';
+const MEAL_TYPE_ID = '0192f5a0-0000-7000-8000-0000000000f1';
+const OTHER_MEAL_TYPE_ID = '0192f5a0-0000-7000-8000-0000000000f2';
 
 const VALID: StudentFormValues = {
   firstName: 'Juan',
@@ -17,7 +19,7 @@ const VALID: StudentFormValues = {
   classId: '',
   cafeteria: 'no',
   scholarship: false,
-  foodType: '',
+  mealTypeId: '',
   observations: '',
 };
 
@@ -139,40 +141,65 @@ describe('validateStudent cafeteria (shared table of examples with the backend)'
   });
 });
 
-describe.each([['foodType' as const], ['observations' as const]])(
-  'validateStudent %s (shared table of examples with the backend)',
-  (field) => {
-    const cases = studentFieldCases(field);
-    // El tipo de comida solo se valida con comedor: se prueba con «Sí».
-    const base: StudentFormValues = { ...VALID, cafeteria: 'yes' };
-    const errorOf = (value: unknown) =>
-      validateStudent({ ...base, [field]: (value as string | undefined) ?? '' })?.[field];
+describe('validateStudent mealTypeId (shared table of examples with the backend)', () => {
+  const cases = studentFieldCases('mealTypeId');
+  // El tipo de comida solo se valida con comedor: se prueba con «Sí».
+  const errorOf = (value: unknown) =>
+    validateStudent({
+      ...VALID,
+      cafeteria: 'yes',
+      mealTypeId: (value as string | undefined) ?? '',
+    })?.mealTypeId;
 
-    it.each(cases.valid.map((value) => [label(value), value]))('accepts %s', (_label, value) => {
-      expect(errorOf(value)).toBeUndefined();
-    });
+  it.each(cases.valid.map((value) => [label(value), value]))('accepts %s', (_label, value) => {
+    expect(errorOf(value)).toBeUndefined();
+  });
 
-    it.each(
-      cases.invalid
-        .filter(({ value }) => isTextCase(value))
-        .map(({ value, code }) => [label(value), value, code]),
-    )('rejects %s with %s', (_label, value, code) => {
-      expect(errorOf(value)).toBe(code);
-    });
-  },
-);
+  it.each(
+    cases.invalid
+      .filter((testCase) => isTextCase(testCase.value) && isNotEmpty(testCase))
+      .map(({ value, code }) => [label(value), value, code]),
+  )('rejects %s with %s', (_label, value, code) => {
+    expect(errorOf(value)).toBe(code);
+  });
+
+  it('accepts the empty option, which means no meal type', () => {
+    expect(errorOf('')).toBeUndefined();
+  });
+});
+
+describe('validateStudent observations (shared table of examples with the backend)', () => {
+  const cases = studentFieldCases('observations');
+  const errorOf = (value: unknown) =>
+    validateStudent({
+      ...VALID,
+      cafeteria: 'yes',
+      observations: (value as string | undefined) ?? '',
+    })?.observations;
+
+  it.each(cases.valid.map((value) => [label(value), value]))('accepts %s', (_label, value) => {
+    expect(errorOf(value)).toBeUndefined();
+  });
+
+  it.each(
+    cases.invalid
+      .filter(({ value }) => isTextCase(value))
+      .map(({ value, code }) => [label(value), value, code]),
+  )('rejects %s with %s', (_label, value, code) => {
+    expect(errorOf(value)).toBe(code);
+  });
+});
 
 describe('validateStudent', () => {
   it('returns null for a valid student', () => {
     expect(validateStudent(VALID)).toBeNull();
   });
 
-  it('does not judge the food type when the student does not eat at school: it is discarded', () => {
-    expect(validateStudent({ ...VALID, cafeteria: 'no', foodType: 'a'.repeat(300) })).toBeNull();
+  it('does not judge the meal type when the student does not eat at school: it is discarded', () => {
+    expect(validateStudent({ ...VALID, cafeteria: 'no', mealTypeId: 'abc' })).toBeNull();
   });
 
   it('measures the limits in characters, like the backend', () => {
-    expect(validateStudent({ ...VALID, cafeteria: 'yes', foodType: '😀'.repeat(255) })).toBeNull();
     expect(validateStudent({ ...VALID, observations: '😀'.repeat(5000) })).toBeNull();
     expect(validateStudent({ ...VALID, observations: '😀'.repeat(5001) })).toEqual({
       observations: 'INVALID_LENGTH',
@@ -194,7 +221,7 @@ describe('validateStudent', () => {
         classId: 'abc',
         cafeteria: '',
         scholarship: false,
-        foodType: '',
+        mealTypeId: '',
         observations: 'a'.repeat(5001),
       }),
     ).toEqual({
@@ -216,14 +243,14 @@ describe('studentErrorsFromServer', () => {
         { field: 'courseId', code: 'NOT_FOUND' },
         { field: 'classId', code: 'NOT_FOUND' },
         { field: 'scholarship', code: 'NOT_ALLOWED' },
-        { field: 'foodType', code: 'INVALID_LENGTH' },
+        { field: 'mealTypeId', code: 'NOT_FOUND' },
       ]),
     ).toEqual({
       firstName: 'REQUIRED',
       courseId: 'NOT_FOUND',
       classId: 'NOT_FOUND',
       scholarship: 'NOT_ALLOWED',
-      foodType: 'INVALID_LENGTH',
+      mealTypeId: 'NOT_FOUND',
     });
   });
 
@@ -240,7 +267,7 @@ describe('hasStudentChanges', () => {
     classId: CLASS_ID,
     cafeteria: 'yes',
     scholarship: true,
-    foodType: 'Vegetariana',
+    mealTypeId: MEAL_TYPE_ID,
     observations: 'Necesita apoyo',
   };
 
@@ -261,22 +288,21 @@ describe('hasStudentChanges', () => {
 
   it.each<[string, Partial<StudentFormValues>]>([
     ['the scholarship', { scholarship: false }],
-    ['the food type', { foodType: 'Sin gluten' }],
+    ['the meal type', { mealTypeId: OTHER_MEAL_TYPE_ID }],
     ['the observations', { observations: 'Otra nota' }],
     ['the class removed', { classId: '' }],
     ['the observations emptied', { observations: '' }],
-    ['the food type emptied', { foodType: '' }],
+    ['the meal type removed', { mealTypeId: '' }],
   ])('is true when %s changes with cafeteria', (_name, change) => {
     expect(hasStudentChanges(WITH_CAFETERIA, { ...WITH_CAFETERIA, ...change })).toBe(true);
   });
 
-  it('ignores spaces at the ends and repeated spaces in the names and the food type', () => {
+  it('ignores spaces at the ends and repeated spaces in the names', () => {
     expect(
       hasStudentChanges(WITH_CAFETERIA, {
         ...WITH_CAFETERIA,
         firstName: '  Juan ',
         lastName: 'García  ',
-        foodType: ' Vegetariana  ',
       }),
     ).toBe(false);
     expect(
@@ -299,18 +325,18 @@ describe('hasStudentChanges', () => {
   it('treats blank texts as empty', () => {
     expect(
       hasStudentChanges(
-        { ...WITH_CAFETERIA, foodType: '', observations: '' },
-        { ...WITH_CAFETERIA, foodType: '   ', observations: ' \n ' },
+        { ...WITH_CAFETERIA, observations: '' },
+        { ...WITH_CAFETERIA, observations: ' \n ' },
       ),
     ).toBe(false);
   });
 
-  it('does not count the scholarship or the food type once the student does not eat at school', () => {
+  it('does not count the scholarship or the meal type once the student does not eat at school', () => {
     // «Sí → No»: lo que se enviaría es lo mismo que un alumno que nunca comió en el comedor.
     expect(
       hasStudentChanges(
-        { ...VALID, cafeteria: 'no', scholarship: false, foodType: '' },
-        { ...VALID, cafeteria: 'no', scholarship: true, foodType: 'Vegetariana' },
+        { ...VALID, cafeteria: 'no', scholarship: false, mealTypeId: '' },
+        { ...VALID, cafeteria: 'no', scholarship: true, mealTypeId: MEAL_TYPE_ID },
       ),
     ).toBe(false);
   });

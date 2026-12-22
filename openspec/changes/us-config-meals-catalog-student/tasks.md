@@ -74,48 +74,48 @@
 
 ## 6. Frontend: textos, servicios y validación (TDD)
 
-- [ ] 6.1 Claves de i18n en `es.json` y `en.json` (test de `locales` en verde):
+- [x] 6.1 Claves de i18n en `es.json` y `en.json` (test de `locales` en verde):
   - «Sin tipo de comida»;
   - la ayuda «No aparece en el listado.»;
   - la ayuda del catálogo vacío, con y sin enlace;
   - el aviso de fallo de carga y «Reintentar»;
   - «Ese tipo de comida ya no existe. Elige otro»;
   - retirar las claves del texto libre que ya no se usen.
-- [ ] 6.2 Tests de `studentsService` y después el cambio:
+- [x] 6.2 Tests de `studentsService` y después el cambio:
   - la guarda de tipo de `Student` exige `mealType` nulo o `{ id, name, color }` de la paleta;
   - `create` y `update` envían `mealTypeId`;
   - el `400` con `mealTypeId: NOT_FOUND` se interpreta como el de `classId`.
-- [ ] 6.3 Tests de `studentValidation` con la tabla compartida y después el cambio (`mealTypeId` UUID o vacío, en el orden del contrato)
-- [ ] 6.4 Actualizar `testSupport/studentFixtures.ts` y `testSupport/dining.ts` y revisar `diningReportsService` y `diningClassListExport` (sin cambio de forma; solo datos de prueba)
+- [x] 6.3 Tests de `studentValidation` con la tabla compartida y después el cambio (`mealTypeId` UUID o vacío, en el orden del contrato)
+- [x] 6.4 Actualizar `testSupport/studentFixtures.ts` y `testSupport/dining.ts` y revisar `diningReportsService` y `diningClassListExport` (sin cambio de forma; solo datos de prueba)
 
 ## 7. Frontend: formulario del alumno (TDD)
 
-- [ ] 7.1 Tests de `StudentForm` y después el desplegable «Tipo de comida»:
+- [x] 7.1 Tests de `StudentForm` y después el desplegable «Tipo de comida»:
   - «Sin tipo de comida» y los tipos en el orden recibido;
   - el actual elegido;
   - oculto con «No»;
   - «No» y vuelta a «Sí» recupera el guardado;
   - «Sin tipo de comida» se envía como `null`;
   - la ayuda «No aparece en el listado.» ligada por `aria-describedby`.
-- [ ] 7.2 Tests y después el catálogo vacío: solo «Sin tipo de comida» y la ayuda, con enlace a `/configuracion` para el `ADMIN` y sin enlace para el `MEMBER`
-- [ ] 7.3 Tests y después el fallo de carga:
+- [x] 7.2 Tests y después el catálogo vacío: solo «Sin tipo de comida» y la ayuda, con enlace a `/configuracion` para el `ADMIN` y sin enlace para el `MEMBER`
+- [x] 7.3 Tests y después el fallo de carga:
   - aviso con «Reintentar»;
   - desplegable deshabilitado mostrando el tipo actual (o «Sin tipo de comida»);
   - el envío lleva el `mealTypeId` actual;
   - «Reintentar» vuelve a pedir y habilita el desplegable.
   Añadir también el tipo guardado que no aparece en la lista.
-- [ ] 7.4 Tests de `CreateStudentPage` y después el cambio: pide los tipos una sola vez (también con `StrictMode`), empieza en «Sin tipo de comida», envía `mealTypeId` y, con un `400` `mealTypeId: NOT_FOUND`, vuelve a pedir los tipos, marca el campo y le da el foco
-- [ ] 7.5 Tests de `EditStudentPage` y después el cambio:
+- [x] 7.4 Tests de `CreateStudentPage` y después el cambio: pide los tipos una sola vez (también con `StrictMode`), empieza en «Sin tipo de comida», envía `mealTypeId` y, con un `400` `mealTypeId: NOT_FOUND`, vuelve a pedir los tipos, marca el campo y le da el foco
+- [x] 7.5 Tests de `EditStudentPage` y después el cambio:
   - precarga `student.mealType`;
   - «Guardar» deshabilitado sin cambios del tipo;
   - un `PUT` con el tipo cambiado o quitado;
   - el mismo tratamiento del `400`;
   - fallo de carga de los tipos sin bloquear el guardado.
-- [ ] 7.6 Tests de accesibilidad con `axe`: el formulario con el desplegable, con el catálogo vacío, con el fallo de carga y con el error del campo, a 1280 px y a 360 px
+- [x] 7.6 Tests de accesibilidad con `axe`: el formulario con el desplegable, con el catálogo vacío, con el fallo de carga y con el error del campo, a 1280 px y a 360 px
 
 ## 8. Revisar los tests existentes (MANDATORY)
 
-- [ ] 8.1 Revisar y actualizar, conservando lo que comprobaban, todos los tests que usan `foodType` en alumnos:
+- [x] 8.1 Revisar y actualizar, conservando lo que comprobaban, todos los tests que usan `foodType` en alumnos:
   - backend: casos de uso, rutas, repositorios, integración de alumnos y del comedor;
   - frontend: `StudentForm`, páginas, servicios, validación, comedor y exportación;
   - `scripts/e2eData.mjs` si crea alumnos con tipo;
@@ -123,11 +123,11 @@
 
 ## 9. Ejecutar los tests y verificar la base de datos (MANDATORY)
 
-- [ ] 9.1 Capturar la línea base de la base de datos (recuentos por tabla en `calendarschool` y en los esquemas de `calendarschool_test`)
-- [ ] 9.2 Aplicar la migración a la base de desarrollo, ejecutar los tests tocados y después `npm test` completo con cobertura (mínimos: 90 % backend, 80 % frontend), comprobando el código de salida y que no hay errores «Unhandled»
-- [ ] 9.3 Ejecutar `npm run lint` **completo** desde la raíz (los tres workspaces, incluidas las specs de Cypress, y `prettier --check`), `npm run typecheck --workspaces`, `npm run build` y `npm run api:types:check -w frontend`
-- [ ] 9.4 Verificar que la base de datos coincide con la línea base (más la migración nueva en `_prisma_migrations`) y restaurarla si no
-- [ ] 9.5 Documentar el resultado en `reports/<fecha>-step-9-unit-test-and-db-verification-config-meals-catalog-student.md` y marcar el paso solo con los tests en verde y el informe creado
+- [x] 9.1 Capturar la línea base de la base de datos (recuentos por tabla en `calendarschool` y en los esquemas de `calendarschool_test`)
+- [x] 9.2 Aplicar la migración a la base de desarrollo, ejecutar los tests tocados y después `npm test` completo con cobertura (mínimos: 90 % backend, 80 % frontend), comprobando el código de salida y que no hay errores «Unhandled»
+- [x] 9.3 Ejecutar `npm run lint` **completo** desde la raíz (los tres workspaces, incluidas las specs de Cypress, y `prettier --check`), `npm run typecheck --workspaces`, `npm run build` y `npm run api:types:check -w frontend`
+- [x] 9.4 Verificar que la base de datos coincide con la línea base (más la migración nueva en `_prisma_migrations`) y restaurarla si no
+- [x] 9.5 Documentar el resultado en `reports/<fecha>-step-9-unit-test-and-db-verification-config-meals-catalog-student.md` y marcar el paso solo con los tests en verde y el informe creado
 
 ## 10. Pruebas manuales con curl (MANDATORY - AGENT MUST EXECUTE)
 
@@ -163,13 +163,13 @@
 
 ## 12. Documentación (MANDATORY)
 
-- [ ] 12.1 Actualizar `docs/Modelo_de_Datos/MODELO_DATOS.md`:
+- [x] 12.1 Actualizar `docs/Modelo_de_Datos/MODELO_DATOS.md`:
   - `students.meal_type_id` con su clave ajena `RESTRICT` y la desaparición de `food_type`;
   - la relación entre `meal_types` y `students`;
   - la migración nueva y su tratamiento de los textos.
   Actualizar también el diagrama `MODELO_DATOS_DIAGRAMA.md`.
-- [ ] 12.2 Actualizar el estado de US-CONFIG-MEALS_c en `docs/User_Stories_MVP.md` (tabla de módulos) y las líneas de «Configuración» y de la estructura académica (alumnos) de `CLAUDE.md`
-- [ ] 12.3 Aplicar la skill `update-docs`: `backend/CLAUDE.md` (tipo de comida del alumno como referencia y su validación en la transacción) y `frontend/CLAUDE.md` (el desplegable del tipo de comida y su carga en las páginas de alumnos)
+- [x] 12.2 Actualizar el estado de US-CONFIG-MEALS_c en `docs/User_Stories_MVP.md` (tabla de módulos) y las líneas de «Configuración» y de la estructura académica (alumnos) de `CLAUDE.md`
+- [x] 12.3 Aplicar la skill `update-docs`: `backend/CLAUDE.md` (tipo de comida del alumno como referencia y su validación en la transacción) y `frontend/CLAUDE.md` (el desplegable del tipo de comida y su carga en las páginas de alumnos)
 - [x] 12.4 Volver a poner `.claude/settings.json` en Sonnet con esfuerzo medio (hecho al empezar: no se llegó a versionar el cambio a Opus)
 - [ ] 12.5 Ejecutar `graphify update .` y verificar con `openspec validate us-config-meals-catalog-student --strict` que el cambio es válido
 

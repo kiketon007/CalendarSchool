@@ -26,9 +26,11 @@ const summaries: StudentSummary[] = [
   },
 ];
 
+const MEAL_TYPE_ID = '0192f5a0-0000-7000-8000-0000000000f1';
+
 const student: Student = {
   ...(summaries[0] as StudentSummary),
-  foodType: 'Vegetariana',
+  mealType: { id: MEAL_TYPE_ID, name: 'Vegetariana', color: 'indigo' },
   observations: 'Necesita apoyo',
 };
 
@@ -39,7 +41,7 @@ const input: CreateStudentInput = {
   classId: '0192f5a0-0000-7000-8000-0000000000e1',
   cafeteria: true,
   scholarship: false,
-  foodType: 'Vegetariana',
+  mealTypeId: MEAL_TYPE_ID,
   observations: 'Necesita apoyo',
 };
 
@@ -166,18 +168,18 @@ describe('studentsService.create', () => {
       classId: '0192f5a0-0000-7000-8000-0000000000e1',
       cafeteria: true,
       scholarship: false,
-      foodType: 'Vegetariana',
+      mealTypeId: MEAL_TYPE_ID,
       observations: 'Necesita apoyo',
     });
   });
 
-  it('leaves out the class, the food type and the observations when they are empty', async () => {
+  it('leaves out the class and the observations when they are empty, and sends a null meal type', async () => {
     const client = clientReturning(jsonResponse(201, { success: true, data: { student } }));
 
     await studentsService.create(client, {
       ...input,
       classId: '',
-      foodType: '',
+      mealTypeId: '',
       observations: '',
     });
 
@@ -187,23 +189,24 @@ describe('studentsService.create', () => {
       courseId: '0192f5a0-0000-7000-8000-0000000000d1',
       cafeteria: true,
       scholarship: false,
+      mealTypeId: null,
     });
   });
 
-  it('sends neither the scholarship nor the food type without cafeteria, even if they carry values', async () => {
+  it('sends neither the scholarship nor the meal type without cafeteria, even if they carry values', async () => {
     const client = clientReturning(jsonResponse(201, { success: true, data: { student } }));
 
     await studentsService.create(client, {
       ...input,
       cafeteria: false,
       scholarship: true,
-      foodType: 'Sin gluten',
+      mealTypeId: MEAL_TYPE_ID,
     });
 
     const body = sentBody(client.mock.calls[0]?.[1]) as Record<string, unknown>;
     expect(body.cafeteria).toBe(false);
     expect(body).not.toHaveProperty('scholarship');
-    expect(body).not.toHaveProperty('foodType');
+    expect(body).not.toHaveProperty('mealTypeId');
   });
 
   it('returns the created student, with its sensitive data', async () => {
@@ -288,10 +291,10 @@ describe('studentsService.get', () => {
     expect(outcome).toEqual({ status: 'loaded', student });
   });
 
-  it('returns a student without course and class, and without food type and observations', async () => {
+  it('returns a student without course and class, and without meal type and observations', async () => {
     const withoutCourse: Student = {
       ...(summaries[1] as StudentSummary),
-      foodType: null,
+      mealType: null,
       observations: null,
     };
 
@@ -330,8 +333,37 @@ describe('studentsService.get', () => {
       jsonResponse(200, { success: true, data: { student: summaries[0] } }),
     ],
     [
-      'a 200 with a food type that is not text',
-      jsonResponse(200, { success: true, data: { student: { ...student, foodType: 3 } } }),
+      'a 200 with a meal type that is not an object',
+      jsonResponse(200, {
+        success: true,
+        data: { student: { ...student, mealType: 'Vegetariana' } },
+      }),
+    ],
+    [
+      'a 200 with a meal type without color',
+      jsonResponse(200, {
+        success: true,
+        data: { student: { ...student, mealType: { id: MEAL_TYPE_ID, name: 'Vegetariana' } } },
+      }),
+    ],
+    [
+      'a 200 with a meal type whose color is not of the palette',
+      jsonResponse(200, {
+        success: true,
+        data: {
+          student: {
+            ...student,
+            mealType: { id: MEAL_TYPE_ID, name: 'Vegetariana', color: 'magenta' },
+          },
+        },
+      }),
+    ],
+    [
+      'a 200 with the old food type as text',
+      jsonResponse(200, {
+        success: true,
+        data: { student: { ...summaries[0], foodType: 'Vegetariana', observations: null } },
+      }),
     ],
     [
       'a 200 with a course without name',
@@ -367,13 +399,13 @@ describe('studentsService.update', () => {
       classId: '0192f5a0-0000-7000-8000-0000000000e1',
       cafeteria: true,
       scholarship: false,
-      foodType: 'Vegetariana',
+      mealTypeId: MEAL_TYPE_ID,
       observations: 'Necesita apoyo',
     });
   });
 
   it('sends the same body as the creation, leaving out what is empty', async () => {
-    const empty = { ...input, classId: '', foodType: '', observations: '' };
+    const empty = { ...input, classId: '', mealTypeId: '', observations: '' };
     const update = clientReturning(jsonResponse(200, { success: true, data: { student } }));
     const create = clientReturning(jsonResponse(201, { success: true, data: { student } }));
 
@@ -387,23 +419,24 @@ describe('studentsService.update', () => {
       courseId: '0192f5a0-0000-7000-8000-0000000000d1',
       cafeteria: true,
       scholarship: false,
+      mealTypeId: null,
     });
   });
 
-  it('sends neither the scholarship nor the food type without cafeteria, even if they carry values', async () => {
+  it('sends neither the scholarship nor the meal type without cafeteria, even if they carry values', async () => {
     const client = clientReturning(jsonResponse(200, { success: true, data: { student } }));
 
     await studentsService.update(client, STUDENT_ID, {
       ...input,
       cafeteria: false,
       scholarship: true,
-      foodType: 'Sin gluten',
+      mealTypeId: MEAL_TYPE_ID,
     });
 
     const body = sentBody(client.mock.calls[0]?.[1]) as Record<string, unknown>;
     expect(body.cafeteria).toBe(false);
     expect(body).not.toHaveProperty('scholarship');
-    expect(body).not.toHaveProperty('foodType');
+    expect(body).not.toHaveProperty('mealTypeId');
   });
 
   it('returns the updated student, with its sensitive data', async () => {

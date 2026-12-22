@@ -690,10 +690,10 @@ describe('generated API types', () => {
     }>();
   });
 
-  it('describe the meal types of the school, which only an administrator reads, creates and recolors', () => {
+  it('describe the meal types of the school, which both roles read and only an administrator creates and recolors', () => {
     type List = paths['/api/meal-types']['get'];
     type Create = paths['/api/meal-types']['post'];
-    expectTypeOf<keyof List['responses']>().toEqualTypeOf<200 | 401 | 403 | 500 | 503>();
+    expectTypeOf<keyof List['responses']>().toEqualTypeOf<200 | 401 | 500 | 503>();
     expectTypeOf<keyof Create['responses']>().toEqualTypeOf<
       201 | 400 | 401 | 403 | 409 | 500 | 503
     >();

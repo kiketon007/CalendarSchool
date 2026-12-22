@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } fr
 import es from '../i18n/es.json';
 import i18n from '../i18n/i18n';
 import { coursesService, type Course } from '../services/coursesService';
+import { mealTypesService, type MealType } from '../services/mealTypesService';
 import { studentsService, type Student } from '../services/studentsService';
 import { sessionService, type SessionData } from '../services/sessionService';
 import { SessionProvider } from '../session/SessionProvider';
@@ -31,6 +32,13 @@ const COURSE_2 = '0192f5a0-0000-7000-8000-0000000000d2';
 const CLASS_1A = '0192f5a0-0000-7000-8000-0000000000e1';
 const CLASS_1B = '0192f5a0-0000-7000-8000-0000000000e2';
 const CLASS_2A = '0192f5a0-0000-7000-8000-0000000000e3';
+const SIN_GLUTEN = '0192f5a0-0000-7000-8000-0000000000f2';
+const VEGETARIANA = '0192f5a0-0000-7000-8000-0000000000f3';
+
+const mealTypes: MealType[] = [
+  { id: SIN_GLUTEN, name: 'Sin gluten', color: 'blue', createdAt: '2026-12-19T09:31:00.000Z' },
+  { id: VEGETARIANA, name: 'Vegetariana', color: 'indigo', createdAt: '2026-12-19T09:32:00.000Z' },
+];
 
 const juan: Student = {
   id: STUDENT_ID,
@@ -40,7 +48,7 @@ const juan: Student = {
   class: { id: CLASS_1A, name: 'A' },
   cafeteria: true,
   scholarship: true,
-  foodType: 'Vegetariana',
+  mealType: { id: VEGETARIANA, name: 'Vegetariana', color: 'indigo' },
   observations: 'Necesita apoyo',
 };
 
@@ -50,7 +58,7 @@ const withoutCourse: Student = {
   class: null,
   cafeteria: false,
   scholarship: null,
-  foodType: null,
+  mealType: null,
   observations: null,
 };
 
@@ -104,6 +112,7 @@ describe('EditStudentPage', () => {
   let get: MockInstance<typeof studentsService.get>;
   let update: MockInstance<typeof studentsService.update>;
   let listCourses: MockInstance<typeof coursesService.list>;
+  let listMealTypes: MockInstance<typeof mealTypesService.list>;
 
   beforeEach(() => {
     refresh = vi
@@ -114,6 +123,9 @@ describe('EditStudentPage', () => {
       .spyOn(studentsService, 'update')
       .mockResolvedValue({ status: 'updated', student: { ...juan, firstName: 'Juanito' } });
     listCourses = vi.spyOn(coursesService, 'list').mockResolvedValue({ status: 'loaded', courses });
+    listMealTypes = vi
+      .spyOn(mealTypesService, 'list')
+      .mockResolvedValue({ status: 'loaded', mealTypes });
   });
 
   afterEach(async () => {
@@ -121,6 +133,7 @@ describe('EditStudentPage', () => {
     get.mockRestore();
     update.mockRestore();
     listCourses.mockRestore();
+    listMealTypes.mockRestore();
     await i18n.changeLanguage('es');
   });
 
@@ -182,7 +195,10 @@ describe('EditStudentPage', () => {
       expect(classSelect()).toHaveValue(CLASS_1A);
       expect(screen.getByRole('radio', { name: form.cafeteriaYes })).toBeChecked();
       expect(screen.getByLabelText(form.scholarship)).toBeChecked();
-      expect(screen.getByLabelText(form.foodType)).toHaveValue('Vegetariana');
+      await waitFor(() => {
+        expect(screen.getByLabelText(form.mealType)).toBeEnabled();
+      });
+      expect(screen.getByLabelText(form.mealType)).toHaveValue(VEGETARIANA);
       expect(screen.getByLabelText(form.observations)).toHaveValue('Necesita apoyo');
       expect(save()).toBeDisabled();
       expect(screen.queryByText(form.courseMissing)).not.toBeInTheDocument();
@@ -247,6 +263,97 @@ describe('EditStudentPage', () => {
     });
   });
 
+  describe('the meal type', () => {
+    const mealTypeSelect = () => screen.findByLabelText(form.mealType);
+
+    it('asks for the meal types once, also in strict mode', async () => {
+      renderPage({ strict: true });
+
+      await waitFor(() => {
+        expect(screen.getByLabelText(form.mealType)).toBeEnabled();
+      });
+      expect(listMealTypes).toHaveBeenCalledOnce();
+    });
+
+    it('keeps the student meal type chosen and disabled, with a retry, when the meal types do not load', async () => {
+      listMealTypes.mockResolvedValueOnce({ status: 'unavailable' });
+      renderPage();
+
+      expect(await screen.findByText(form.mealTypesLoadError)).toBeVisible();
+      expect(await mealTypeSelect()).toBeDisabled();
+      expect(await mealTypeSelect()).toHaveValue(VEGETARIANA);
+      await userEvent.click(screen.getByRole('button', { name: form.mealTypesRetry }));
+      await waitFor(() => {
+        expect(screen.getByLabelText(form.mealType)).toBeEnabled();
+      });
+      expect(listMealTypes).toHaveBeenCalledTimes(2);
+    });
+
+    it('saves without changing the meal type when it could not be loaded', async () => {
+      listMealTypes.mockResolvedValue({ status: 'unavailable' });
+      renderPage();
+      await userEvent.type(await firstName(), 'ito');
+
+      await userEvent.click(save());
+
+      await waitFor(() => {
+        expect(update).toHaveBeenCalledOnce();
+      });
+      expect(update.mock.calls[0]?.[2]).toMatchObject({ mealTypeId: VEGETARIANA });
+    });
+
+    it('changes and removes the meal type of the student', async () => {
+      renderPage();
+      await waitFor(() => {
+        expect(screen.getByLabelText(form.mealType)).toBeEnabled();
+      });
+
+      await userEvent.selectOptions(screen.getByLabelText(form.mealType), SIN_GLUTEN);
+      expect(save()).toBeEnabled();
+      await userEvent.click(save());
+
+      await waitFor(() => {
+        expect(update).toHaveBeenCalledOnce();
+      });
+      expect(update.mock.calls[0]?.[2]).toMatchObject({ mealTypeId: SIN_GLUTEN });
+    });
+
+    it('marks the meal type, asks for the meal types again and keeps what was typed when it no longer exists', async () => {
+      update.mockResolvedValue({
+        status: 'validationError',
+        details: [{ field: 'mealTypeId', code: 'NOT_FOUND' }],
+      });
+      renderPage();
+      await waitFor(() => {
+        expect(screen.getByLabelText(form.mealType)).toBeEnabled();
+      });
+      await userEvent.selectOptions(screen.getByLabelText(form.mealType), SIN_GLUTEN);
+      listMealTypes.mockResolvedValue({ status: 'loaded', mealTypes: [] });
+
+      await userEvent.click(save());
+
+      expect(await screen.findByText(form.errors.mealTypeId.NOT_FOUND)).toBeVisible();
+      await waitFor(() => {
+        expect(listMealTypes).toHaveBeenCalledTimes(2);
+      });
+      await waitFor(() => {
+        expect(screen.getByLabelText(form.mealType)).toHaveFocus();
+      });
+      expect(screen.getByLabelText(form.firstName)).toHaveValue('Juan');
+      expect(listCourses).toHaveBeenCalledOnce();
+    });
+
+    it('shows no meal type for a student without one', async () => {
+      get.mockResolvedValue({ status: 'loaded', student: { ...juan, mealType: null } });
+      renderPage();
+
+      await waitFor(() => {
+        expect(screen.getByLabelText(form.mealType)).toBeEnabled();
+      });
+      expect(screen.getByLabelText(form.mealType)).toHaveValue('');
+    });
+  });
+
   describe('saving', () => {
     async function changeName() {
       await userEvent.type(await firstName(), 'ito');
@@ -268,7 +375,7 @@ describe('EditStudentPage', () => {
         classId: CLASS_1A,
         cafeteria: true,
         scholarship: true,
-        foodType: 'Vegetariana',
+        mealTypeId: VEGETARIANA,
         observations: 'Necesita apoyo',
       });
       expect(screen.getByRole('button', { name: form.saving })).toBeDisabled();

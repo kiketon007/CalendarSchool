@@ -2,10 +2,10 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import Alert from 'react-bootstrap/Alert';
 import Button from 'react-bootstrap/Button';
 import Form from 'react-bootstrap/Form';
-import { useTranslation } from 'react-i18next';
+import { Trans, useTranslation } from 'react-i18next';
 import { Link, type To } from 'react-router';
+import type { MealTypesState } from '../hooks/useMealTypes';
 import {
-  FOOD_TYPE_MAX_LENGTH,
   hasStudentChanges,
   OBSERVATIONS_MAX_LENGTH,
   STUDENT_FIELDS,
@@ -36,6 +36,17 @@ interface StudentFormProps {
   courses: CoursesState;
   /** Vuelve a pedir los cursos si no se pudieron cargar. */
   onRetryCourses?: () => void;
+  /** Tipos de comida del colegio entre los que se elige (el estado de su carga). */
+  mealTypes: MealTypesState;
+  /** Vuelve a pedir los tipos de comida si no se pudieron cargar. */
+  onRetryMealTypes?: () => void;
+  /**
+   * El tipo de comida que el alumno ya tiene (la edición): se sigue mostrando elegido aunque los tipos no se
+   * hayan cargado o su lista no lo traiga, para no cambiarlo sin querer.
+   */
+  currentMealType?: { id: string; name: string } | null;
+  /** Si quien edita puede abrir «Configuración» (el `ADMIN`): el aviso del catálogo vacío enlaza a ella. */
+  canOpenSettings: boolean;
   /** Texto del aviso general si no se puede guardar; por defecto, el de la creación. */
   failureMessage?: string;
   /** Guarda los valores (ya validados). La guarda contra el doble envío es del formulario. */
@@ -51,6 +62,8 @@ interface StudentFormProps {
 const fieldId = (field: StudentField) => `student-${field}`;
 const errorId = (field: StudentField) => `${fieldId(field)}-error`;
 const HELP_ID = 'student-sensitive-help';
+const MEAL_TYPE_HELP_ID = 'student-mealTypeId-help';
+const MEAL_TYPES_EMPTY_ID = 'student-mealTypeId-empty';
 const OBSERVATIONS_COUNT_ID = 'student-observations-count';
 const CLASS_HINT_ID = 'student-classId-hint';
 const COURSE_NOTICE_ID = 'student-courseId-notice';
@@ -60,24 +73,29 @@ const COURSE_MISSING_ID = 'student-courseId-missing';
 const MAX_OF: Partial<Record<StudentField, number>> = {
   firstName: NAME_MAX,
   lastName: NAME_MAX,
-  foodType: FOOD_TYPE_MAX_LENGTH,
   observations: OBSERVATIONS_MAX_LENGTH,
 };
 
 /**
- * Formulario de un alumno (US14): nombre, apellidos, curso, clase, comedor, beca, tipo de comida y
- * observaciones. La clase depende del curso (desactivada hasta elegirlo y vuelve a «Sin clase» al
+ * Formulario de un alumno (US14): nombre, apellidos, curso, clase, comedor, beca, tipo de comida (un
+ * desplegable con los del catálogo del colegio, US-CONFIG-MEALS_c) y observaciones. La clase depende del curso (desactivada hasta elegirlo y vuelve a «Sin clase» al
  * cambiarlo); el comedor empieza sin respuesta y se exige elegir; la beca y el tipo de comida solo existen
  * con «Sí» y se descartan al pasar a «No». Valida con las reglas del backend al salir de un campo y al
  * enviar, con el error bajo su campo y el foco en el primero inválido, y protege el envío con una guarda
  * síncrona. Si el curso o la clase elegidos dejan de ofrecerse (otra persona los borró) se vacían sin
- * tocar el resto ni los errores. El tipo de comida y las observaciones son datos sensibles: la ayuda
- * pide anotar solo lo necesario. La página decide qué llamar y qué hacer con cada resultado.
+ * tocar el resto ni los errores. Si los tipos de comida no se cargan, el desplegable queda desactivado con el
+ * tipo actual del alumno y un aviso con «Reintentar», y el resto del formulario se puede guardar sin
+ * cambiarlo. El tipo de comida y las observaciones son datos sensibles: ninguno aparece en el listado y las
+ * observaciones piden anotar solo lo necesario. La página decide qué llamar y qué hacer con cada resultado.
  */
 export function StudentForm({
   initialValues,
   courses,
   onRetryCourses,
+  mealTypes,
+  onRetryMealTypes,
+  currentMealType = null,
+  canOpenSettings,
   failureMessage,
   onSubmit,
   requireChanges = false,
@@ -89,7 +107,10 @@ export function StudentForm({
   // Con qué valores se compara para saber si hay cambios: los del montaje, aunque la página repinte.
   const [loadedValues] = useState<StudentFormValues>(initialValues);
   // La beca y el tipo de comida que se recuperan al elegir «Sí»: los guardados del alumno al abrir la edición.
-  const savedExtras = { scholarship: loadedValues.scholarship, foodType: loadedValues.foodType };
+  const savedExtras = {
+    scholarship: loadedValues.scholarship,
+    mealTypeId: loadedValues.mealTypeId,
+  };
   const [errors, setErrors] = useState<StudentErrors>({});
   const [generalError, setGeneralError] = useState(false);
   const [isPending, setIsPending] = useState(false);
@@ -137,14 +158,14 @@ export function StudentForm({
         : {
             ...current,
             cafeteria: value,
-            ...(value === 'yes' ? savedExtras : { scholarship: false, foodType: '' }),
+            ...(value === 'yes' ? savedExtras : { scholarship: false, mealTypeId: '' }),
           },
     );
     setErrors((current) => ({
       ...current,
       cafeteria: undefined,
       scholarship: undefined,
-      foodType: undefined,
+      mealTypeId: undefined,
     }));
   }
 
@@ -253,14 +274,29 @@ export function StudentForm({
     );
   }
 
-  const foodTypeMessage = messageOf('foodType');
+  const mealTypeMessage = messageOf('mealTypeId');
   const observationsMessage = messageOf('observations');
-  const sensitiveIds = (field: 'foodType' | 'observations', message: string | undefined) =>
-    [
-      HELP_ID,
-      ...(field === 'observations' ? [OBSERVATIONS_COUNT_ID] : []),
-      ...(message ? [errorId(field)] : []),
-    ].join(' ');
+  const observationsIds = [
+    HELP_ID,
+    OBSERVATIONS_COUNT_ID,
+    ...(observationsMessage ? [errorId('observations')] : []),
+  ].join(' ');
+
+  // Los tipos que se ofrecen: los del catálogo y, si la lista no lo trae (no se cargó o ya no está), el
+  // que el alumno tiene, para que siga elegido. El desplegable solo se activa con la lista cargada.
+  const listedMealTypes = mealTypes.status === 'loaded' ? mealTypes.mealTypes : [];
+  const savedMealType =
+    currentMealType !== null &&
+    currentMealType.id === values.mealTypeId &&
+    !listedMealTypes.some(({ id }) => id === currentMealType.id)
+      ? currentMealType
+      : undefined;
+  const mealTypesEmpty = mealTypes.status === 'loaded' && listedMealTypes.length === 0;
+  const mealTypeIds = [
+    MEAL_TYPE_HELP_ID,
+    ...(mealTypesEmpty ? [MEAL_TYPES_EMPTY_ID] : []),
+    ...(mealTypeMessage ? [errorId('mealTypeId')] : []),
+  ].join(' ');
 
   return (
     <>
@@ -418,25 +454,62 @@ export function StudentForm({
               />
             </Form.Group>
 
-            <Form.Group className="mb-3" controlId={fieldId('foodType')}>
-              <Form.Label>{t('students.form.foodType')}</Form.Label>
-              <Form.Control
-                type="text"
-                autoComplete="off"
-                value={values.foodType}
-                isInvalid={Boolean(foodTypeMessage)}
-                aria-invalid={Boolean(foodTypeMessage)}
-                aria-describedby={sensitiveIds('foodType', foodTypeMessage)}
+            <Form.Group className="mb-3" controlId={fieldId('mealTypeId')}>
+              <Form.Label>{t('students.form.mealType')}</Form.Label>
+              <Form.Select
+                value={values.mealTypeId}
+                disabled={mealTypes.status !== 'loaded'}
+                isInvalid={Boolean(mealTypeMessage)}
+                aria-invalid={Boolean(mealTypeMessage)}
+                aria-describedby={mealTypeIds}
                 onChange={(event) => {
-                  setValue('foodType', event.target.value);
+                  setValue('mealTypeId', event.target.value);
                 }}
-                onBlur={() => {
-                  validateOnBlur('foodType');
-                }}
-              />
-              {foodTypeMessage && (
-                <Form.Control.Feedback type="invalid" id={errorId('foodType')} className="d-block">
-                  {foodTypeMessage}
+              >
+                <option value="">{t('students.form.mealTypeNone')}</option>
+                {listedMealTypes.map((mealType) => (
+                  <option key={mealType.id} value={mealType.id}>
+                    {mealType.name}
+                  </option>
+                ))}
+                {savedMealType && <option value={savedMealType.id}>{savedMealType.name}</option>}
+              </Form.Select>
+              <Form.Text id={MEAL_TYPE_HELP_ID} muted className="d-block">
+                {t('students.form.mealTypeHelp')}
+              </Form.Text>
+              {mealTypesEmpty && (
+                <Form.Text id={MEAL_TYPES_EMPTY_ID} muted className="d-block">
+                  {canOpenSettings ? (
+                    <Trans
+                      i18nKey="students.form.mealTypesEmptyAdmin"
+                      components={{ settings: <Link to="/configuracion" /> }}
+                    />
+                  ) : (
+                    t('students.form.mealTypesEmptyMember')
+                  )}
+                </Form.Text>
+              )}
+              {mealTypes.status === 'error' && (
+                <Alert
+                  variant="danger"
+                  role="alert"
+                  className="d-flex align-items-center gap-3 mt-2 mb-0"
+                >
+                  <span>{t('students.form.mealTypesLoadError')}</span>
+                  {onRetryMealTypes && (
+                    <Button variant="outline-danger" size="sm" onClick={onRetryMealTypes}>
+                      {t('students.form.mealTypesRetry')}
+                    </Button>
+                  )}
+                </Alert>
+              )}
+              {mealTypeMessage && (
+                <Form.Control.Feedback
+                  type="invalid"
+                  id={errorId('mealTypeId')}
+                  className="d-block"
+                >
+                  {mealTypeMessage}
                 </Form.Control.Feedback>
               )}
             </Form.Group>
@@ -451,7 +524,7 @@ export function StudentForm({
             value={values.observations}
             isInvalid={Boolean(observationsMessage)}
             aria-invalid={Boolean(observationsMessage)}
-            aria-describedby={sensitiveIds('observations', observationsMessage)}
+            aria-describedby={observationsIds}
             onChange={(event) => {
               setValue('observations', event.target.value);
             }}

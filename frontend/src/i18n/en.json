@@ -891,7 +891,13 @@
       "cafeteriaYes": "Yes",
       "cafeteriaNo": "No",
       "scholarship": "Canteen scholarship",
-      "foodType": "Type of meal",
+      "mealType": "Type of meal",
+      "mealTypeNone": "No type of meal",
+      "mealTypeHelp": "It does not appear in the list.",
+      "mealTypesEmptyMember": "The types of meal are added by an administrator in Settings.",
+      "mealTypesEmptyAdmin": "The types of meal are added by an administrator in <settings>Settings</settings>.",
+      "mealTypesLoadError": "The types of meal could not be loaded.",
+      "mealTypesRetry": "Try again",
       "sensitiveHelp": "Write only what is needed to look after the student. It does not appear in the list.",
       "observations": "Observations",
       "observationsCount": "{{count}} of {{max}} characters",
@@ -931,8 +937,8 @@
         "scholarship": {
           "fallback": "The scholarship is not valid"
         },
-        "foodType": {
-          "INVALID_LENGTH": "The type of meal can have up to {{max}} characters",
+        "mealTypeId": {
+          "NOT_FOUND": "That type of meal no longer exists. Choose another",
           "fallback": "The type of meal is not valid"
         },
         "observations": {

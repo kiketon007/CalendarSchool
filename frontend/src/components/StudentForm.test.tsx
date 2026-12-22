@@ -5,7 +5,9 @@ import { MemoryRouter } from 'react-router';
 import { describe, expect, it, vi } from 'vitest';
 import es from '../i18n/es.json';
 import '../i18n/i18n';
+import type { MealTypesState } from '../hooks/useMealTypes';
 import type { Course } from '../services/coursesService';
+import type { MealType } from '../services/mealTypesService';
 import type { StudentFormValues } from '../validation/studentValidation';
 import type { CoursesState } from './ProfessorForm';
 import { StudentForm, type StudentSubmitResult } from './StudentForm';
@@ -16,6 +18,17 @@ const COURSE_2 = '0192f5a0-0000-7000-8000-0000000000d2';
 const CLASS_1A = '0192f5a0-0000-7000-8000-0000000000e1';
 const CLASS_1B = '0192f5a0-0000-7000-8000-0000000000e2';
 const CLASS_2A = '0192f5a0-0000-7000-8000-0000000000e3';
+const HALAL = '0192f5a0-0000-7000-8000-0000000000f1';
+const SIN_GLUTEN = '0192f5a0-0000-7000-8000-0000000000f2';
+const VEGETARIANA = '0192f5a0-0000-7000-8000-0000000000f3';
+
+/** En el orden alfabético del castellano en que los da el servidor. */
+const mealTypes: MealType[] = [
+  { id: HALAL, name: 'halal', color: 'blue', createdAt: '2026-12-19T09:30:00.000Z' },
+  { id: SIN_GLUTEN, name: 'Sin gluten', color: 'indigo', createdAt: '2026-12-19T09:31:00.000Z' },
+  { id: VEGETARIANA, name: 'Vegetariana', color: 'purple', createdAt: '2026-12-19T09:32:00.000Z' },
+];
+const LOADED_MEAL_TYPES: MealTypesState = { status: 'loaded', mealTypes };
 
 const courses: Course[] = [
   {
@@ -44,7 +57,7 @@ const EMPTY: StudentFormValues = {
   classId: '',
   cafeteria: '',
   scholarship: false,
-  foodType: '',
+  mealTypeId: '',
   observations: '',
 };
 
@@ -58,8 +71,11 @@ async function wcagViolations(container: HTMLElement): Promise<string[]> {
 
 function tree(options: {
   courses: CoursesState;
+  mealTypes: MealTypesState;
+  canOpenSettings: boolean;
   onSubmit: (values: StudentFormValues) => Promise<StudentSubmitResult>;
   onRetryCourses?: () => void;
+  onRetryMealTypes?: () => void;
   failureMessage?: string;
 }) {
   return (
@@ -67,7 +83,10 @@ function tree(options: {
       <StudentForm
         initialValues={EMPTY}
         courses={options.courses}
+        mealTypes={options.mealTypes}
+        canOpenSettings={options.canOpenSettings}
         onSubmit={options.onSubmit}
+        {...(options.onRetryMealTypes && { onRetryMealTypes: options.onRetryMealTypes })}
         {...(options.onRetryCourses && { onRetryCourses: options.onRetryCourses })}
         {...(options.failureMessage !== undefined && { failureMessage: options.failureMessage })}
       />
@@ -78,8 +97,11 @@ function tree(options: {
 function renderForm(
   options: {
     courses?: CoursesState;
+    mealTypes?: MealTypesState;
+    canOpenSettings?: boolean;
     result?: StudentSubmitResult;
     onRetryCourses?: () => void;
+    onRetryMealTypes?: () => void;
     failureMessage?: string;
   } = {},
 ) {
@@ -88,8 +110,11 @@ function renderForm(
     .mockResolvedValue(options.result ?? { status: 'done' });
   const props = {
     courses: options.courses ?? ({ status: 'loaded', courses } as const),
+    mealTypes: options.mealTypes ?? LOADED_MEAL_TYPES,
+    canOpenSettings: options.canOpenSettings ?? false,
     onSubmit,
     ...(options.onRetryCourses && { onRetryCourses: options.onRetryCourses }),
+    ...(options.onRetryMealTypes && { onRetryMealTypes: options.onRetryMealTypes }),
     ...(options.failureMessage !== undefined && { failureMessage: options.failureMessage }),
   };
   const view = render(tree(props));
@@ -98,6 +123,9 @@ function renderForm(
     container: view.container,
     rerenderWith: (next: CoursesState) => {
       view.rerender(tree({ ...props, courses: next }));
+    },
+    rerenderMealTypes: (next: MealTypesState) => {
+      view.rerender(tree({ ...props, mealTypes: next }));
     },
   };
 }
@@ -108,7 +136,7 @@ const course = () => screen.getByLabelText(form.course);
 const classSelect = () => screen.getByLabelText(form.class);
 const yes = () => screen.getByRole('radio', { name: form.cafeteriaYes });
 const no = () => screen.getByRole('radio', { name: form.cafeteriaNo });
-const foodType = () => screen.getByLabelText(form.foodType);
+const mealType = () => screen.getByLabelText(form.mealType);
 const observations = () => screen.getByLabelText(form.observations);
 const save = () => screen.getByRole('button', { name: form.save });
 const optionTexts = (select: HTMLElement) =>
@@ -126,7 +154,7 @@ async function fillValid() {
 
 describe('StudentForm', () => {
   describe('fields', () => {
-    it('starts empty, with no answer about the cafeteria and without scholarship and food type', () => {
+    it('starts empty, with no answer about the cafeteria and without scholarship and meal type', () => {
       renderForm();
 
       expect(firstName()).toHaveValue('');
@@ -135,7 +163,7 @@ describe('StudentForm', () => {
       expect(yes()).not.toBeChecked();
       expect(no()).not.toBeChecked();
       expect(screen.queryByLabelText(form.scholarship)).not.toBeInTheDocument();
-      expect(screen.queryByLabelText(form.foodType)).not.toBeInTheDocument();
+      expect(screen.queryByLabelText(form.mealType)).not.toBeInTheDocument();
       expect(observations()).toHaveValue('');
     });
 
@@ -193,22 +221,35 @@ describe('StudentForm', () => {
     });
   });
 
-  describe('cafeteria, scholarship and food type', () => {
-    it('shows the scholarship (unchecked) and the food type only with "Yes"', async () => {
+  describe('cafeteria, scholarship and meal type', () => {
+    it('shows the scholarship (unchecked) and the meal type only with "Yes"', async () => {
       renderForm();
 
       await userEvent.click(yes());
 
       expect(screen.getByLabelText(form.scholarship)).not.toBeChecked();
-      expect(foodType()).toHaveValue('');
+      expect(mealType()).toHaveValue('');
 
       await userEvent.click(no());
 
       expect(screen.queryByLabelText(form.scholarship)).not.toBeInTheDocument();
-      expect(screen.queryByLabelText(form.foodType)).not.toBeInTheDocument();
+      expect(screen.queryByLabelText(form.mealType)).not.toBeInTheDocument();
     });
 
-    it('sends the scholarship and the food type with "Yes"', async () => {
+    it('offers "No meal type" and the meal types in the order received, with the first one chosen', async () => {
+      renderForm();
+      await userEvent.click(yes());
+
+      expect(optionTexts(mealType())).toEqual([
+        form.mealTypeNone,
+        'halal',
+        'Sin gluten',
+        'Vegetariana',
+      ]);
+      expect(mealType()).toHaveValue('');
+    });
+
+    it('sends the scholarship and the meal type with "Yes"', async () => {
       const { onSubmit } = renderForm();
       await userEvent.type(firstName(), 'Juan');
       await userEvent.type(lastName(), 'García');
@@ -216,7 +257,7 @@ describe('StudentForm', () => {
       await userEvent.selectOptions(classSelect(), CLASS_1A);
       await userEvent.click(yes());
       await userEvent.click(screen.getByLabelText(form.scholarship));
-      await userEvent.type(foodType(), 'Vegetariana');
+      await userEvent.selectOptions(mealType(), SIN_GLUTEN);
       await userEvent.type(observations(), 'Necesita apoyo');
 
       await userEvent.click(save());
@@ -228,27 +269,39 @@ describe('StudentForm', () => {
         classId: CLASS_1A,
         cafeteria: 'yes',
         scholarship: true,
-        foodType: 'Vegetariana',
+        mealTypeId: SIN_GLUTEN,
         observations: 'Necesita apoyo',
       });
     });
 
-    it('discards the scholarship and the food type when the answer changes to "No"', async () => {
+    it('sends an empty meal type when "No meal type" stays chosen', async () => {
+      const { onSubmit } = renderForm();
+      await fillValid();
+      await userEvent.click(yes());
+
+      await userEvent.click(save());
+
+      expect(onSubmit).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ cafeteria: 'yes', mealTypeId: '' }),
+      );
+    });
+
+    it('discards the scholarship and the meal type when the answer changes to "No"', async () => {
       const { onSubmit } = renderForm();
       await fillValid();
       await userEvent.click(yes());
       await userEvent.click(screen.getByLabelText(form.scholarship));
-      await userEvent.type(foodType(), 'Sin gluten');
+      await userEvent.selectOptions(mealType(), SIN_GLUTEN);
 
       await userEvent.click(no());
       await userEvent.click(yes());
 
       expect(screen.getByLabelText(form.scholarship)).not.toBeChecked();
-      expect(foodType()).toHaveValue('');
+      expect(mealType()).toHaveValue('');
       await userEvent.click(no());
       await userEvent.click(save());
       expect(onSubmit).toHaveBeenCalledExactlyOnceWith(
-        expect.objectContaining({ cafeteria: 'no', scholarship: false, foodType: '' }),
+        expect.objectContaining({ cafeteria: 'no', scholarship: false, mealTypeId: '' }),
       );
     });
   });
@@ -263,13 +316,15 @@ describe('StudentForm', () => {
       expect(screen.getByText('4 de 5000 caracteres')).toBeVisible();
     });
 
-    it('links the sensitive-data help to the observations and, with "Yes", to the food type', async () => {
+    it('links the sensitive-data help to the observations and, with "Yes", the help of the meal type to its select', async () => {
       renderForm();
       await userEvent.click(yes());
 
       const help = screen.getByText(form.sensitiveHelp);
       expect(observations().getAttribute('aria-describedby')).toContain(help.id);
-      expect(foodType().getAttribute('aria-describedby')).toContain(help.id);
+      const mealTypeHelp = screen.getByText(form.mealTypeHelp);
+      expect(mealType().getAttribute('aria-describedby')).toContain(mealTypeHelp.id);
+      expect(mealType()).toHaveAccessibleDescription(form.mealTypeHelp);
     });
   });
 
@@ -348,7 +403,14 @@ describe('StudentForm', () => {
       const onSubmit = vi
         .fn<(values: StudentFormValues) => Promise<StudentSubmitResult>>()
         .mockReturnValue(new Promise(() => undefined));
-      render(tree({ courses: { status: 'loaded', courses }, onSubmit }));
+      render(
+        tree({
+          courses: { status: 'loaded', courses },
+          mealTypes: LOADED_MEAL_TYPES,
+          canOpenSettings: false,
+          onSubmit,
+        }),
+      );
       await fillValid();
 
       await userEvent.dblClick(save());
@@ -483,6 +545,74 @@ describe('StudentForm', () => {
     });
   });
 
+  describe('meal type select without the catalog, or while it loads', () => {
+    it('offers only "No meal type" and explains where to add them, with a link for an administrator', async () => {
+      renderForm({ mealTypes: { status: 'loaded', mealTypes: [] }, canOpenSettings: true });
+      await userEvent.click(yes());
+
+      expect(optionTexts(mealType())).toEqual([form.mealTypeNone]);
+      const link = screen.getByRole('link', { name: 'Configuración' });
+      expect(link).toHaveAttribute('href', '/configuracion');
+      expect(mealType()).toHaveAccessibleDescription(
+        `${form.mealTypeHelp} Los tipos de comida los da de alta un administrador en Configuración.`,
+      );
+    });
+
+    it('explains the same to a member, without any link', async () => {
+      renderForm({ mealTypes: { status: 'loaded', mealTypes: [] }, canOpenSettings: false });
+      await userEvent.click(yes());
+
+      expect(screen.getByText(form.mealTypesEmptyMember)).toBeVisible();
+      expect(screen.queryByRole('link', { name: 'Configuración' })).not.toBeInTheDocument();
+      expect(mealType()).toHaveAccessibleDescription(
+        `${form.mealTypeHelp} ${form.mealTypesEmptyMember}`,
+      );
+    });
+
+    it('disables the select while the meal types load', async () => {
+      renderForm({ mealTypes: { status: 'loading' } });
+      await userEvent.click(yes());
+
+      expect(mealType()).toBeDisabled();
+      expect(optionTexts(mealType())).toEqual([form.mealTypeNone]);
+      expect(screen.queryByText(form.mealTypesLoadError)).not.toBeInTheDocument();
+    });
+
+    it('shows a notice with a retry and disables the select when they cannot be loaded', async () => {
+      const onRetryMealTypes = vi.fn();
+      renderForm({ mealTypes: { status: 'error' }, onRetryMealTypes });
+      await userEvent.click(yes());
+
+      expect(screen.getByRole('alert')).toHaveTextContent(form.mealTypesLoadError);
+      expect(mealType()).toBeDisabled();
+      await userEvent.click(screen.getByRole('button', { name: form.mealTypesRetry }));
+      expect(onRetryMealTypes).toHaveBeenCalledOnce();
+    });
+
+    it('lets the form be used and saved while the meal types cannot be loaded', async () => {
+      const { onSubmit } = renderForm({ mealTypes: { status: 'error' } });
+      await fillValid();
+      await userEvent.click(yes());
+
+      await userEvent.click(save());
+
+      expect(onSubmit).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ cafeteria: 'yes', scholarship: false, mealTypeId: '' }),
+      );
+    });
+
+    it('enables the select when the retry brings the meal types', async () => {
+      const view = renderForm({ mealTypes: { status: 'error' } });
+      await userEvent.click(yes());
+
+      view.rerenderMealTypes(LOADED_MEAL_TYPES);
+
+      expect(mealType()).toBeEnabled();
+      expect(screen.queryByText(form.mealTypesLoadError)).not.toBeInTheDocument();
+      expect(optionTexts(mealType())).toContain('Vegetariana');
+    });
+  });
+
   it('has no accessibility violations empty, with errors, with "Yes" and loading', async () => {
     const empty = renderForm();
     expect(await wcagViolations(empty.container)).toEqual([]);
@@ -493,6 +623,10 @@ describe('StudentForm', () => {
     empty.rerenderWith({ status: 'loading' });
     expect(await wcagViolations(empty.container)).toEqual([]);
     empty.rerenderWith({ status: 'error' });
+    expect(await wcagViolations(empty.container)).toEqual([]);
+    empty.rerenderMealTypes({ status: 'error' });
+    expect(await wcagViolations(empty.container)).toEqual([]);
+    empty.rerenderMealTypes({ status: 'loaded', mealTypes: [] });
     expect(await wcagViolations(empty.container)).toEqual([]);
   });
 });
@@ -505,7 +639,7 @@ describe('StudentForm editing', () => {
     classId: CLASS_1A,
     cafeteria: 'yes',
     scholarship: true,
-    foodType: 'Vegetariana',
+    mealTypeId: VEGETARIANA,
     observations: 'Necesita apoyo',
   };
 
@@ -516,6 +650,8 @@ describe('StudentForm editing', () => {
       cancelTo?: string;
       requireChanges?: boolean;
       result?: StudentSubmitResult;
+      mealTypes?: MealTypesState;
+      currentMealType?: { id: string; name: string } | null;
     } = {},
   ) {
     const onSubmit = vi
@@ -526,6 +662,13 @@ describe('StudentForm editing', () => {
         <StudentForm
           initialValues={options.initialValues ?? LOADED}
           courses={{ status: 'loaded', courses }}
+          mealTypes={options.mealTypes ?? LOADED_MEAL_TYPES}
+          canOpenSettings={false}
+          currentMealType={
+            options.currentMealType === undefined
+              ? { id: VEGETARIANA, name: 'Vegetariana' }
+              : options.currentMealType
+          }
           onSubmit={onSubmit}
           {...(options.requireChanges !== false && { requireChanges: true })}
           {...(options.courseMissingNotice && { courseMissingNotice: true })}
@@ -536,7 +679,7 @@ describe('StudentForm editing', () => {
     return { onSubmit, container: view.container };
   }
 
-  describe('a student who left the dining service keeps the scholarship and the food type', () => {
+  describe('a student who left the dining service keeps the scholarship and the meal type', () => {
     const WITHOUT_DINING: StudentFormValues = { ...LOADED, cafeteria: 'no' };
 
     it('hides them while the answer is «No» and brings them back when it changes to «Sí»', async () => {
@@ -547,7 +690,7 @@ describe('StudentForm editing', () => {
       await userEvent.click(yes());
 
       expect(screen.getByLabelText(form.scholarship)).toBeChecked();
-      expect(foodType()).toHaveValue('Vegetariana');
+      expect(mealType()).toHaveValue(VEGETARIANA);
     });
 
     it('does not send them while the answer stays «No»', async () => {
@@ -572,7 +715,7 @@ describe('StudentForm editing', () => {
       expect(classSelect()).toHaveValue(CLASS_1A);
       expect(yes()).toBeChecked();
       expect(screen.getByLabelText(form.scholarship)).toBeChecked();
-      expect(foodType()).toHaveValue('Vegetariana');
+      expect(mealType()).toHaveValue(VEGETARIANA);
       expect(observations()).toHaveValue('Necesita apoyo');
       expect(save()).toBeDisabled();
     });
@@ -590,7 +733,6 @@ describe('StudentForm editing', () => {
 
     it.each([
       ['an extra space in the name', async () => userEvent.type(firstName(), '  ')],
-      ['more spaces inside the food type', async () => userEvent.type(foodType(), '   ')],
       ['a blank line after the observations', async () => userEvent.type(observations(), '  ')],
     ])('keeps Save disabled with %s', async (_name, change) => {
       renderEditing();
@@ -598,6 +740,32 @@ describe('StudentForm editing', () => {
       await change();
 
       expect(save()).toBeDisabled();
+    });
+
+    it('enables Save when the meal type changes or is removed, and disables it when it is undone', async () => {
+      renderEditing();
+
+      await userEvent.selectOptions(mealType(), SIN_GLUTEN);
+      expect(save()).toBeEnabled();
+      await userEvent.selectOptions(mealType(), '');
+      expect(save()).toBeEnabled();
+      await userEvent.selectOptions(mealType(), VEGETARIANA);
+      expect(save()).toBeDisabled();
+    });
+
+    it('sends the new meal type, or an empty one when it is removed', async () => {
+      const { onSubmit } = renderEditing();
+
+      await userEvent.selectOptions(mealType(), SIN_GLUTEN);
+      await userEvent.click(save());
+      await userEvent.selectOptions(mealType(), '');
+      await userEvent.click(save());
+
+      expect(onSubmit).toHaveBeenNthCalledWith(
+        1,
+        expect.objectContaining({ mealTypeId: SIN_GLUTEN }),
+      );
+      expect(onSubmit).toHaveBeenNthCalledWith(2, expect.objectContaining({ mealTypeId: '' }));
     });
 
     it('enables Save when the class, the scholarship or the cafeteria change', async () => {
@@ -637,6 +805,60 @@ describe('StudentForm editing', () => {
       renderEditing({ requireChanges: false });
 
       expect(save()).toBeEnabled();
+    });
+  });
+
+  describe('the meal type of the student when the catalog cannot give it', () => {
+    it('keeps the current one chosen, disabled, and sends it unchanged when the meal types cannot be loaded', async () => {
+      const { onSubmit } = renderEditing({ mealTypes: { status: 'error' } });
+
+      expect(mealType()).toBeDisabled();
+      expect(mealType()).toHaveValue(VEGETARIANA);
+      expect(optionTexts(mealType())).toEqual([form.mealTypeNone, 'Vegetariana']);
+      await userEvent.type(firstName(), 'ito');
+      await userEvent.click(save());
+
+      expect(onSubmit).toHaveBeenCalledExactlyOnceWith({
+        ...LOADED,
+        firstName: 'Juanito',
+        mealTypeId: VEGETARIANA,
+      });
+    });
+
+    it('shows the current one while loading', () => {
+      renderEditing({ mealTypes: { status: 'loading' } });
+
+      expect(mealType()).toBeDisabled();
+      expect(mealType()).toHaveValue(VEGETARIANA);
+    });
+
+    it('keeps showing the current one, chosen, when it is not among the meal types received', () => {
+      renderEditing({
+        mealTypes: {
+          status: 'loaded',
+          mealTypes: mealTypes.filter(({ id }) => id !== VEGETARIANA),
+        },
+      });
+
+      expect(mealType()).toBeEnabled();
+      expect(mealType()).toHaveValue(VEGETARIANA);
+      expect(optionTexts(mealType())).toEqual([
+        form.mealTypeNone,
+        'halal',
+        'Sin gluten',
+        'Vegetariana',
+      ]);
+    });
+
+    it('shows "No meal type" for a student without one while they cannot be loaded', () => {
+      renderEditing({
+        initialValues: { ...LOADED, mealTypeId: '' },
+        currentMealType: null,
+        mealTypes: { status: 'error' },
+      });
+
+      expect(mealType()).toBeDisabled();
+      expect(mealType()).toHaveValue('');
     });
   });
 

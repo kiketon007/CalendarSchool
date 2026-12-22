@@ -1,5 +1,6 @@
 import type { components } from '../api/generated/schema';
 import type { AuthorizedFetch } from '../session/authorizedFetch';
+import { SUBJECT_COLORS } from '../utils/subjectOptions';
 import { errorCodeOf, isRecord, readJson } from './httpResponse';
 
 /** Alumno con todos sus datos, incluidos los sensibles: solo lo devuelven el alta, la lectura y la edición. */
@@ -49,8 +50,9 @@ export type DeleteStudentOutcome =
   | { status: 'unavailable' };
 
 /**
- * Datos del formulario (los mismos al crear y al editar): la clase, el tipo de comida y las observaciones vacíos significan «ninguno», y la
- * beca y el tipo de comida solo se envían si el alumno come en el comedor.
+ * Datos del formulario (los mismos al crear y al editar): la clase y las observaciones vacías significan
+ * «ninguna» y el tipo de comida vacío («Sin tipo de comida») significa «ninguno»; la beca y el tipo de comida
+ * solo se envían si el alumno come en el comedor.
  */
 export interface CreateStudentInput {
   firstName: string;
@@ -59,13 +61,15 @@ export interface CreateStudentInput {
   classId: string;
   cafeteria: boolean;
   scholarship: boolean;
-  foodType: string;
+  /** Identificador de un tipo de comida del catálogo del colegio, o `''` si no tiene. */
+  mealTypeId: string;
   observations: string;
 }
 
 /**
- * Cuerpo que se envía al crear y al editar un alumno: el **estado final**. No lleva la clase, el tipo de
- * comida ni las observaciones si están vacíos, ni la beca ni el tipo de comida si no come en el comedor.
+ * Cuerpo que se envía al crear y al editar un alumno: el **estado final**. No lleva la clase ni las
+ * observaciones si están vacías, ni la beca ni el tipo de comida si no come en el comedor; con comedor, el
+ * tipo de comida va siempre, `null` si no tiene.
  */
 export function toStudentBody({
   firstName,
@@ -74,7 +78,7 @@ export function toStudentBody({
   classId,
   cafeteria,
   scholarship,
-  foodType,
+  mealTypeId,
   observations,
 }: CreateStudentInput) {
   return {
@@ -84,7 +88,7 @@ export function toStudentBody({
     ...(classId !== '' && { classId }),
     cafeteria,
     ...(cafeteria && { scholarship }),
-    ...(cafeteria && foodType !== '' && { foodType }),
+    ...(cafeteria && { mealTypeId: mealTypeId === '' ? null : mealTypeId }),
     ...(observations !== '' && { observations }),
   };
 }
@@ -117,14 +121,24 @@ function isStudentSummary(value: unknown): value is StudentSummary {
   );
 }
 
+/** El tipo de comida de un alumno: su identificador, su nombre y un color de la paleta de las asignaturas. */
+function isStudentMealType(value: unknown): boolean {
+  return (
+    isReference(value) &&
+    isRecord(value) &&
+    typeof value.color === 'string' &&
+    (SUBJECT_COLORS as readonly string[]).includes(value.color)
+  );
+}
+
 function isStudent(value: unknown): value is Student {
   if (!isStudentSummary(value)) {
     return false;
   }
-  // Los datos sensibles son obligatorios en el alta (texto o `null`), aunque el resumen no los lleve.
+  // Los datos sensibles son obligatorios en el alta (`null` o su valor), aunque el resumen no los lleve.
   const sensitive: Record<string, unknown> = { ...value };
   return (
-    (sensitive.foodType === null || typeof sensitive.foodType === 'string') &&
+    (sensitive.mealType === null || isStudentMealType(sensitive.mealType)) &&
     (sensitive.observations === null || typeof sensitive.observations === 'string')
   );
 }

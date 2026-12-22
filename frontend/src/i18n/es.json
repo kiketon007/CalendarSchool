@@ -891,7 +891,13 @@
       "cafeteriaYes": "Sí",
       "cafeteriaNo": "No",
       "scholarship": "Beca de comedor",
-      "foodType": "Tipo de comida",
+      "mealType": "Tipo de comida",
+      "mealTypeNone": "Sin tipo de comida",
+      "mealTypeHelp": "No aparece en el listado.",
+      "mealTypesEmptyMember": "Los tipos de comida los da de alta un administrador en Configuración.",
+      "mealTypesEmptyAdmin": "Los tipos de comida los da de alta un administrador en <settings>Configuración</settings>.",
+      "mealTypesLoadError": "No se pudieron cargar los tipos de comida.",
+      "mealTypesRetry": "Reintentar",
       "sensitiveHelp": "Anota solo lo necesario para atender al alumno. No aparece en el listado.",
       "observations": "Observaciones",
       "observationsCount": "{{count}} de {{max}} caracteres",
@@ -931,8 +937,8 @@
         "scholarship": {
           "fallback": "La beca no es válida"
         },
-        "foodType": {
-          "INVALID_LENGTH": "El tipo de comida puede tener hasta {{max}} caracteres",
+        "mealTypeId": {
+          "NOT_FOUND": "Ese tipo de comida ya no existe. Elige otro",
           "fallback": "El tipo de comida no es válido"
         },
         "observations": {

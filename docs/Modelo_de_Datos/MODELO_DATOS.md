@@ -65,6 +65,7 @@ El diagrama entidad-relación está en [`MODELO_DATOS_DIAGRAMA.md`](./MODELO_DAT
 | `schedule_generations.engine` (columna) | `ScheduleGeneration` | `20261110093415_schedule_generation_engine` | US-ALGO-ORTOOLS |
 | `meal_types` | `MealType` | `20261219114811_meal_types` | US-CONFIG-MEALS |
 | `meal_types.color` (columna, con relleno e índice único) | `MealType` | `20261221120000_meal_type_color` | US-CONFIG-MEALS_b |
+| `students.meal_type_id` (sustituye a `students.food_type`, con migración de los textos) | `Student`, `MealType` | `20261222120000_student_meal_type` | US-CONFIG-MEALS_c |
 
 `20261006201558_init` es la migración inicial vacía. US08, US-SUBJECT_b/c, US19, US20, US-PROF-SUMMARY y las historias de ver el horario no tienen migración: reutilizan tablas existentes.
 
@@ -240,13 +241,13 @@ Alumnos de un colegio.
 | `first_name`, `last_name` | VARCHAR(100) | NOT NULL | |
 | `cafeteria` | BOOLEAN | NOT NULL | Si come en el comedor |
 | `scholarship` | BOOLEAN | NULL | Beca de comedor. Nulo si no come en el comedor |
-| `food_type` | VARCHAR(255) | NULL | Tipo de comida (**dato sensible**). Nulo si no come en el comedor o no se indicó |
+| `meal_type_id` | UUID | NULL, FK → `meal_types.id` `ON DELETE RESTRICT` | Tipo de comida del catálogo del colegio (**dato sensible** al relacionarlo con el alumno). Nulo si no se indicó. Sin comedor se conserva, como la beca. Que sea de **su** colegio lo comprueba la aplicación dentro de la transacción del alta y de la edición, como el curso y la clase (US-CONFIG-MEALS_c); sustituye a la columna de texto `food_type` |
 | `observations` | TEXT | NULL | Observaciones (**dato sensible**); 5000 caracteres como máximo, que limita la aplicación |
 | `created_at`, `updated_at` | TIMESTAMPTZ | NOT NULL | |
 
-Índices: PK `id`; IX `school_id`; IX `course_id`; IX `class_id`. A mano: CHECK `students_cafeteria_check` (sin comedor no hay beca ni tipo de comida) y `students_scholarship_check` (con comedor la beca tiene respuesta).
+Índices: PK `id`; IX `school_id`; IX `course_id`; IX `class_id`; IX `meal_type_id`. A mano: CHECK `students_scholarship_check` (con comedor la beca tiene respuesta); `students_cafeteria_check` (sin comedor no hay beca ni tipo de comida) se retiró en `add_dining_attendance` (US-COMEDOR-2).
 
-`food_type` y `observations` pueden ser datos de salud de menores: nunca salen en el listado ni en los logs. No hay `email`, `status` ni asignación de alumnos a horarios (`student_schedules` no existe).
+El tipo de comida (`meal_type_id`, con su nombre) y `observations` pueden ser datos de salud de menores: nunca salen en el listado ni en los logs, y ningún log relaciona a un alumno con su tipo. No hay `email`, `status` ni asignación de alumnos a horarios (`student_schedules` no existe).
 
 ---
 
@@ -543,7 +544,7 @@ Una fila por alumno y lista. **`student_id` no tiene clave ajena**: la fila se c
 
 ### meal_types
 
-Tipos de comida que ofrece un colegio (US-CONFIG-MEALS): un catálogo que gestiona el `ADMIN` desde «Configuración». Se da de alta, se lista y se le cambia el color (US-CONFIG-MEALS_b); el nombre no se edita ni el tipo se borra, y **ningún alumno lo usa todavía** (`students.food_type` sigue siendo un texto libre).
+Tipos de comida que ofrece un colegio (US-CONFIG-MEALS): un catálogo que gestiona el `ADMIN` desde «Configuración». Se da de alta, se lista y se le cambia el color (US-CONFIG-MEALS_b); el nombre no se edita ni el tipo se borra, y **los alumnos lo eligen en su ficha** (`students.meal_type_id`, US-CONFIG-MEALS_c; la clave ajena es `RESTRICT`, así que un tipo en uso no se podrá borrar sin decidir antes qué pasa con sus alumnos).
 
 | Columna | Tipo | Restricciones | Descripción |
 |---|---|---|---|
@@ -557,6 +558,8 @@ Tipos de comida que ofrece un colegio (US-CONFIG-MEALS): un catálogo que gestio
 Índices: PK `id`; UNIQUE (`school_id`, `normalized_name`), que es la garantía de la unicidad sin consulta previa (dos altas simultáneas dan una fila y un `409`), y UNIQUE (`school_id`, `color`), que hace lo mismo con el color y limita el catálogo a 12 tipos sin un recuento previo. Los nombres de los índices (`meal_types_school_id_normalized_name_key` y `meal_types_school_id_color_key`) los usa `violatedUniqueIndex` para distinguir qué se repite (`MealTypeAlreadyExists` o `MealTypeColorInUse`). No hay `CHECK` escritos a mano. El orden alfabético lo da la aplicación con `Intl.Collator('es')`, no la intercalación de la base.
 
 **Migración `20261221120000_meal_type_color`:** escrita a mano en cuatro pasos dentro de la transacción de Prisma (columna con nulos, comprobación de que ningún colegio tiene más de 12 tipos —si lo tiene, la migración falla entera con un mensaje que indica el colegio—, relleno y `SET NOT NULL` con el índice único). El relleno recorre los tipos de cada colegio por `name COLLATE "es-x-icu"` (el castellano de ICU, que existe en `postgres:17` y en Supabase) y el `id`, y les da los colores en el orden del enum; es un relleno único que el administrador puede cambiar después. `mealTypeColorMigration.int.test.ts` ejecuta su SQL.
+
+**Migración `20261222120000_student_meal_type`:** escrita a mano, dentro de la transacción de Prisma: añade `students.meal_type_id` con su clave ajena `RESTRICT` y su índice; enlaza a cada alumno cuyo texto `food_type` coincide con un tipo de **su** colegio con la comparación de los duplicados del catálogo (`normalized_name`: sin distinguir mayúsculas ni espacios sobrantes; las tildes distinguen), también si no come en el comedor; añade al final de las `observations` de los demás «Tipo de comida anterior: {texto}» (el texto es un dato sensible y no se convierte en un nombre del catálogo, que sí puede constar en el log); **falla entera** con un mensaje que solo dice cuántos alumnos son —nunca textos— si alguna observación superase los 5000 caracteres; y retira `food_type`. No se puede deshacer sin una migración nueva. `studentMealTypeMigration.int.test.ts` ejecuta su SQL.
 
 ## Reglas de borrado y cascadas
 
@@ -573,8 +576,8 @@ Tipos de comida que ofrece un colegio (US-CONFIG-MEALS): un catálogo que gestio
 
 ## Datos personales y sensibles
 
-- **Menores:** `students.food_type` y `students.observations` pueden ser datos de salud. No salen en el listado de alumnos ni en los logs, y hay tests que buscan esos textos en todo el log.
-- **Tipos de comida:** `meal_types.name` es un catálogo del colegio, no un dato personal, y puede constar en el log con su identificador. **Solo mientras no esté ligado a ningún alumno**: cuando una historia enlace un alumno con un tipo («Ana → Sin gluten» sería un dato de salud), esa relación pasará a ser sensible y no podrá ir al log.
+- **Menores:** el tipo de comida de un alumno (`students.meal_type_id`) y `students.observations` pueden ser datos de salud. No salen en el listado de alumnos ni en los logs, y hay tests que buscan esos textos en todo el log.
+- **Tipos de comida:** `meal_types.name` es un catálogo del colegio, no un dato personal, y puede constar en el log con su identificador. **El nombre del tipo por sí solo**; la relación «Ana → Sin gluten» sí es un dato de salud (US-CONFIG-MEALS_c): ningún log ni evento la contiene, ni con el id del alumno junto al del tipo.
 - **IP:** solo en `rate_limit_attempts.key` (24 horas) y en los logs de actividad (30 días). `refresh_tokens` no la guarda.
 - **Secretos:** `password_hash` (Bcrypt), `refresh_tokens.token_hash` y `access_links.token_hash` (SHA-256). Nunca el valor en claro.
 - **Política de privacidad:** `users.privacy_policy_accepted_at` y `privacy_policy_version` dejan constancia de qué texto se aceptó y cuándo.
@@ -588,7 +591,7 @@ Los `CHECK` y los índices únicos parciales viven en el `migration.sql`, genera
 | `users` | `users_privacy_policy_acceptance_check` | Fecha y versión de la política, juntas o ninguna |
 | `access_links` | `access_links_purpose_fields_check` | `role` solo en invitaciones; `user_id` solo en restablecimientos |
 | `access_links` | `access_links_pending_reset_user_key` (único parcial) | Un restablecimiento pendiente por usuario |
-| `students` | `students_scholarship_check` | Con comedor la beca tiene respuesta. Sin comedor se conservan la beca y el tipo de comida (US-COMEDOR-2 retiró `students_cafeteria_check`) |
+| `students` | `students_scholarship_check` | Con comedor la beca tiene respuesta. Sin comedor se conservan la beca y el tipo de comida (US-COMEDOR-2 retiró `students_cafeteria_check`; el tipo de comida es `meal_type_id` desde US-CONFIG-MEALS_c) |
 | `calendar_periods` | `calendar_periods_minutes_check` | `0 <= start_minute < end_minute <= 1439` |
 | `subject_courses` | `subject_courses_sessions_per_week_check` | 1 a 5 sesiones por semana |
 | `scheduling_constraints` | `_max_per_day_check`, `_block_check`, `_slots_check` | Cada tipo lleva solo su columna |
