@@ -131,8 +131,8 @@
 
 ## 10. Pruebas manuales con curl (MANDATORY - AGENT MUST EXECUTE)
 
-- [ ] 10.1 Arrancar el backend local y preparar dos colegios: el A con un `ADMIN` (y un `MEMBER` si se puede sin el flujo de invitación) y el B con un `ADMIN`; tipos «Vegetariana» y «Sin gluten» en A y «Halal» en B; un curso con clase en A
-- [ ] 10.2 Comprobar con `curl`:
+- [x] 10.1 Arrancar el backend local y preparar dos colegios: el A con un `ADMIN` (y un `MEMBER` si se puede sin el flujo de invitación) y el B con un `ADMIN`; tipos «Vegetariana» y «Sin gluten» en A y «Halal» en B; un curso con clase en A
+- [x] 10.2 Comprobar con `curl`:
   - `POST /api/students` con el tipo «Vegetariana» → `201` con `mealType` y su color;
   - `GET /api/students/{id}` con `mealType` y `no-store`;
   - `PUT` a «Sin gluten» → `200`; `PUT` con `mealTypeId: null` → `mealType: null`;
@@ -143,12 +143,12 @@
   - `PATCH` del color de «Sin gluten» y la lectura del alumno lo refleja;
   - `GET /api/meal-types` sin token → `401` (y con `MEMBER` → `200` si se preparó);
   - el log no contiene ids ni nombres de tipos junto a alumnos.
-- [ ] 10.3 Borrar los datos creados, comprobar la línea base, parar el backend y comprobar que el puerto 3000 queda libre
-- [ ] 10.4 Documentar los comandos y respuestas (sin contraseñas, tokens ni datos personales) en `reports/<fecha>-step-10-curl-manual-testing-config-meals-catalog-student.md`
+- [x] 10.3 Borrar los datos creados, comprobar la línea base, parar el backend y comprobar que el puerto 3000 queda libre
+- [x] 10.4 Documentar los comandos y respuestas (sin contraseñas, tokens ni datos personales) en `reports/<fecha>-step-10-curl-manual-testing-config-meals-catalog-student.md`
 
 ## 11. E2E con Cypress (MANDATORY - AGENT MUST EXECUTE)
 
-- [ ] 11.1 Ampliar `cypress/e2e/students.cy.ts`:
+- [x] 11.1 Ampliar `cypress/e2e/students.cy.ts`:
   - un `ADMIN` da de alta tipos por API, crea un alumno eligiendo «Sin gluten» y al editarlo aparece elegido;
   - lo cambia a «Sin tipo de comida»;
   - pasar a «No» y volver a «Sí» recupera el tipo;
@@ -156,10 +156,10 @@
   - un `MEMBER` (tarea `createUser`) ve el mismo desplegable y la ayuda sin enlace;
   - fallo de `GET /api/meal-types` simulado: aviso, «Reintentar» y guardado sin cambiar el tipo;
   - 360 px sin desplazamiento horizontal.
-- [ ] 11.2 Actualizar `cypress/e2e/diningReports.cy.ts` (y cualquier otra spec que escriba `foodType`) para asignar tipos del catálogo y comprobar su nombre en la lista de la clase y en la exportación
-- [ ] 11.3 Ejecutar en modo headless las specs tocadas y después `npm run test:e2e` completo
-- [ ] 11.4 Verificar y restaurar la base de datos de test
-- [ ] 11.5 Documentar el resultado en `reports/<fecha>-step-11-e2e-cypress-config-meals-catalog-student.md`
+- [x] 11.2 Actualizar `cypress/e2e/diningReports.cy.ts` (y cualquier otra spec que escriba `foodType`) para asignar tipos del catálogo y comprobar su nombre en la lista de la clase y en la exportación
+- [x] 11.3 Ejecutar en modo headless las specs tocadas y después `npm run test:e2e` completo
+- [x] 11.4 Verificar y restaurar la base de datos de test
+- [x] 11.5 Documentar el resultado en `reports/<fecha>-step-11-e2e-cypress-config-meals-catalog-student.md`
 
 ## 12. Documentación (MANDATORY)
 
@@ -171,7 +171,7 @@
 - [x] 12.2 Actualizar el estado de US-CONFIG-MEALS_c en `docs/User_Stories_MVP.md` (tabla de módulos) y las líneas de «Configuración» y de la estructura académica (alumnos) de `CLAUDE.md`
 - [x] 12.3 Aplicar la skill `update-docs`: `backend/CLAUDE.md` (tipo de comida del alumno como referencia y su validación en la transacción) y `frontend/CLAUDE.md` (el desplegable del tipo de comida y su carga en las páginas de alumnos)
 - [x] 12.4 Volver a poner `.claude/settings.json` en Sonnet con esfuerzo medio (hecho al empezar: no se llegó a versionar el cambio a Opus)
-- [ ] 12.5 Ejecutar `graphify update .` y verificar con `openspec validate us-config-meals-catalog-student --strict` que el cambio es válido
+- [x] 12.5 Ejecutar `graphify update .` y verificar con `openspec validate us-config-meals-catalog-student --strict` que el cambio es válido
 
 ## 13. Despliegue y comprobación en producción
 

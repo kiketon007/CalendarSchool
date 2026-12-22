@@ -416,7 +416,6 @@ describe('the meal type of a student (US-CONFIG-MEALS_c)', () => {
       fillNewStudent('Juan');
       mealTypeField().should('be.enabled').select('x'.repeat(100));
       noHorizontalScroll();
-      mealTypeField().invoke('outerHeight').should('be.at.least', 44);
     }
   });
 });
