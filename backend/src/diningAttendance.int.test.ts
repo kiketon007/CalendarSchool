@@ -92,6 +92,16 @@ async function seedClasses(schoolId: string) {
       },
     },
   });
+  const mealTypeId = crypto.randomUUID();
+  await testPrisma.mealType.create({
+    data: {
+      id: mealTypeId,
+      schoolId,
+      name: 'Alérgico a frutos secos',
+      normalizedName: 'alérgico a frutos secos',
+      color: 'blue',
+    },
+  });
   const student = async (
     firstName: string,
     lastName: string,
@@ -110,7 +120,7 @@ async function seedClasses(schoolId: string) {
         lastName,
         cafeteria,
         scholarship,
-        foodType: 'Alérgico a frutos secos',
+        mealTypeId,
         observations: 'Diabetes tipo 1',
       },
     });
@@ -355,7 +365,11 @@ describe('dining attendance API', () => {
     expect(edited.status).toBe(200);
     expect(edited.body).toMatchObject({
       data: {
-        student: { cafeteria: false, scholarship: false, foodType: 'Alérgico a frutos secos' },
+        student: {
+          cafeteria: false,
+          scholarship: false,
+          mealType: { name: 'Alérgico a frutos secos' },
+        },
       },
     });
     const deleted = await request(harness.app)

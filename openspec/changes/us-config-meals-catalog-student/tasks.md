@@ -4,49 +4,49 @@
 
 ## 1. Contrato y tabla compartida
 
-- [ ] 1.1 `docs/api-spec.yml`:
+- [x] 1.1 `docs/api-spec.yml`:
   - `CreateStudentRequest` y `UpdateStudentRequest` sustituyen `foodType` por `mealTypeId` (nulo o UUID, dato sensible; con `cafeteria: false` se ignora y en la edición se conserva el guardado);
   - `Student` sustituye `foodType` por `mealType` (nulo o el esquema nuevo `StudentMealType` `{ id, name, color: SubjectColor }`);
   - las descripciones de `createStudent` y `updateStudent` documentan `400` con `mealTypeId: NOT_FOUND`;
   - `StudentSummary` sigue sin datos sensibles;
   - `GET /api/meal-types` pasa a los dos roles y quita el `403`;
   - la descripción de la lista de clase del comedor dice que `foodType` es el nombre del tipo del catálogo.
-- [ ] 1.2 Regenerar los tipos del frontend (`npm run api:types -w frontend`), comprobar `api:types:check` y actualizar `api/schema.test.ts` (sin `foodType` en los esquemas de alumno, con `mealTypeId` y `mealType`)
-- [ ] 1.3 `test-fixtures/student-fields.json`: la entrada `foodType` pasa a `mealTypeId`, con válidos (un UUID, `null` o ausente) e inválidos (`"Vegetariana"`, `""`, `5`, un UUID mal formado → `INVALID_FORMAT`); actualizar `_comment` y la sección `comedor`
+- [x] 1.2 Regenerar los tipos del frontend (`npm run api:types -w frontend`), comprobar `api:types:check` y actualizar `api/schema.test.ts` (sin `foodType` en los esquemas de alumno, con `mealTypeId` y `mealType`)
+- [x] 1.3 `test-fixtures/student-fields.json`: la entrada `foodType` pasa a `mealTypeId`, con válidos (un UUID, `null` o ausente) e inválidos (`"Vegetariana"`, `""`, `5`, un UUID mal formado → `INVALID_FORMAT`); actualizar `_comment` y la sección `comedor`
 
 ## 2. Backend: dominio (TDD)
 
-- [ ] 2.1 Test y después `Student.mealType: StudentMealType | null` (`{ id, name, color }`) en lugar de `foodType`, y `NewStudent`/`StudentChanges` con `mealTypeId: string | null`, con los comentarios de dato sensible
-- [ ] 2.2 Documentar en el puerto `StudentRepository` que `create` y `update` lanzan `MealTypeNotFound` (reutilizado de `domain/mealType`) si, con comedor, el tipo no es del colegio
+- [x] 2.1 Test y después `Student.mealType: StudentMealType | null` (`{ id, name, color }`) en lugar de `foodType`, y `NewStudent`/`StudentChanges` con `mealTypeId: string | null`, con los comentarios de dato sensible
+- [x] 2.2 Documentar en el puerto `StudentRepository` que `create` y `update` lanzan `MealTypeNotFound` (reutilizado de `domain/mealType`) si, con comedor, el tipo no es del colegio
 
 ## 3. Backend: aplicación (TDD)
 
-- [ ] 3.1 Tests de `parseCreateStudentRequest` y `parseUpdateStudentRequest` con la tabla compartida y después el cambio: `mealTypeId` UUID o nulo, el orden de los errores `…, scholarship, mealTypeId, observations` y `foodType` ignorado
-- [ ] 3.2 Tests de `missingReferenceOf` y después el cambio: `MealTypeNotFound` → `{ field: 'mealTypeId', reason: 'meal_type_not_found' }`
-- [ ] 3.3 Tests de `CreateStudent` y después el cambio:
+- [x] 3.1 Tests de `parseCreateStudentRequest` y `parseUpdateStudentRequest` con la tabla compartida y después el cambio: `mealTypeId` UUID o nulo, el orden de los errores `…, scholarship, mealTypeId, observations` y `foodType` ignorado
+- [x] 3.2 Tests de `missingReferenceOf` y después el cambio: `MealTypeNotFound` → `{ field: 'mealTypeId', reason: 'meal_type_not_found' }`
+- [x] 3.3 Tests de `CreateStudent` y después el cambio:
   - pasa `mealTypeId` al repositorio;
   - `MealTypeNotFound` → `ValidationError` con `mealTypeId: NOT_FOUND` y `STUDENT_CREATION_REJECTED` con `reason: 'meal_type_not_found'`, sin el id del tipo;
   - ningún log lleva el tipo.
-- [ ] 3.4 Tests de `UpdateStudent` y después el cambio:
+- [x] 3.4 Tests de `UpdateStudent` y después el cambio:
   - `changedFields` compara `mealType?.id` con el nombre `mealTypeId`;
   - `MealTypeNotFound` → `400` y `STUDENT_UPDATE_REJECTED` con `reason: 'meal_type_not_found'`;
   - los logs no llevan el id ni el nombre del tipo.
-- [ ] 3.5 Revisar `getStudent` y `getDiningClassList` (y sus tests) para la nueva forma de `Student` y el nombre del tipo en `foodType`
+- [x] 3.5 Revisar `getStudent` y `getDiningClassList` (y sus tests) para la nueva forma de `Student` y el nombre del tipo en `foodType`
 
 ## 4. Backend: infraestructura (TDD)
 
-- [ ] 4.1 `schema.prisma`:
+- [x] 4.1 `schema.prisma`:
   - `Student.mealTypeId` (`meal_type_id`, UUID nulo) con la relación `mealType` `onDelete: Restrict` e índice;
   - la inversa `students` en `MealType`;
   - se quita `foodType`.
-- [ ] 4.2 Escribir a mano la migración `<fecha>_student_meal_type` (D7):
+- [x] 4.2 Escribir a mano la migración `<fecha>_student_meal_type` (D7):
   - columna, clave ajena e índice;
   - enlace por `normalized_name` del mismo colegio;
   - bloque `DO` que cancela si alguna observación resultante superaría 5000 caracteres, con solo el número de alumnos en el mensaje;
   - añadir «Tipo de comida anterior: {texto}» a las observaciones;
   - `DROP COLUMN food_type`.
   Aplicarla con `npm run db:migrate` y comprobar con `prisma migrate diff` que no hay deriva.
-- [ ] 4.3 Test de integración `studentMealTypeMigration.int.test.ts`, que reutiliza el SQL de la migración como `mealTypeColorMigration.int.test.ts`:
+- [x] 4.3 Test de integración `studentMealTypeMigration.int.test.ts`, que reutiliza el SQL de la migración como `mealTypeColorMigration.int.test.ts`:
   - «sin  gluten » enlaza con «Sin gluten»;
   - «Celiaco» frente a «Celíaco» no enlaza;
   - un tipo de otro colegio no enlaza;
@@ -56,18 +56,18 @@
   - mayúsculas con «Ñ», «Á» y «Ü»;
   - con 4990 caracteres falla y no cambia nada;
   - la columna `food_type` desaparece.
-- [ ] 4.4 Tests de integración de `PrismaStudentRepository` y después el cambio:
+- [x] 4.4 Tests de integración de `PrismaStudentRepository` y después el cambio:
   - `create` y `update` con comedor comprueban el tipo del colegio dentro de la transacción (tras curso y clase) y lanzan `MealTypeNotFound` con uno inexistente o de otro colegio sin escribir nada;
   - con `cafeteria: false` no comprueban y conservan el guardado (edición) o lo dejan nulo (alta);
   - `findById` y las respuestas devuelven `mealType` con el nombre y el color actuales;
   - `studentsSchema.int.test.ts` comprueba la clave ajena y el `RESTRICT`.
-- [ ] 4.5 Tests de integración de `PrismaDiningClassListRepository` y después el cambio: `foodType` es el nombre del tipo de la ficha o `null`; actualizar los tests de integración del comedor que escribían `foodType`
+- [x] 4.5 Tests de integración de `PrismaDiningClassListRepository` y después el cambio: `foodType` es el nombre del tipo de la ficha o `null`; actualizar los tests de integración del comedor que escribían `foodType`
 
 ## 5. Backend: presentación (TDD)
 
-- [ ] 5.1 Tests de la ruta y después el cambio en `mealTypesRouter.ts`: el `GET` responde `200` a un `MEMBER`; `POST` y `PATCH` siguen respondiendo `403` a un `MEMBER`
-- [ ] 5.2 Revisar `studentsRoute.test.ts`, `diningAttendanceRoute.test.ts` y `diningCalendarsRoute.test.ts` (y `test/support/appDoubles.ts`) para la nueva forma del alumno
-- [ ] 5.3 Tests de integración HTTP:
+- [x] 5.1 Tests de la ruta y después el cambio en `mealTypesRouter.ts`: el `GET` responde `200` a un `MEMBER`; `POST` y `PATCH` siguen respondiendo `403` a un `MEMBER`
+- [x] 5.2 Revisar `studentsRoute.test.ts`, `diningAttendanceRoute.test.ts` y `diningCalendarsRoute.test.ts` (y `test/support/appDoubles.ts`) para la nueva forma del alumno
+- [x] 5.3 Tests de integración HTTP:
   - en `students.int.test.ts`: alta y edición con un tipo del colegio (`201`/`200` con `mealType`), con uno de otro colegio o inexistente (`400 NOT_FOUND`), con un formato no válido (`400 INVALID_FORMAT`), con `cafeteria: false` (se ignora y se conserva), el cambio de color reflejado en la lectura y un `MEMBER` que elige un tipo;
   - en `mealTypes.int.test.ts`: el `GET` de un `MEMBER` responde `200`;
   - en `diningReports.int.test.ts`: `foodType` con el nombre del tipo.

@@ -988,8 +988,9 @@ export interface paths {
         /**
          * Lista los tipos de comida del colegio
          * @description Devuelve los tipos de comida del colegio de la persona que hace la petición, y solo esos.
-         *     **Solo para el rol `ADMIN`**: un `MEMBER` recibe `403 FORBIDDEN`. Se autentica con el access
-         *     token y no exige la cabecera `Origin`. Ordenados por nombre según las reglas del castellano
+         *     Disponible para los roles `ADMIN` y `MEMBER`, porque los dos eligen el tipo de comida de un
+         *     alumno (US-CONFIG-MEALS_c); dar de alta un tipo y cambiar su color siguen siendo solo del `ADMIN`.
+         *     Se autentica con el access token y no exige la cabecera `Origin`. Ordenados por nombre según las reglas del castellano
          *     (sin distinguir mayúsculas, con la «ñ» tras la «n» y las vocales con tilde junto a la suya) y,
          *     a igualdad, por `id`; el orden lo da la aplicación, no la intercalación de la base de datos,
          *     para que sea el mismo en todos los entornos. No admite paginación ni filtros: cualquier
@@ -1354,7 +1355,7 @@ export interface paths {
          * @description Devuelve los alumnos del colegio de la persona que hace la petición, y solo esos, cada uno con
          *     su curso y su clase (`null` si el curso se borró o el alumno no tiene clase). Disponible para los
          *     roles `ADMIN` y `MEMBER`. Van ordenados por apellido y después por nombre con la comparación del
-         *     castellano. Sin paginación, sin filtros y sin los datos sensibles (`foodType` y `observations`):
+         *     castellano. Sin paginación, sin filtros y sin los datos sensibles (`mealType` y `observations`):
          *     cualquier parámetro de la consulta se ignora.
          */
         get: operations["listStudents"];
@@ -1370,19 +1371,25 @@ export interface paths {
          *     repetidos se colapsan) y las mismas reglas que el registro; no hay unicidad. `courseId` es
          *     obligatorio y `classId`, si viene, es opcional. `cafeteria` (si come en el comedor) es
          *     obligatorio. Con `cafeteria: true`, `scholarship` (beca de comedor) es obligatorio; con
-         *     `cafeteria: false`, `scholarship` y `foodType` se ignoran sin error y el alumno nuevo los guarda
-         *     como `null`.
-         *     `foodType` tiene como máximo 255 caracteres y `observations` 5000, tras recortar los extremos;
-         *     vacíos equivalen a `null`.
+         *     `cafeteria: false`, `scholarship` y `mealTypeId` se ignoran sin error y el alumno nuevo los guarda
+         *     como `null`. `mealTypeId` es el UUID de un tipo del catálogo de tipos de comida del colegio
+         *     (`GET /api/meal-types`) o `null` si no tiene; `observations` tiene como máximo 5000 caracteres,
+         *     tras recortar los extremos, y vacías equivalen a `null`. Una propiedad `foodType` del cuerpo se
+         *     ignora.
          *
-         *     **Datos sensibles.** `foodType` y `observations` pueden contener datos de salud de menores: se
-         *     guardan, pero no se devuelven en el listado ni se escriben en ningún log.
+         *     **Datos sensibles.** `mealTypeId` y `observations` pueden revelar datos de salud o creencias de
+         *     menores: se guardan, pero no se devuelven en el listado ni se escriben en ningún log (ningún log
+         *     relaciona a un alumno con su tipo de comida).
          *
          *     **Curso y clase.** El curso debe ser del colegio y la clase, si se indica, de ese curso. Un
          *     curso inexistente o de otro colegio es un `400` con `courseId` y `NOT_FOUND`; una clase
          *     inexistente, de otro curso o de otro colegio, un `400` con `classId` y `NOT_FOUND` (sin distinguir
          *     los casos). Un borrado simultáneo del curso no puede dejar al alumno con un curso o una clase
          *     inexistentes.
+         *
+         *     **Tipo de comida.** Con `cafeteria: true`, un `mealTypeId` que no es de un tipo del colegio
+         *     (inexistente o de otro colegio, sin distinguir los casos) es un `400` con `mealTypeId` y
+         *     `NOT_FOUND`; uno que no es un UUID, `INVALID_FORMAT`. Con `cafeteria: false` no se comprueba.
          */
         post: operations["createStudent"];
         delete?: never;
@@ -1407,7 +1414,7 @@ export interface paths {
         /**
          * Devuelve un alumno del colegio
          * @description Devuelve el alumno con ese identificador si es del colegio de la persona que hace la petición,
-         *     **con sus datos sensibles** (`foodType` y `observations`, que el listado no trae). Disponible para
+         *     **con sus datos sensibles** (`mealType`, con su nombre y su color actuales, y `observations`, que el listado no trae). Disponible para
          *     los roles `ADMIN` y `MEMBER`. Un alumno de otro colegio, inexistente o con un identificador que no
          *     es un UUID responde `404` sin distinguir el caso.
          */
@@ -1421,10 +1428,12 @@ export interface paths {
          *     identificador que no es un UUID responde `404` sin cambiar nada. Gana el último guardado: no hay
          *     control de versión.
          *
-         *     **Reglas.** Las mismas que `POST /api/students`. Lo que falta o es `null` (`classId`, `foodType`,
+         *     **Reglas.** Las mismas que `POST /api/students`. Lo que falta o es `null` (`classId`, `mealTypeId`,
          *     `observations`) deja el campo vacío: no significa «no tocar». Con `cafeteria: false`, la beca y el
-         *     tipo de comida del cuerpo se ignoran y se conservan los que el alumno ya tenía guardados (dar de
-         *     baja a un alumno del comedor no borra su beca ni su tipo de comida).
+         *     tipo de comida del cuerpo se ignoran, también un `mealTypeId` inexistente o de otro colegio, y se
+         *     conservan los que el alumno ya tenía guardados (dar de baja a un alumno del comedor no borra su
+         *     beca ni su tipo de comida). Con comedor, un `mealTypeId` que no es del colegio es un `400` con
+         *     `mealTypeId` y `NOT_FOUND`.
          *
          *     **Curso y clase.** El curso debe ser del colegio y la clase, si se indica, de ese curso (`400` con
          *     `NOT_FOUND` en `courseId` o `classId`, sin distinguir los casos). Un alumno sin curso (se borró el
@@ -2150,7 +2159,8 @@ export interface paths {
          *     pueden ser de salud: la respuesta lleva `no-store` y el servidor no los escribe en el log.
          *
          *     La clase y el curso son los nombres guardados en la lista de ese día. De cada alumno se devuelven los
-         *     datos que constan hoy en su ficha (`lastName`, `firstName`, `foodType`, `observations`, `scholarship`) y
+         *     datos que constan hoy en su ficha (`lastName`, `firstName`, `foodType`, que es el nombre de su tipo de comida del
+         *     catálogo, `observations`, `scholarship`) y
          *     `added`, que es del día. Si la ficha ya no existe, el alumno viene con `deleted: true` y esos cinco campos
          *     a `null`, y cuenta en `attendees`. El orden es por apellidos y nombre con la comparación del castellano y
          *     los alumnos borrados, al final. Una clase que cambió de nombre o cuyos alumnos cambiaron de clase se
@@ -2459,10 +2469,12 @@ export interface components {
              */
             scholarship?: null | boolean;
             /**
-             * @description Tipo de comida (hasta 255 caracteres), p. ej. «Vegetariana». Dato sensible. Con
-             *     `cafeteria: false` se ignora; vacío equivale a `null`
+             * @description Tipo de comida del alumno: el identificador de un tipo del catálogo del colegio
+             *     (`GET /api/meal-types`), o `null` si no tiene. Dato sensible. Con `cafeteria: false` se ignora
+             *     (en la edición se conserva el guardado). Con comedor, uno que no es del colegio es un `400`
+             *     `NOT_FOUND`
              */
-            foodType?: null | string;
+            mealTypeId?: null | string;
             /**
              * @description Observaciones (hasta 5000 caracteres, con saltos de línea). Dato sensible; vacío equivale
              *     a `null`
@@ -2471,12 +2483,12 @@ export interface components {
         };
         /**
          * @description Estado final de un alumno: los mismos campos y reglas que `CreateStudentRequest`. Lo que falta o
-         *     es `null` (`classId`, `foodType` con comedor, `observations`) deja el campo vacío; con
+         *     es `null` (`classId`, `mealTypeId` con comedor, `observations`) deja el campo vacío; con
          *     `cafeteria: false` se conservan la beca y el tipo de comida guardados.
          */
         UpdateStudentRequest: components["schemas"]["CreateStudentRequest"];
         /**
-         * @description Alumno de un colegio tal como lo muestra el listado: sin los datos sensibles (`foodType` y
+         * @description Alumno de un colegio tal como lo muestra el listado: sin los datos sensibles (`mealType` y
          *     `observations`)
          */
         StudentSummary: {
@@ -2505,10 +2517,20 @@ export interface components {
             cafeteria: boolean;
             /** @description Si tiene beca de comedor, o `null` si no come en el comedor */
             scholarship: null | boolean;
-            /** @description Tipo de comida, o `null`. Dato sensible */
-            foodType: null | string;
+            /** @description Tipo de comida con su nombre y su color actuales, o `null`. Dato sensible */
+            mealType: null | components["schemas"]["StudentMealType"];
             /** @description Observaciones, o `null`. Dato sensible */
             observations: null | string;
+        };
+        /**
+         * @description Tipo de comida de un alumno tal como está hoy en el catálogo del colegio. Dato sensible cuando se
+         *     relaciona con un alumno
+         */
+        StudentMealType: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            color: components["schemas"]["SubjectColor"];
         };
         StudentResponse: {
             /** @constant */
@@ -3860,7 +3882,10 @@ export interface components {
             deleted: boolean;
             lastName: string | null;
             firstName: string | null;
-            /** @description Dato sensible, el que consta hoy en la ficha */
+            /**
+             * @description Dato sensible: el nombre del tipo de comida del catálogo que consta hoy en la ficha, o `null`
+             *     si no tiene
+             */
             foodType: string | null;
             /** @description Dato sensible, el que consta hoy en la ficha */
             observations: string | null;
@@ -7148,7 +7173,6 @@ export interface operations {
                 };
             };
             401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
             500: components["responses"]["InternalError"];
             503: components["responses"]["ServiceUnavailable"];
         };
@@ -8067,7 +8091,7 @@ export interface operations {
                  *       "classId": "0192f5a0-0000-7000-8000-0000000000e1",
                  *       "cafeteria": true,
                  *       "scholarship": false,
-                 *       "foodType": "Vegetariana",
+                 *       "mealTypeId": "0192f5a0-0000-7000-8000-0000000000f1",
                  *       "observations": "Necesita apoyo en lectura"
                  *     }
                  */
@@ -8100,7 +8124,11 @@ export interface operations {
                      *           },
                      *           "cafeteria": true,
                      *           "scholarship": false,
-                     *           "foodType": "Vegetariana",
+                     *           "mealType": {
+                     *             "id": "0192f5a0-0000-7000-8000-0000000000f1",
+                     *             "name": "Vegetariana",
+                     *             "color": "indigo"
+                     *           },
                      *           "observations": "Necesita apoyo en lectura"
                      *         }
                      *       }
@@ -8155,7 +8183,11 @@ export interface operations {
                      *           },
                      *           "cafeteria": true,
                      *           "scholarship": false,
-                     *           "foodType": "Vegetariana",
+                     *           "mealType": {
+                     *             "id": "0192f5a0-0000-7000-8000-0000000000f1",
+                     *             "name": "Vegetariana",
+                     *             "color": "indigo"
+                     *           },
                      *           "observations": "Necesita apoyo en lectura"
                      *         }
                      *       }
@@ -8193,7 +8225,7 @@ export interface operations {
                  *       "classId": "0192f5a0-0000-7000-8000-0000000000e1",
                  *       "cafeteria": true,
                  *       "scholarship": false,
-                 *       "foodType": "Vegetariana",
+                 *       "mealTypeId": "0192f5a0-0000-7000-8000-0000000000f1",
                  *       "observations": null
                  *     }
                  */
@@ -8226,7 +8258,11 @@ export interface operations {
                      *           },
                      *           "cafeteria": true,
                      *           "scholarship": false,
-                     *           "foodType": "Vegetariana",
+                     *           "mealType": {
+                     *             "id": "0192f5a0-0000-7000-8000-0000000000f1",
+                     *             "name": "Vegetariana",
+                     *             "color": "indigo"
+                     *           },
                      *           "observations": null
                      *         }
                      *       }

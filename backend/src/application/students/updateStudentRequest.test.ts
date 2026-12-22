@@ -5,6 +5,7 @@ import { parseUpdateStudentRequest } from './updateStudentRequest.js';
 
 const COURSE_ID = '0192f5a0-0000-7000-8000-0000000000d1';
 const CLASS_ID = '0192f5a0-0000-7000-8000-0000000000e1';
+const MEAL_TYPE_ID = '0192f5a0-0000-7000-8000-0000000000f1';
 
 /** Cuerpo válido sobre el que cada test cambia solo lo que prueba. */
 const BASE = {
@@ -27,7 +28,7 @@ describe('parseUpdateStudentRequest', () => {
     ['classId', BASE],
     ['cafeteria', BASE],
     ['scholarship', WITH_CAFETERIA],
-    ['foodType', WITH_CAFETERIA],
+    ['mealTypeId', WITH_CAFETERIA],
     ['observations', WITH_CAFETERIA],
   ] as const)('%s (shared table)', (field, base) => {
     const cases = studentFieldCases(field);
@@ -51,7 +52,7 @@ describe('parseUpdateStudentRequest', () => {
     );
   });
 
-  describe('cafeteria, scholarship and food type (shared table)', () => {
+  describe('cafeteria, scholarship and meal type (shared table)', () => {
     const cases = comedorCases();
 
     it.each(cases.valid.map((body) => [label(body), body]))(
@@ -72,7 +73,7 @@ describe('parseUpdateStudentRequest', () => {
   });
 
   describe('final state', () => {
-    it('leaves the class, the food type and the observations empty when they are missing', () => {
+    it('leaves the class, the meal type and the observations empty when they are missing', () => {
       const result = parseUpdateStudentRequest(WITH_CAFETERIA);
 
       expect(result).toEqual({
@@ -84,7 +85,7 @@ describe('parseUpdateStudentRequest', () => {
           classId: null,
           cafeteria: true,
           scholarship: false,
-          foodType: null,
+          mealTypeId: null,
           observations: null,
         },
       });
@@ -94,19 +95,19 @@ describe('parseUpdateStudentRequest', () => {
       const result = parseUpdateStudentRequest({
         ...WITH_CAFETERIA,
         classId: null,
-        foodType: '   ',
+        mealTypeId: null,
         observations: null,
       });
 
       expect(result).toMatchObject({
         success: true,
-        data: { classId: null, foodType: null, observations: null },
+        data: { classId: null, mealTypeId: null, observations: null },
       });
     });
 
     it('gives exactly the same result and the same errors as the creation body', () => {
       const bodies = [
-        { ...WITH_CAFETERIA, classId: CLASS_ID, foodType: ' Sin  gluten ', observations: ' Nota ' },
+        { ...WITH_CAFETERIA, classId: CLASS_ID, mealTypeId: MEAL_TYPE_ID, observations: ' Nota ' },
         { ...BASE, scholarship: true },
         { firstName: '', lastName: '<b>', courseId: 'abc', cafeteria: 'sí' },
         {},
@@ -135,7 +136,7 @@ describe('parseUpdateStudentRequest', () => {
           classId: null,
           cafeteria: false,
           scholarship: null,
-          foodType: null,
+          mealTypeId: null,
           observations: null,
         },
       });

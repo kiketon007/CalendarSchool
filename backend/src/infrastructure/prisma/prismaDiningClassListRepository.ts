@@ -46,7 +46,7 @@ export class PrismaDiningClassListRepository implements DiningClassListRepositor
           id: true,
           lastName: true,
           firstName: true,
-          foodType: true,
+          mealType: { select: { name: true } },
           observations: true,
           scholarship: true,
         },
@@ -67,7 +67,7 @@ export class PrismaDiningClassListRepository implements DiningClassListRepositor
                 : {
                     lastName: student.lastName,
                     firstName: student.firstName,
-                    foodType: student.foodType,
+                    foodType: student.mealType?.name ?? null,
                     observations: student.observations,
                     scholarship: student.scholarship,
                   },

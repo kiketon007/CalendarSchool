@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
+import { MealTypeNotFound } from '../../domain/mealType/mealTypeErrors.js';
 import type { Student } from '../../domain/student/student.js';
 import {
   ClassNotFound,
@@ -14,6 +15,8 @@ import { UpdateStudent } from './updateStudent.js';
 const COURSE_ID = '0192f5a0-0000-7000-8000-0000000000d1';
 const OTHER_COURSE_ID = '0192f5a0-0000-7000-8000-0000000000d2';
 const CLASS_ID = '0192f5a0-0000-7000-8000-0000000000e1';
+const MEAL_TYPE_ID = '0192f5a0-0000-7000-8000-0000000000f1';
+const OTHER_MEAL_TYPE_ID = '0192f5a0-0000-7000-8000-0000000000f2';
 const identity = {
   schoolId: 'school-1',
   actorId: 'actor-1',
@@ -28,7 +31,7 @@ const before: Student = {
   class: { id: CLASS_ID, name: 'A' },
   cafeteria: true,
   scholarship: false,
-  foodType: 'Vegetariana',
+  mealType: { id: MEAL_TYPE_ID, name: 'Vegetariana', color: 'indigo' },
   observations: 'Diabetes tipo 1',
 };
 
@@ -40,7 +43,7 @@ const unchangedBody = {
   classId: CLASS_ID,
   cafeteria: true,
   scholarship: false,
-  foodType: 'Vegetariana',
+  mealTypeId: MEAL_TYPE_ID,
   observations: 'Diabetes tipo 1',
 };
 
@@ -66,7 +69,7 @@ describe('UpdateStudent', () => {
   it('stores the cleaned final state under the school and the student of the identity', async () => {
     await useCase.execute({
       ...identity,
-      body: { ...unchangedBody, firstName: '  Juan   Carlos ', classId: null, foodType: '  ' },
+      body: { ...unchangedBody, firstName: '  Juan   Carlos ', classId: null, mealTypeId: null },
     });
 
     expect(update).toHaveBeenCalledExactlyOnceWith(
@@ -77,7 +80,7 @@ describe('UpdateStudent', () => {
         lastName: 'García',
         cafeteria: true,
         scholarship: false,
-        foodType: null,
+        mealTypeId: null,
         observations: 'Diabetes tipo 1',
       },
       COURSE_ID,
@@ -185,6 +188,30 @@ describe('UpdateStudent', () => {
         expect.any(String),
       );
     });
+
+    it('turns MealTypeNotFound into a 400 mealTypeId NOT_FOUND and logs meal_type_not_found without the meal type', async () => {
+      update.mockRejectedValue(new MealTypeNotFound());
+
+      await expectValidationError(
+        useCase.execute({
+          ...identity,
+          body: { ...unchangedBody, mealTypeId: OTHER_MEAL_TYPE_ID },
+        }),
+        [{ field: 'mealTypeId', code: 'NOT_FOUND' }],
+      );
+
+      expect(warn).toHaveBeenCalledExactlyOnceWith(
+        {
+          event: 'STUDENT_UPDATE_REJECTED',
+          school_id: 'school-1',
+          actor_id: 'actor-1',
+          reason: 'meal_type_not_found',
+        },
+        expect.any(String),
+      );
+      expect(JSON.stringify(warn.mock.calls)).not.toContain(OTHER_MEAL_TYPE_ID);
+      expect(info).not.toHaveBeenCalled();
+    });
   });
 
   it('lets an unexpected failure through without logging a rejection', async () => {
@@ -227,14 +254,14 @@ describe('UpdateStudent', () => {
       );
     });
 
-    it('compares the course and the class by id and counts the scholarship and the food type', async () => {
+    it('compares the course and the class by id and counts the scholarship and the meal type', async () => {
       const after: Student = {
         ...before,
         course: { id: OTHER_COURSE_ID, name: '2º Primaria' },
         class: null,
         cafeteria: false,
         scholarship: null,
-        foodType: null,
+        mealType: null,
       };
       update.mockResolvedValue({ before, after });
 
@@ -242,7 +269,7 @@ describe('UpdateStudent', () => {
 
       expect(info).toHaveBeenCalledWith(
         expect.objectContaining({
-          changed_fields: ['courseId', 'classId', 'cafeteria', 'scholarship', 'foodType'],
+          changed_fields: ['courseId', 'classId', 'cafeteria', 'scholarship', 'mealTypeId'],
           has_class: false,
           cafeteria: false,
         }),
@@ -259,12 +286,30 @@ describe('UpdateStudent', () => {
       );
     });
 
-    it('never puts names, food type or observations in any event', async () => {
+    it('records a change of the meal type by its field name only', async () => {
+      const after: Student = {
+        ...before,
+        mealType: { id: OTHER_MEAL_TYPE_ID, name: 'Sin gluten', color: 'blue' },
+      };
+      update.mockResolvedValue({ before, after });
+
+      await useCase.execute({
+        ...identity,
+        body: { ...unchangedBody, mealTypeId: OTHER_MEAL_TYPE_ID },
+      });
+
+      expect(info).toHaveBeenCalledWith(
+        expect.objectContaining({ changed_fields: ['mealTypeId'] }),
+        expect.any(String),
+      );
+    });
+
+    it('never puts names, meal type or observations in any event', async () => {
       const after: Student = {
         ...before,
         firstName: 'Nombre Secreto',
         lastName: 'Apellido Secreto',
-        foodType: 'Alérgico a frutos secos',
+        mealType: { id: OTHER_MEAL_TYPE_ID, name: 'Alérgico a frutos secos', color: 'blue' },
         observations: 'Diabetes tipo 1',
       };
       update.mockResolvedValue({ before, after });
@@ -275,7 +320,7 @@ describe('UpdateStudent', () => {
           ...unchangedBody,
           firstName: 'Nombre Secreto',
           lastName: 'Apellido Secreto',
-          foodType: 'Alérgico a frutos secos',
+          mealTypeId: OTHER_MEAL_TYPE_ID,
         },
       });
 
@@ -284,6 +329,8 @@ describe('UpdateStudent', () => {
         'Nombre Secreto',
         'Apellido Secreto',
         'Alérgico a frutos secos',
+        OTHER_MEAL_TYPE_ID,
+        MEAL_TYPE_ID,
         'Diabetes tipo 1',
         'Vegetariana',
         'García',

@@ -371,8 +371,9 @@ model Student {
   cafeteria    Boolean
   /// Beca de comedor: nulo si no come en el comedor.
   scholarship  Boolean?
-  /// Tipo de comida (dato sensible): nulo si no come en el comedor o no se indicó.
-  foodType     String?      @map("food_type") @db.VarChar(255)
+  /// Tipo de comida del catálogo del colegio (dato sensible, US-CONFIG-MEALS_c): nulo si no se indicó. Sin
+  /// comedor se conserva, como la beca (US-COMEDOR-2). Que sea del colegio lo comprueba la aplicación.
+  mealTypeId   String?      @map("meal_type_id") @db.Uuid
   /// Observaciones (dato sensible), hasta 5000 caracteres que limita la aplicación.
   observations String?
   createdAt    DateTime     @default(now()) @map("created_at") @db.Timestamptz()
@@ -380,10 +381,13 @@ model Student {
   school       School       @relation(fields: [schoolId], references: [id])
   course       Course?      @relation(fields: [courseId], references: [id], onDelete: SetNull)
   schoolClass  SchoolClass? @relation(fields: [classId], references: [id], onDelete: SetNull)
+  /// `RESTRICT`: un tipo en uso no se puede borrar (hoy no hay borrado de tipos).
+  mealType     MealType?    @relation(fields: [mealTypeId], references: [id], onDelete: Restrict)
 
   @@index([schoolId])
   @@index([courseId])
   @@index([classId])
+  @@index([mealTypeId])
   @@map("students")
 }
 
@@ -446,6 +450,7 @@ model MealType {
   createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz()
   updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz()
   school         School   @relation(fields: [schoolId], references: [id])
+  students       Student[]
 
   @@unique([schoolId, normalizedName])
   @@unique([schoolId, color])

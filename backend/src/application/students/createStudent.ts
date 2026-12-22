@@ -24,9 +24,10 @@ export interface CreateStudentInput {
 /**
  * Caso de uso: crea un alumno en el colegio de la identidad, en su curso y, si se indica, en su clase
  * (US14). Valida y limpia el cuerpo (`ValidationError` con un `{ field, code }` por campo inválido), genera
- * el identificador y delega en el repositorio, que comprueba el curso y la clase y lo guarda todo en una
- * transacción. Un curso o una clase que no existen en el colegio se devuelven como error de su campo
- * (`NOT_FOUND`, `400`) y dejan `STUDENT_CREATION_REJECTED`. El colegio y el estado no se leen nunca del
+ * el identificador y delega en el repositorio, que comprueba el curso, la clase y el tipo de comida y lo
+ * guarda todo en una transacción. Un curso, una clase o un tipo de comida que no existen en el colegio se
+ * devuelven como error de su campo (`NOT_FOUND`, `400`) y dejan `STUDENT_CREATION_REJECTED` (sin el id del
+ * tipo). El colegio y el estado no se leen nunca del
  * cuerpo. Registra `STUDENT_CREATED` solo con identificadores y dos booleanos: ni el nombre, ni el tipo de
  * comida ni las observaciones (datos sensibles) van al log.
  */
@@ -60,9 +61,7 @@ export class CreateStudent {
             actor_id: actorId,
             reason: missing.reason,
           },
-          missing.field === 'courseId'
-            ? 'Alumno rechazado: el curso no existe en el colegio'
-            : 'Alumno rechazado: la clase no existe en el curso',
+          `Alumno rechazado: ${missing.description}`,
         );
         throw new ValidationError([{ field: missing.field, code: 'NOT_FOUND' }]);
       }

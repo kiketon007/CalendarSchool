@@ -34,10 +34,10 @@ export interface MealTypesRouterDependencies {
 
 /**
  * Rutas de los tipos de comida del colegio bajo `/api/meal-types`: listarlos, dar de alta uno
- * (US-CONFIG-MEALS) y cambiar su color (US-CONFIG-MEALS_b). **Solo para `ADMIN`, también la lectura**:
- * `requireRole('ADMIN')` responde `403 FORBIDDEN` a un `MEMBER` antes de validar nada, ni siquiera el `id`.
- * Abrir el `GET` a los miembros es un cambio aditivo para la historia que use el catálogo en la ficha del
- * alumno. Se autentican con el access token y no con cookies, así que no usan `requireAllowedOrigin`. El
+ * (US-CONFIG-MEALS) y cambiar su color (US-CONFIG-MEALS_b). **La lectura es para los dos roles**, porque
+ * los dos editan alumnos y eligen su tipo de comida (US-CONFIG-MEALS_c); **dar de alta y cambiar el color
+ * son solo para `ADMIN`**: `requireRole('ADMIN')` responde `403 FORBIDDEN` a un `MEMBER` antes de validar
+ * nada, ni siquiera el `id`. Se autentican con el access token y no con cookies, así que no usan `requireAllowedOrigin`. El
  * colegio y quien actúa salen siempre de la identidad leída de la base de datos, nunca de la petición.
  */
 export function mealTypesRouter({
@@ -51,7 +51,7 @@ export function mealTypesRouter({
 
   router.use(requireAuthentication(authenticateRequest, logger));
 
-  router.get('/', requireRole('ADMIN', logger), async (_req, res) => {
+  router.get('/', async (_req, res) => {
     const { schoolId } = getAuthenticatedUser(res);
     const mealTypes = await listMealTypes.execute({ schoolId });
     sendSuccess(res, { mealTypes });

@@ -9,6 +9,7 @@ const OTHER_SCHOOL_ID = '0192f5a0-0000-7000-8000-000000000002';
 const USER_ID = '0192f5a0-0000-7000-8000-000000000a01';
 const CALENDAR_ID = '0192f5a0-0000-7000-8000-000000000d01';
 const OTHER_CALENDAR_ID = '0192f5a0-0000-7000-8000-000000000d02';
+const MEAL_TYPE_ID = '0192f5a0-0000-7000-8000-000000000f01';
 
 let sequence = 0;
 const nextId = () => `0192f5a0-0000-7000-8000-${String(12000 + ++sequence).padStart(12, '0')}`;
@@ -29,7 +30,7 @@ describe('PrismaDiningClassListRepository', () => {
     lastName: string,
     firstName: string,
     classId: string | null,
-    extra: { foodType?: string | null; observations?: string | null; scholarship?: boolean } = {},
+    extra: { mealTypeId?: string | null; observations?: string | null; scholarship?: boolean } = {},
   ) {
     const id = nextId();
     await testPrisma.student.create({
@@ -42,7 +43,7 @@ describe('PrismaDiningClassListRepository', () => {
         lastName,
         cafeteria: true,
         scholarship: extra.scholarship ?? false,
-        foodType: extra.foodType ?? null,
+        mealTypeId: extra.mealTypeId ?? null,
         observations: extra.observations ?? null,
       },
     });
@@ -131,11 +132,20 @@ describe('PrismaDiningClassListRepository', () => {
         },
       },
     });
+    await testPrisma.mealType.create({
+      data: {
+        id: MEAL_TYPE_ID,
+        schoolId: SCHOOL_ID,
+        name: 'Sin gluten',
+        normalizedName: 'sin gluten',
+        color: 'blue',
+      },
+    });
   });
 
   it('returns only the attendees, with the record as it is today and the mark of the day', async () => {
     const ana = await seedStudent('García', 'Ana', classA, {
-      foodType: 'Sin gluten',
+      mealTypeId: MEAL_TYPE_ID,
       observations: 'Alergia a las nueces',
       scholarship: true,
     });
@@ -177,6 +187,16 @@ describe('PrismaDiningClassListRepository', () => {
         },
       ]),
     );
+  });
+
+  it('shows the current name of the meal type as the food type, and null without one', async () => {
+    const ana = await seedStudent('García', 'Ana', classA, { mealTypeId: MEAL_TYPE_ID });
+    await seedList(classA, '2026-11-09', [{ studentId: ana, attended: true }]);
+    await testPrisma.mealType.update({ where: { id: MEAL_TYPE_ID }, data: { name: 'Celíaco' } });
+
+    const data = await repository.findAttendees(SCHOOL_ID, CALENDAR_ID, classA, '2026-11-09');
+
+    expect(data?.attendees[0]?.record?.foodType).toBe('Celíaco');
   });
 
   it('shows a student whose record was deleted without a record', async () => {

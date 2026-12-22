@@ -463,7 +463,7 @@ describe('generated API types', () => {
       classId?: string | null;
       cafeteria: boolean;
       scholarship?: boolean | null;
-      foodType?: string | null;
+      mealTypeId?: string | null;
       observations?: string | null;
     }>();
     // El curso y la clase pueden ser `null` (el curso se borró, o el alumno no tiene clase).
@@ -477,7 +477,7 @@ describe('generated API types', () => {
       scholarship: boolean | null;
     }>();
     // Los datos sensibles solo salen en la respuesta del alta, nunca en el listado.
-    expectTypeOf<keyof Schemas['StudentSummary']>().not.toExtend<'foodType' | 'observations'>();
+    expectTypeOf<keyof Schemas['StudentSummary']>().not.toExtend<'mealType' | 'observations'>();
     expectTypeOf<Schemas['Student']>().toEqualTypeOf<{
       id: string;
       firstName: string;
@@ -486,8 +486,14 @@ describe('generated API types', () => {
       class: Schemas['StudentReference'] | null;
       cafeteria: boolean;
       scholarship: boolean | null;
-      foodType: string | null;
+      mealType: Schemas['StudentMealType'] | null;
       observations: string | null;
+    }>();
+    // El tipo de comida se lee con su nombre y su color actuales, el de la paleta de las asignaturas.
+    expectTypeOf<Schemas['StudentMealType']>().toEqualTypeOf<{
+      id: string;
+      name: string;
+      color: Schemas['SubjectColor'];
     }>();
     expectTypeOf<Schemas['StudentResponse']['data']>().toEqualTypeOf<{
       student: Schemas['Student'];

@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
+import { MealTypeNotFound } from '../../domain/mealType/mealTypeErrors.js';
 import type { Student } from '../../domain/student/student.js';
 import { ClassNotFound, CourseNotFound } from '../../domain/student/studentErrors.js';
 import type { StudentRepository } from '../../domain/student/studentRepository.js';
@@ -9,6 +10,7 @@ import { CreateStudent } from './createStudent.js';
 
 const COURSE_ID = '0192f5a0-0000-7000-8000-0000000000d1';
 const CLASS_ID = '0192f5a0-0000-7000-8000-0000000000e1';
+const MEAL_TYPE_ID = '0192f5a0-0000-7000-8000-0000000000f1';
 const identity = { schoolId: 'school-1', actorId: 'actor-1' } as const;
 const body = {
   firstName: '  Juan   Carlos ',
@@ -25,7 +27,7 @@ const created: Student = {
   class: null,
   cafeteria: false,
   scholarship: null,
-  foodType: null,
+  mealType: null,
   observations: null,
 };
 
@@ -57,7 +59,7 @@ describe('CreateStudent', () => {
         lastName: 'García',
         cafeteria: false,
         scholarship: null,
-        foodType: null,
+        mealTypeId: null,
         observations: null,
       },
       COURSE_ID,
@@ -65,7 +67,7 @@ describe('CreateStudent', () => {
     );
   });
 
-  it('passes the class, the scholarship, the food type and the observations when they come', async () => {
+  it('passes the class, the scholarship, the meal type and the observations when they come', async () => {
     await useCase.execute({
       ...identity,
       body: {
@@ -73,7 +75,7 @@ describe('CreateStudent', () => {
         classId: CLASS_ID,
         cafeteria: true,
         scholarship: true,
-        foodType: 'Vegetariana',
+        mealTypeId: MEAL_TYPE_ID,
         observations: 'Necesita apoyo',
       },
     });
@@ -86,7 +88,7 @@ describe('CreateStudent', () => {
         lastName: 'García',
         cafeteria: true,
         scholarship: true,
-        foodType: 'Vegetariana',
+        mealTypeId: MEAL_TYPE_ID,
         observations: 'Necesita apoyo',
       },
       COURSE_ID,
@@ -105,13 +107,13 @@ describe('CreateStudent', () => {
     expect(JSON.stringify(create.mock.calls)).not.toContain('school-2');
   });
 
-  it('logs STUDENT_CREATED with the identifiers and two booleans, never names, food type or observations', async () => {
+  it('logs STUDENT_CREATED with the identifiers and two booleans, never names, meal type or observations', async () => {
     create.mockResolvedValue({
       ...created,
       class: { id: CLASS_ID, name: 'A' },
       cafeteria: true,
       scholarship: false,
-      foodType: 'Alérgico a frutos secos',
+      mealType: { id: MEAL_TYPE_ID, name: 'Sin gluten', color: 'blue' },
       observations: 'Diabetes tipo 1',
     });
 
@@ -122,7 +124,7 @@ describe('CreateStudent', () => {
         classId: CLASS_ID,
         cafeteria: true,
         scholarship: false,
-        foodType: 'Alérgico a frutos secos',
+        mealTypeId: MEAL_TYPE_ID,
         observations: 'Diabetes tipo 1',
       },
     });
@@ -139,7 +141,7 @@ describe('CreateStudent', () => {
       expect.any(String),
     );
     const logged = JSON.stringify([info.mock.calls, warn.mock.calls]);
-    for (const text of ['Juan', 'García', 'Primaria', 'frutos', 'Diabetes']) {
+    for (const text of ['Juan', 'García', 'Primaria', 'Sin gluten', MEAL_TYPE_ID, 'Diabetes']) {
       expect(logged).not.toContain(text);
     }
   });
@@ -211,6 +213,31 @@ describe('CreateStudent', () => {
       },
       expect.any(String),
     );
+  });
+
+  it('turns MealTypeNotFound into a mealTypeId field error and logs STUDENT_CREATION_REJECTED without the meal type', async () => {
+    create.mockRejectedValue(new MealTypeNotFound());
+
+    const attempt = useCase.execute({
+      ...identity,
+      body: { ...body, cafeteria: true, scholarship: false, mealTypeId: MEAL_TYPE_ID },
+    });
+
+    await expect(attempt).rejects.toBeInstanceOf(ValidationError);
+    await expect(attempt).rejects.toMatchObject({
+      details: [{ field: 'mealTypeId', code: 'NOT_FOUND' }],
+    });
+    expect(warn).toHaveBeenCalledExactlyOnceWith(
+      {
+        event: 'STUDENT_CREATION_REJECTED',
+        school_id: 'school-1',
+        actor_id: 'actor-1',
+        reason: 'meal_type_not_found',
+      },
+      expect.any(String),
+    );
+    expect(JSON.stringify(warn.mock.calls)).not.toContain(MEAL_TYPE_ID);
+    expect(info).not.toHaveBeenCalled();
   });
 
   it('lets a database failure through without logging', async () => {

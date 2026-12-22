@@ -33,7 +33,7 @@ const COMPARED_FIELDS: readonly (readonly [string, (student: Student) => unknown
   ['classId', (student) => student.class?.id ?? null],
   ['cafeteria', (student) => student.cafeteria],
   ['scholarship', (student) => student.scholarship],
-  ['foodType', (student) => student.foodType],
+  ['mealTypeId', (student) => student.mealType?.id ?? null],
   ['observations', (student) => student.observations],
 ];
 
@@ -45,12 +45,14 @@ function changedFields(before: Student, after: Student): string[] {
 /**
  * Caso de uso: guarda el estado final de un alumno del colegio (US17). Valida y limpia el cuerpo
  * (`ValidationError` con un `{ field, code }` por campo inválido, las mismas reglas que el alta) y delega
- * en el repositorio, que comprueba el curso y la clase y lo guarda todo en una transacción. Un alumno de
- * otro colegio o inexistente lanza `StudentNotFound` (`404`, sin distinguir); un curso o una clase que no
- * existen se devuelven como error de su campo (`NOT_FOUND`, `400`). Ambos dejan
+ * en el repositorio, que comprueba el curso, la clase y el tipo de comida y lo guarda todo en una
+ * transacción. Un alumno de otro colegio o inexistente lanza `StudentNotFound` (`404`, sin distinguir); un
+ * curso, una clase o un tipo de comida que no existen se devuelven como error de su campo (`NOT_FOUND`,
+ * `400`). Ambos dejan
  * `STUDENT_UPDATE_REJECTED`. El colegio y el identificador no se leen nunca del cuerpo. Registra
  * `STUDENT_UPDATED` con los **nombres** de los campos que cambiaron y dos datos sin valor personal: ni
- * los nombres de la persona, ni el tipo de comida ni las observaciones (datos sensibles) van al log.
+ * los nombres de la persona, ni el tipo de comida (ni su id ni su nombre) ni las observaciones (datos
+ * sensibles) van al log: de `mealTypeId` solo consta que cambió.
  */
 export class UpdateStudent {
   constructor(private readonly dependencies: UpdateStudentDependencies) {}
@@ -77,9 +79,7 @@ export class UpdateStudent {
             actor_id: actorId,
             reason: missing.reason,
           },
-          missing.field === 'courseId'
-            ? 'Edición de alumno rechazada: el curso no existe en el colegio'
-            : 'Edición de alumno rechazada: la clase no existe en el curso',
+          `Edición de alumno rechazada: ${missing.description}`,
         );
         throw new ValidationError([{ field: missing.field, code: 'NOT_FOUND' }]);
       }

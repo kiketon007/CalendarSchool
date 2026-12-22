@@ -70,9 +70,42 @@ interface StudentBody {
   class: { id: string; name: string } | null;
   cafeteria: boolean;
   scholarship: boolean | null;
-  foodType?: string | null;
+  mealType?: MealTypeBody | null;
   observations?: string | null;
 }
+
+interface MealTypeBody {
+  id: string;
+  name: string;
+  color: string;
+}
+
+/** Da de alta un tipo de comida del catálogo del colegio, o devuelve el que ya tiene ese nombre. */
+async function mealTypeOf(app: App, accessToken: string, name: string): Promise<MealTypeBody> {
+  const listed = await request(app)
+    .get('/api/meal-types')
+    .set('Authorization', `Bearer ${accessToken}`);
+  const existing = (listed.body as { data: { mealTypes: MealTypeBody[] } }).data.mealTypes.find(
+    (mealType) => mealType.name === name,
+  );
+  if (existing) {
+    return { id: existing.id, name: existing.name, color: existing.color };
+  }
+  const created = await request(app)
+    .post('/api/meal-types')
+    .set('Authorization', `Bearer ${accessToken}`)
+    .send({ name });
+  expect(created.status).toBe(201);
+  const { id, color } = (created.body as { data: { mealType: MealTypeBody } }).data.mealType;
+  return { id, name, color };
+}
+
+/** Líneas del log de los eventos de alumnos (las de los tipos de comida no relacionan a ningún alumno). */
+const studentEventsOf = (log: string) =>
+  log
+    .split('\n')
+    .filter((line) => line.includes('"event":"STUDENT_'))
+    .join('\n');
 
 /** Crea un curso con las clases dadas y devuelve su cuerpo. */
 async function courseWith(app: App, accessToken: string, name: string, classNames: string[]) {
@@ -91,10 +124,11 @@ const errorOf = (response: request.Response) =>
   (response.body as { error: { code: string; details?: { field: string; code: string }[] } }).error;
 
 describe('students against the test database', () => {
-  it('creates a student with class, cafeteria, scholarship, food type and observations, and lists it without the sensitive data', async () => {
+  it('creates a student with class, cafeteria, scholarship, meal type and observations, and lists it without the sensitive data', async () => {
     const { app } = realApp();
     const { accessToken, schoolId } = await adminOf(app, 'CEIP Uno', 'uno@example.com');
     const course = await courseWith(app, accessToken, '1º Primaria', ['A', 'B']);
+    const mealType = await mealTypeOf(app, accessToken, 'Alérgico a frutos secos');
 
     const created = await createStudent(app, accessToken, {
       firstName: '  Juan   Carlos ',
@@ -103,7 +137,7 @@ describe('students against the test database', () => {
       classId: classOf(course, 'A'),
       cafeteria: true,
       scholarship: true,
-      foodType: 'Alérgico a frutos secos',
+      mealTypeId: mealType.id,
       observations: 'Necesita apoyo',
     });
 
@@ -117,7 +151,7 @@ describe('students against the test database', () => {
       class: { id: classOf(course, 'A'), name: 'A' },
       cafeteria: true,
       scholarship: true,
-      foodType: 'Alérgico a frutos secos',
+      mealType: { id: mealType.id, name: 'Alérgico a frutos secos', color: 'blue' },
       observations: 'Necesita apoyo',
     });
     expect(await testPrisma.student.findUniqueOrThrow({ where: { id: student.id } })).toMatchObject(
@@ -160,7 +194,7 @@ describe('students against the test database', () => {
       class: null,
       cafeteria: false,
       scholarship: null,
-      foodType: null,
+      mealType: null,
       observations: null,
     });
   });
@@ -314,10 +348,11 @@ describe('students against the test database', () => {
     expect(stored.schoolId).toBe(one.schoolId);
   });
 
-  it('writes the events without names, food type or observations', async () => {
+  it('writes the events without names, meal type or observations', async () => {
     const { app, logOutput } = realApp();
     const { accessToken } = await adminOf(app, 'CEIP Uno', 'uno@example.com');
     const course = await courseWith(app, accessToken, '1º Primaria', ['A']);
+    const mealType = await mealTypeOf(app, accessToken, 'Alérgico a frutos secos');
     await createStudent(app, accessToken, {
       firstName: 'Juan',
       lastName: 'Zamorano',
@@ -325,7 +360,7 @@ describe('students against the test database', () => {
       classId: classOf(course, 'A'),
       cafeteria: true,
       scholarship: false,
-      foodType: 'Alérgico a frutos secos',
+      mealTypeId: mealType.id,
       observations: 'Diabetes tipo 1',
     });
     await createStudent(app, accessToken, {
@@ -341,8 +376,12 @@ describe('students against the test database', () => {
     expect(log).toContain('"has_class":true');
     expect(log).toContain('"event":"STUDENT_CREATION_REJECTED"');
     expect(log).toContain('"reason":"course_not_found"');
-    for (const text of ['Zamorano', 'Rechazada', 'frutos', 'Diabetes']) {
+    // El catálogo puede registrar sus propios tipos; ningún evento de un alumno los relaciona con él.
+    for (const text of ['Zamorano', 'Rechazada', 'Diabetes']) {
       expect(log).not.toContain(text);
+    }
+    for (const text of [mealType.id, 'frutos']) {
+      expect(studentEventsOf(log)).not.toContain(text);
     }
   });
 
@@ -451,6 +490,7 @@ const studentOf = (response: request.Response) =>
 
 /** Crea un alumno de «Juan García» en la clase indicada, con comedor, beca y datos sensibles. */
 async function seededStudent(app: App, accessToken: string, course: CourseBody, className: string) {
+  const mealType = await mealTypeOf(app, accessToken, 'Alérgico a frutos secos');
   const created = await createStudent(app, accessToken, {
     firstName: 'Juan',
     lastName: 'García',
@@ -458,7 +498,7 @@ async function seededStudent(app: App, accessToken: string, course: CourseBody, 
     classId: classOf(course, className),
     cafeteria: true,
     scholarship: true,
-    foodType: 'Alérgico a frutos secos',
+    mealTypeId: mealType.id,
     observations: 'Diabetes tipo 1',
   });
   expect(created.status).toBe(201);
@@ -466,14 +506,14 @@ async function seededStudent(app: App, accessToken: string, course: CourseBody, 
 }
 
 /** Cuerpo de `PUT` que deja al alumno de `seededStudent` igual, para cambiar solo lo que se prueba. */
-const sameBody = (course: CourseBody, className: string | null) => ({
+const sameBody = (course: CourseBody, className: string | null, student: StudentBody) => ({
   firstName: 'Juan',
   lastName: 'García',
   courseId: course.id,
   classId: className === null ? null : classOf(course, className),
   cafeteria: true,
   scholarship: true,
-  foodType: 'Alérgico a frutos secos',
+  mealTypeId: student.mealType?.id ?? null,
   observations: 'Diabetes tipo 1',
 });
 
@@ -496,7 +536,7 @@ describe('reading and editing students against the test database', () => {
       class: { id: classOf(course, 'B'), name: 'B' },
       cafeteria: true,
       scholarship: true,
-      foodType: 'Alérgico a frutos secos',
+      mealType: student.mealType,
       observations: 'Diabetes tipo 1',
     });
   });
@@ -528,7 +568,7 @@ describe('reading and editing students against the test database', () => {
       cafeteria: false,
       // US-COMEDOR-2: sin comedor se conservan la beca y el tipo de comida guardados.
       scholarship: true,
-      foodType: 'Alérgico a frutos secos',
+      mealType: student.mealType,
       observations: null,
     };
     expect(studentOf(edited)).toEqual(expected);
@@ -549,7 +589,7 @@ describe('reading and editing students against the test database', () => {
     ]);
   });
 
-  it('treats the body as the final state: the class, the food type and the observations that are missing end up empty', async () => {
+  it('treats the body as the final state: the class, the meal type and the observations that are missing end up empty', async () => {
     const { app } = realApp();
     const { accessToken } = await adminOf(app, 'CEIP Uno', 'uno@example.com');
     const course = await courseWith(app, accessToken, '1º Primaria', ['A']);
@@ -566,7 +606,7 @@ describe('reading and editing students against the test database', () => {
     expect(studentOf(edited)).toMatchObject({
       class: null,
       scholarship: false,
-      foodType: null,
+      mealType: null,
       observations: null,
     });
   });
@@ -586,7 +626,7 @@ describe('reading and editing students against the test database', () => {
       class: null,
     });
 
-    const edited = await updateStudent(app, accessToken, student.id, sameBody(other, 'A'));
+    const edited = await updateStudent(app, accessToken, student.id, sameBody(other, 'A', student));
 
     expect(edited.status).toBe(200);
     expect(studentOf(edited)).toMatchObject({
@@ -635,7 +675,7 @@ describe('reading and editing students against the test database', () => {
 
     for (const courseId of [foreign.id, crypto.randomUUID()]) {
       const edited = await updateStudent(app, one.accessToken, student.id, {
-        ...sameBody(first, 'A'),
+        ...sameBody(first, 'A', student),
         courseId,
       });
       expect(edited.status).toBe(400);
@@ -643,7 +683,7 @@ describe('reading and editing students against the test database', () => {
     }
     for (const classId of [classOf(second, 'A'), classOf(foreign, 'A'), crypto.randomUUID()]) {
       const edited = await updateStudent(app, one.accessToken, student.id, {
-        ...sameBody(first, 'A'),
+        ...sameBody(first, 'A', student),
         classId,
       });
       expect(edited.status).toBe(400);
@@ -667,7 +707,7 @@ describe('reading and editing students against the test database', () => {
     for (const id of [student.id, crypto.randomUUID(), 'abc']) {
       const read = await getStudent(app, two.accessToken, id);
       const edited = await updateStudent(app, two.accessToken, id, {
-        ...sameBody(foreignCourse, 'A'),
+        ...sameBody(foreignCourse, 'A', student),
         firstName: 'Intruso',
       });
 
@@ -689,7 +729,7 @@ describe('reading and editing students against the test database', () => {
     const student = await seededStudent(app, one.accessToken, course, 'A');
 
     const edited = await updateStudent(app, one.accessToken, student.id, {
-      ...sameBody(course, 'A'),
+      ...sameBody(course, 'A', student),
       firstName: 'Juanito',
       id: crypto.randomUUID(),
       schoolId: two.schoolId,
@@ -701,19 +741,19 @@ describe('reading and editing students against the test database', () => {
     expect(stored).toMatchObject({ id: student.id, schoolId: one.schoolId, firstName: 'Juanito' });
   });
 
-  it('writes the events without names, food type or observations', async () => {
+  it('writes the events without names, meal type or observations', async () => {
     const { app, logOutput } = realApp();
     const { accessToken } = await adminOf(app, 'CEIP Uno', 'uno@example.com');
     const course = await courseWith(app, accessToken, '1º Primaria', ['A', 'B']);
     const student = await seededStudent(app, accessToken, course, 'A');
     await updateStudent(app, accessToken, student.id, {
-      ...sameBody(course, 'B'),
+      ...sameBody(course, 'B', student),
       firstName: 'Nombre Secreto',
       observations: 'Observaciones nuevas',
     });
-    await updateStudent(app, accessToken, crypto.randomUUID(), sameBody(course, 'A'));
+    await updateStudent(app, accessToken, crypto.randomUUID(), sameBody(course, 'A', student));
     await updateStudent(app, accessToken, student.id, {
-      ...sameBody(course, 'A'),
+      ...sameBody(course, 'A', student),
       courseId: crypto.randomUUID(),
     });
 
@@ -724,14 +764,11 @@ describe('reading and editing students against the test database', () => {
     expect(log).toContain('"event":"STUDENT_UPDATE_REJECTED"');
     expect(log).toContain('"reason":"not_found"');
     expect(log).toContain('"reason":"course_not_found"');
-    for (const text of [
-      'Nombre Secreto',
-      'Zamorano',
-      'frutos',
-      'Diabetes',
-      'Observaciones nuevas',
-    ]) {
+    for (const text of ['Nombre Secreto', 'Zamorano', 'Diabetes', 'Observaciones nuevas']) {
       expect(log).not.toContain(text);
+    }
+    for (const text of [student.mealType?.id ?? '', 'frutos']) {
+      expect(studentEventsOf(log)).not.toContain(text);
     }
   });
 
@@ -769,7 +806,7 @@ describe('reading and editing students against the test database', () => {
 
     const read = await getStudent(app, accessToken, student.id);
     const edited = await updateStudent(app, accessToken, student.id, {
-      ...sameBody(course, 'A'),
+      ...sameBody(course, 'A', student),
       firstName: 'Juanito',
     });
 
@@ -802,7 +839,7 @@ describe('reading and editing students against the test database', () => {
 
       const [edited, deleted] = await Promise.all([
         updateStudent(app, accessToken, student.id, {
-          ...sameBody(origin, 'A'),
+          ...sameBody(origin, 'A', student),
           courseId: target.id,
           classId: classOf(target, 'A'),
         }),
@@ -820,9 +857,206 @@ describe('reading and editing students against the test database', () => {
       // sin curso ni clase; se devuelve al origen para la ronda siguiente.
       const stored = await testPrisma.student.findUniqueOrThrow({ where: { id: student.id } });
       expect([origin.id, null]).toContain(stored.courseId);
-      const restored = await updateStudent(app, accessToken, student.id, sameBody(origin, 'A'));
+      const restored = await updateStudent(
+        app,
+        accessToken,
+        student.id,
+        sameBody(origin, 'A', student),
+      );
       expect(restored.status).toBe(200);
     }
+  });
+});
+
+describe('the meal type of a student against the test database', () => {
+  const baseBody = (course: CourseBody) => ({
+    firstName: 'Juan',
+    lastName: 'García',
+    courseId: course.id,
+    cafeteria: true,
+    scholarship: false,
+  });
+
+  it('answers 400 NOT_FOUND for a meal type of another school or unknown, in the creation and in the edition, and changes nothing', async () => {
+    const { app } = realApp();
+    const one = await adminOf(app, 'CEIP Uno', 'uno@example.com');
+    const two = await adminOf(app, 'CEIP Dos', 'dos@example.com');
+    const course = await courseWith(app, one.accessToken, '1º Primaria', ['A']);
+    const foreign = await mealTypeOf(app, two.accessToken, 'Halal');
+    const student = await seededStudent(app, one.accessToken, course, 'A');
+
+    for (const mealTypeId of [foreign.id, crypto.randomUUID()]) {
+      const created = await createStudent(app, one.accessToken, {
+        ...baseBody(course),
+        lastName: 'Rechazado',
+        mealTypeId,
+      });
+      const edited = await updateStudent(app, one.accessToken, student.id, {
+        ...sameBody(course, 'A', student),
+        firstName: 'Otro',
+        mealTypeId,
+      });
+
+      expect(created.status).toBe(400);
+      expect(errorOf(created).details).toEqual([{ field: 'mealTypeId', code: 'NOT_FOUND' }]);
+      expect(edited.status).toBe(400);
+      expect(errorOf(edited).details).toEqual([{ field: 'mealTypeId', code: 'NOT_FOUND' }]);
+    }
+
+    expect(await testPrisma.student.count()).toBe(1);
+    expect(studentOf(await getStudent(app, one.accessToken, student.id))).toMatchObject({
+      firstName: 'Juan',
+      mealType: student.mealType,
+    });
+  });
+
+  it('answers 400 INVALID_FORMAT for a meal type that is not an identifier', async () => {
+    const { app } = realApp();
+    const { accessToken } = await adminOf(app, 'CEIP Uno', 'uno@example.com');
+    const course = await courseWith(app, accessToken, '1º Primaria', ['A']);
+
+    for (const mealTypeId of ['Vegetariana', '', 5]) {
+      const created = await createStudent(app, accessToken, { ...baseBody(course), mealTypeId });
+
+      expect(created.status).toBe(400);
+      expect(errorOf(created).details).toEqual([{ field: 'mealTypeId', code: 'INVALID_FORMAT' }]);
+    }
+    expect(await testPrisma.student.count()).toBe(0);
+  });
+
+  it('changes and removes the meal type when editing, and records only the name of the field', async () => {
+    const { app, logOutput } = realApp();
+    const { accessToken } = await adminOf(app, 'CEIP Uno', 'uno@example.com');
+    const course = await courseWith(app, accessToken, '1º Primaria', ['A']);
+    const student = await seededStudent(app, accessToken, course, 'A');
+    const sinGluten = await mealTypeOf(app, accessToken, 'Sin gluten');
+
+    const changed = await updateStudent(app, accessToken, student.id, {
+      ...sameBody(course, 'A', student),
+      mealTypeId: sinGluten.id,
+    });
+    const removed = await updateStudent(app, accessToken, student.id, {
+      ...sameBody(course, 'A', student),
+      mealTypeId: null,
+    });
+
+    expect(studentOf(changed).mealType).toEqual(sinGluten);
+    expect(studentOf(removed).mealType).toBeNull();
+    const events = studentEventsOf(logOutput());
+    expect(events.match(/"changed_fields":\["mealTypeId"\]/gu)).toHaveLength(2);
+    for (const text of [sinGluten.id, sinGluten.name, student.mealType?.id ?? '']) {
+      expect(events).not.toContain(text);
+    }
+  });
+
+  it('ignores the meal type of a student without cafeteria, keeps the saved one when editing and gives it back with the cafeteria', async () => {
+    const { app } = realApp();
+    const one = await adminOf(app, 'CEIP Uno', 'uno@example.com');
+    const two = await adminOf(app, 'CEIP Dos', 'dos@example.com');
+    const course = await courseWith(app, one.accessToken, '1º Primaria', ['A']);
+    const foreign = await mealTypeOf(app, two.accessToken, 'Halal');
+    const sinGluten = await mealTypeOf(app, one.accessToken, 'Sin gluten');
+    const student = await seededStudent(app, one.accessToken, course, 'A');
+
+    const created = await createStudent(app, one.accessToken, {
+      ...baseBody(course),
+      lastName: 'Sin comedor',
+      cafeteria: false,
+      mealTypeId: sinGluten.id,
+    });
+    const withdrawn = await updateStudent(app, one.accessToken, student.id, {
+      ...sameBody(course, 'A', student),
+      cafeteria: false,
+      mealTypeId: foreign.id,
+    });
+    const back = await updateStudent(app, one.accessToken, student.id, {
+      ...sameBody(course, 'A', student),
+      mealTypeId: student.mealType?.id ?? null,
+    });
+
+    expect(created.status).toBe(201);
+    expect(studentOf(created).mealType).toBeNull();
+    expect(withdrawn.status).toBe(200);
+    expect(studentOf(withdrawn)).toMatchObject({ cafeteria: false, mealType: student.mealType });
+    expect(studentOf(back)).toMatchObject({ cafeteria: true, mealType: student.mealType });
+  });
+
+  it('ignores a food type sent as free text', async () => {
+    const { app } = realApp();
+    const { accessToken } = await adminOf(app, 'CEIP Uno', 'uno@example.com');
+    const course = await courseWith(app, accessToken, '1º Primaria', ['A']);
+
+    const created = await createStudent(app, accessToken, {
+      ...baseBody(course),
+      foodType: 'Vegetariana',
+    });
+
+    expect(created.status).toBe(201);
+    expect(studentOf(created).mealType).toBeNull();
+    expect(JSON.stringify(created.body)).not.toContain('foodType');
+  });
+
+  it('shows the current color of the meal type when reading the student', async () => {
+    const { app } = realApp();
+    const { accessToken } = await adminOf(app, 'CEIP Uno', 'uno@example.com');
+    const course = await courseWith(app, accessToken, '1º Primaria', ['A']);
+    const student = await seededStudent(app, accessToken, course, 'A');
+
+    const patched = await request(app)
+      .patch(`/api/meal-types/${student.mealType?.id ?? ''}`)
+      .set('Authorization', `Bearer ${accessToken}`)
+      .send({ color: 'orange' });
+    expect(patched.status).toBe(200);
+
+    expect(studentOf(await getStudent(app, accessToken, student.id)).mealType).toEqual({
+      ...student.mealType,
+      color: 'orange',
+    });
+  });
+
+  it('lets a member choose a meal type of the catalog when creating and editing', async () => {
+    const { app, tokenIssuer } = realApp();
+    const { accessToken: adminToken, schoolId } = await adminOf(app, 'CEIP Uno', 'uno@example.com');
+    const course = await courseWith(app, adminToken, '1º Primaria', ['A']);
+    const sinGluten = await mealTypeOf(app, adminToken, 'Sin gluten');
+    const member = await testPrisma.user.create({
+      data: {
+        id: crypto.randomUUID(),
+        schoolId,
+        email: 'miembro@example.com',
+        passwordHash: '$2b$12$'.padEnd(60, 'x'),
+        firstName: 'Miembro',
+        lastName: 'Colegio',
+        role: 'MEMBER',
+        status: 'ACTIVE',
+      },
+    });
+    const refresh = await testPrisma.refreshToken.create({
+      data: {
+        id: crypto.randomUUID(),
+        userId: member.id,
+        tokenHash: crypto.randomUUID().replaceAll('-', '').padEnd(64, '0'),
+        expiresAt: new Date(Date.now() + 60 * 60 * 1000),
+      },
+    });
+    const memberToken = await tokenIssuer.issueAccessToken({
+      userId: member.id,
+      schoolId,
+      role: 'MEMBER',
+      sessionId: refresh.id,
+    });
+
+    const catalog = await request(app)
+      .get('/api/meal-types')
+      .set('Authorization', `Bearer ${memberToken}`);
+    const created = await createStudent(app, memberToken, {
+      ...baseBody(course),
+      mealTypeId: sinGluten.id,
+    });
+
+    expect(catalog.status).toBe(200);
+    expect(created.status).toBe(201);
+    expect(studentOf(created).mealType).toEqual(sinGluten);
   });
 });
 
@@ -901,9 +1135,11 @@ describe('deleting students against the test database', () => {
 
     expect(log.match(/"event":"STUDENT_DELETED"/g)).toHaveLength(1);
     expect(log).toContain(`"student_id":"${student.id}"`);
-    for (const text of ['Juan', 'García', 'frutos', 'Diabetes', '1º Primaria']) {
+    for (const text of ['Juan', 'García', 'Diabetes', '1º Primaria']) {
       expect(log).not.toContain(text);
     }
+    // El catálogo registra sus propios tipos; los eventos de los alumnos no los relacionan con ellos.
+    expect(studentEventsOf(log)).not.toContain('frutos');
   });
 
   it('lets a member delete students', async () => {

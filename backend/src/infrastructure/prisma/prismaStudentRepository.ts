@@ -1,3 +1,5 @@
+import { MealTypeNotFound } from '../../domain/mealType/mealTypeErrors.js';
+import type { SubjectColor } from '../../domain/subject/subject.js';
 import type {
   NewStudent,
   Student,
@@ -21,8 +23,15 @@ const SUMMARY_FIELDS = {
   schoolClass: { select: { id: true, name: true } },
 } as const;
 
-/** La ficha completa: el listado más los datos sensibles, que solo salen al leer o editar un alumno. */
-const FULL_FIELDS = { ...SUMMARY_FIELDS, foodType: true, observations: true } as const;
+/**
+ * La ficha completa: el listado más los datos sensibles, que solo salen al leer o editar un alumno: el tipo
+ * de comida (con el nombre y el color que tiene hoy en el catálogo) y las observaciones.
+ */
+const FULL_FIELDS = {
+  ...SUMMARY_FIELDS,
+  mealType: { select: { id: true, name: true, color: true } },
+  observations: true,
+} as const;
 
 interface SummaryRow {
   id: string;
@@ -47,12 +56,38 @@ function toSummary(row: SummaryRow): StudentSummary {
 }
 
 interface FullRow extends SummaryRow {
-  foodType: string | null;
+  mealType: { id: string; name: string; color: SubjectColor } | null;
   observations: string | null;
 }
 
 function toStudent(row: FullRow): Student {
-  return { ...toSummary(row), foodType: row.foodType, observations: row.observations };
+  return {
+    ...toSummary(row),
+    mealType: row.mealType && {
+      id: row.mealType.id,
+      name: row.mealType.name,
+      color: row.mealType.color,
+    },
+    observations: row.observations,
+  };
+}
+
+/**
+ * Comprueba que el tipo de comida es del colegio (US-CONFIG-MEALS_c). No hace falta bloquearlo: los tipos no
+ * se pueden borrar y la clave ajena `RESTRICT` lo impediría. Se filtra por colegio: lo ajeno no existe.
+ */
+async function assertMealTypeOfSchool(
+  transaction: Pick<PrismaClient, 'mealType'>,
+  schoolId: string,
+  mealTypeId: string,
+): Promise<void> {
+  const mealType = await transaction.mealType.findFirst({
+    where: { id: mealTypeId, schoolId },
+    select: { id: true },
+  });
+  if (mealType === null) {
+    throw new MealTypeNotFound();
+  }
 }
 
 /** Alumnos en PostgreSQL. */
@@ -85,9 +120,19 @@ export class PrismaStudentRepository implements StudentRepository {
             throw new ClassNotFound();
           }
         }
+        // Sin comedor el tipo de comida se ignora (en el alta queda vacío); con comedor debe ser del colegio.
+        if (student.cafeteria && student.mealTypeId !== null) {
+          await assertMealTypeOfSchool(transaction, schoolId, student.mealTypeId);
+        }
 
         const stored = await transaction.student.create({
-          data: { ...student, schoolId, courseId, classId },
+          data: {
+            ...student,
+            mealTypeId: student.cafeteria ? student.mealTypeId : null,
+            schoolId,
+            courseId,
+            classId,
+          },
           select: FULL_FIELDS,
         });
         // La respuesta sale de lo guardado, no de lo recibido.
@@ -129,18 +174,21 @@ export class PrismaStudentRepository implements StudentRepository {
             throw new ClassNotFound();
           }
         }
+        if (changes.cafeteria && changes.mealTypeId !== null) {
+          await assertMealTypeOfSchool(transaction, schoolId, changes.mealTypeId);
+        }
 
         const previous = await transaction.student.findUniqueOrThrow({
           where: { id: studentId },
           select: FULL_FIELDS,
         });
         // Sin comedor, la beca y el tipo de comida guardados se conservan (US-COMEDOR-2): no se escriben.
-        const { scholarship, foodType, ...common } = changes;
+        const { scholarship, mealTypeId, ...common } = changes;
         const stored = await transaction.student.update({
           where: { id: studentId },
           data: {
             ...common,
-            ...(changes.cafeteria ? { scholarship, foodType } : {}),
+            ...(changes.cafeteria ? { scholarship, mealTypeId } : {}),
             courseId,
             classId,
           },
