@@ -5,7 +5,7 @@ const student = (id: string, attended: boolean, added = false) => ({
   id,
   firstName: id,
   lastName: 'X',
-  scholarship: false,
+  mealType: null,
   attended,
   added,
 });

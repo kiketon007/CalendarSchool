@@ -7,6 +7,7 @@ import Form from 'react-bootstrap/Form';
 import Spinner from 'react-bootstrap/Spinner';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams, useSearchParams } from 'react-router';
+import { MealTypeChip } from '../components/MealTypeChip';
 import { PageHeader } from '../components/PageHeader';
 import { UnsavedChangesGuard } from '../components/UnsavedChangesGuard';
 import {
@@ -17,6 +18,9 @@ import {
 import { useSession } from '../session/SessionProvider';
 import { attendanceDiff, hasAttendanceChanges } from '../utils/attendanceDiff';
 import { formatIsoDate, isRealDate } from '../utils/isoDates';
+
+/** Identificador del chip del tipo de comida de un alumno: la casilla lo usa en `aria-describedby`. */
+const mealTypeId = (studentId: string) => `attendance-${studentId}-meal-type`;
 
 type LoadState =
   | { status: 'loading' }
@@ -50,8 +54,8 @@ function timeOf(instant: string, language: string): string {
  * Panel para pasar lista de una clase (US-COMEDOR-2): la pueden usar los dos roles. Pide el estado de hoy y el
  * panel una sola vez por clase y día (también con `StrictMode`), con «Reintentar». Un `ADMIN` elige el día (como
  * mucho hoy) con `?fecha=`; un `MEMBER` solo trabaja con hoy y el servidor le responde `403` con otro día.
- * Muestra a los alumnos con comedor, la beca con un fondo y además el texto «Beca», y los añadidos con su texto
- * y un botón «Quitar». «Guardar la lista» envía solo los alumnos que han cambiado, con guarda síncrona contra el
+ * Muestra a los alumnos con comedor, cada uno con su tipo de comida como un chip de color (la beca ya no se
+ * muestra, US-COMEDOR-9), y los añadidos con su texto y un botón «Quitar». «Guardar la lista» envía solo los alumnos que han cambiado, con guarda síncrona contra el
  * doble envío; los cambios sin guardar avisan al salir de la página.
  */
 export function DiningAttendancePage() {
@@ -196,7 +200,7 @@ export function DiningAttendancePage() {
         ...loaded.students.filter(({ id }) => !edits.removals.includes(id)),
         ...edits.additions.flatMap((id) => {
           const added = loaded.addableStudents.find((student) => student.id === id);
-          return added ? [{ ...added, scholarship: false, attended: true, added: true }] : [];
+          return added ? [{ ...added, attended: true, added: true }] : [];
         }),
       ]
     : [];
@@ -376,24 +380,24 @@ export function DiningAttendancePage() {
                   const name = `${student.firstName} ${student.lastName}`;
                   const savedRow = loaded.students.some(({ id }) => id === student.id);
                   return (
-                    <li
-                      key={student.id}
-                      className={`cs-attendance-row${student.scholarship ? ' cs-attendance-row--scholarship' : ''}`}
-                    >
+                    <li key={student.id} className="cs-attendance-row">
                       <Form.Check
                         type="checkbox"
                         id={`attendance-${student.id}`}
                         className="mb-0 flex-grow-1 text-break"
                         label={name}
+                        aria-describedby={student.mealType ? mealTypeId(student.id) : undefined}
                         checked={attendedOf(student.id, student.attended)}
                         onChange={(event) => {
                           mark(student.id, event.target.checked);
                         }}
                       />
-                      {student.scholarship && (
-                        <Badge bg="warning" text="dark">
-                          {t('dining.attendance.panel.scholarship')}
-                        </Badge>
+                      {student.mealType && (
+                        <MealTypeChip
+                          id={mealTypeId(student.id)}
+                          name={student.mealType.name}
+                          color={student.mealType.color}
+                        />
                       )}
                       {student.added && (
                         <>

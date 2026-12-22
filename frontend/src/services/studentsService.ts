@@ -122,7 +122,7 @@ function isStudentSummary(value: unknown): value is StudentSummary {
 }
 
 /** El tipo de comida de un alumno: su identificador, su nombre y un color de la paleta de las asignaturas. */
-function isStudentMealType(value: unknown): boolean {
+export function isStudentMealType(value: unknown): boolean {
   return (
     isReference(value) &&
     isRecord(value) &&

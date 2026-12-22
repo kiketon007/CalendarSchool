@@ -8,8 +8,17 @@ import i18n from '../i18n/i18n';
 import { diningAttendanceService } from '../services/diningAttendanceService';
 import { sessionService } from '../services/sessionService';
 import { SessionProvider } from '../session/SessionProvider';
-import { ANA_ID, CLASS_A_ID, PABLO_ID, attendanceOf, sessionOf } from '../testSupport/dining';
+import {
+  ANA_ID,
+  CLASS_A_ID,
+  GLUTEN_FREE,
+  PABLO_ID,
+  VEGETARIAN,
+  attendanceOf,
+  sessionOf,
+} from '../testSupport/dining';
 import { wcagViolations } from '../testSupport/wcag';
+import { SUBJECT_COLOR_STYLES } from '../utils/subjectColors';
 import { DiningAttendancePage } from './DiningAttendancePage';
 
 const texts = es.dining.attendance.panel;
@@ -77,7 +86,7 @@ describe('DiningAttendancePage', () => {
 
   const checkbox = (name: RegExp) => screen.findByRole('checkbox', { name });
 
-  it('shows the students with dining by surname, the scholarship as text and nobody marked', async () => {
+  it('shows the students with dining by surname and nobody marked', async () => {
     renderPage();
 
     expect(
@@ -89,15 +98,76 @@ describe('DiningAttendancePage', () => {
       'Ana Zapata',
     ]);
     expect(boxes.every((box) => !(box as HTMLInputElement).checked)).toBe(true);
-    const ana = (await checkbox(/Ana Zapata/u)).closest('li') as HTMLElement;
-    expect(within(ana).getByText(texts.scholarship)).toBeInTheDocument();
-    expect(
-      within((await checkbox(/Luis Abad/u)).closest('li') as HTMLElement).queryByText(
-        texts.scholarship,
-      ),
-    ).not.toBeInTheDocument();
     expect(screen.getByText(texts.notSaved)).toBeInTheDocument();
     expect(getPanel).toHaveBeenCalledWith(expect.any(Function), CLASS_A_ID, TODAY);
+  });
+
+  describe('meal type and scholarship (US-COMEDOR-9)', () => {
+    it('shows the meal type next to the name as a chip with the color of its style', async () => {
+      renderPage();
+
+      const ana = (await checkbox(/Ana Zapata/u)).closest('li') as HTMLElement;
+      const chip = within(ana).getByText(GLUTEN_FREE.name);
+      expect(chip).toHaveStyle({
+        backgroundColor: SUBJECT_COLOR_STYLES.orange.background,
+        color: SUBJECT_COLOR_STYLES.orange.text,
+      });
+    });
+
+    it('describes the checkbox with the chip, so a screen reader says the name and then the type', async () => {
+      renderPage();
+
+      const box = await checkbox(/Ana Zapata/u);
+
+      expect(box).toHaveAccessibleName('Ana Zapata');
+      expect(box).toHaveAccessibleDescription(GLUTEN_FREE.name);
+    });
+
+    it('shows no chip and no empty text for a student without a meal type', async () => {
+      renderPage();
+
+      const luis = (await checkbox(/Luis Abad/u)).closest('li') as HTMLElement;
+
+      expect(luis).toHaveTextContent(/^Luis Abad$/u);
+      expect(await checkbox(/Luis Abad/u)).not.toHaveAttribute('aria-describedby');
+    });
+
+    it('never shows the scholarship: no text, no icon and no background', async () => {
+      renderPage();
+      await checkbox(/Ana Zapata/u);
+
+      expect(screen.queryByText('Beca')).not.toBeInTheDocument();
+      expect(document.querySelector('.cs-attendance-row--scholarship')).toBeNull();
+    });
+
+    it.each(['ADMIN', 'MEMBER'] as const)('shows the same chips to a %s', async (role) => {
+      signInAs(role);
+      renderPage();
+
+      const ana = (await checkbox(/Ana Zapata/u)).closest('li') as HTMLElement;
+
+      expect(within(ana).getByText(GLUTEN_FREE.name)).toBeInTheDocument();
+    });
+
+    it('breaks a very long meal type name instead of overflowing the row', async () => {
+      const longName = 'Sin gluten ni lactosa ni huevo '.repeat(3).trim();
+      getPanel.mockResolvedValue({
+        status: 'loaded',
+        attendance: attendanceOf({
+          students: [
+            {
+              ...attendanceOf().students[1]!,
+              mealType: { ...GLUTEN_FREE, name: longName },
+            },
+          ],
+        }),
+      });
+      renderPage();
+
+      await checkbox(/Ana Zapata/u);
+
+      expect(screen.getByText(longName)).toHaveClass('text-break');
+    });
   });
 
   it('asks for today and the panel once even when StrictMode runs the effect twice', async () => {
@@ -251,6 +321,9 @@ describe('DiningAttendancePage', () => {
 
       const pablo = (await checkbox(/Pablo Mora/u)).closest('li') as HTMLElement;
       expect(within(pablo).getByText(texts.added)).toBeInTheDocument();
+      // Su tipo de comida aparece nada más añadirlo, sin esperar al guardado.
+      expect(within(pablo).getByText(VEGETARIAN.name)).toBeInTheDocument();
+      expect(await checkbox(/Pablo Mora/u)).toHaveAccessibleDescription(VEGETARIAN.name);
       expect(await checkbox(/Pablo Mora/u)).toBeChecked();
       expect(screen.queryByRole('combobox', { name: texts.addLabel })).not.toBeInTheDocument();
 
@@ -273,7 +346,7 @@ describe('DiningAttendancePage', () => {
             id: PABLO_ID,
             firstName: 'Pablo',
             lastName: 'Mora',
-            scholarship: false,
+            mealType: VEGETARIAN,
             attended: true,
             added: true,
           },
@@ -405,7 +478,7 @@ describe('DiningAttendancePage', () => {
     renderPage();
 
     expect(await screen.findByRole('button', { name: 'Mark everyone' })).toBeInTheDocument();
-    expect(screen.getByText('Scholarship')).toBeInTheDocument();
+    expect(screen.queryByText('Scholarship')).not.toBeInTheDocument();
   });
 
   it('has no accessibility violations, with and without the list', async () => {

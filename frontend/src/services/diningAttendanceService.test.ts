@@ -19,12 +19,12 @@ const attendance: DiningAttendance = {
       id: 'student-1',
       firstName: 'Ana',
       lastName: 'García',
-      scholarship: true,
+      mealType: { id: 'meal-type-1', name: 'Sin gluten', color: 'orange' },
       attended: true,
       added: false,
     },
   ],
-  addableStudents: [{ id: 'student-2', firstName: 'Luis', lastName: 'Pérez' }],
+  addableStudents: [{ id: 'student-2', firstName: 'Luis', lastName: 'Pérez', mealType: null }],
 };
 
 const jsonResponse = (status: number, body: unknown) =>
@@ -176,6 +176,51 @@ describe('diningAttendanceService.save', () => {
   it('does not accept a 200 with a malformed panel', async () => {
     await expect(call(clientReturning(ok({ attendance: { date: DAY } })))).resolves.toEqual({
       status: 'unavailable',
+    });
+  });
+
+  it.each([
+    [
+      'a student without mealType',
+      { students: [{ ...attendance.students[0], mealType: undefined }] },
+    ],
+    [
+      'a student with a meal type outside the palette',
+      {
+        students: [
+          {
+            ...attendance.students[0],
+            mealType: { id: 'm', name: 'Sin gluten', color: 'chartreuse' },
+          },
+        ],
+      },
+    ],
+    [
+      'an addable student without mealType',
+      { addableStudents: [{ id: 'student-2', firstName: 'Luis', lastName: 'Pérez' }] },
+    ],
+    [
+      'an addable student with a meal type without name',
+      {
+        addableStudents: [
+          {
+            id: 'student-2',
+            firstName: 'Luis',
+            lastName: 'Pérez',
+            mealType: { id: 'm', color: 'blue' },
+          },
+        ],
+      },
+    ],
+  ])('does not accept %s', async (_name, change) => {
+    await expect(
+      call(clientReturning(ok({ attendance: { ...attendance, ...change } }))),
+    ).resolves.toEqual({ status: 'unavailable' });
+  });
+
+  it('does not require the scholarship any more', async () => {
+    await expect(call(clientReturning(ok({ attendance })))).resolves.toMatchObject({
+      status: 'saved',
     });
   });
 
