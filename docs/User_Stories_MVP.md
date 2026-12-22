@@ -7354,7 +7354,7 @@ Como administrador del colegio, quiero ver en el informe de un día el total de 
 2. **Total por tipo de comida**
    - Dado que de esos 25, 4 son «Sin gluten», 3 «Vegetariana» y 18 no tienen tipo,
    - Cuando miro el informe del día,
-   - Entonces veo un bloque «Por tipo de comida» con «Sin gluten: 4» y «Vegetariana: 3», cada uno con el fondo del color de su tipo, y «Sin tipo de comida: 18» sin color de tipo. `[Asumido]` (el bloque y la fila «Sin tipo de comida»)
+   - Entonces veo, en una sección propia «Por tipo de comida» entre los totales y las clases del día, «Sin gluten: 4» y «Vegetariana: 3», cada nombre con el fondo del color de su tipo (el chip de pasar lista), y «Sin tipo de comida: 18» sin color de tipo.
 
 3. **Los totales cuadran**
    - Dado el informe de un día,
@@ -7364,7 +7364,7 @@ Como administrador del colegio, quiero ver en el informe de un día el total de 
 4. **Qué tipo cuenta**
    - Dado que un alumno cambió de tipo de comida después de ese día,
    - Cuando miro un día pasado,
-   - Entonces cuenta con el tipo que tiene hoy en su ficha, como el resto de datos de los alumnos del informe; si su ficha se borró, cuenta en «Sin tipo de comida». `[Asumido]`
+   - Entonces cuenta con el tipo que tiene hoy en su ficha, como el resto de datos de los alumnos del informe, también si hoy no tiene comedor y se le añadió a mano (su ficha conserva el tipo, US-COMEDOR-9); si su ficha se borró, cuenta en «Sin tipo de comida».
 
 5. **Orden y tipos sin asistentes**
    - Dado que el colegio tiene tipos sin asistentes ese día,
@@ -7374,7 +7374,8 @@ Como administrador del colegio, quiero ver en el informe de un día el total de 
 6. **Día sin asistentes o sin listas**
    - Dado un día sin listas o con 0 asistentes,
    - Cuando lo abro,
-   - Entonces el bloque no muestra filas y dice «Ningún asistente este día». `[Asumido]`
+   - Entonces el bloque no muestra filas y dice «Ningún asistente este día», también en un día pendiente (hoy o futuro), que ya lleva su marca «Pendiente»; hoy muestra lo que se lleve contado.
+   - Y en un día sin comedor (fin de semana o marcado sin comedor), que el informe ya muestra sin días, el bloque no aparece.
 
 7. **Solo en «Día»**
    - Dado que estoy en «Mes» o «Calendario»,
@@ -7384,14 +7385,14 @@ Como administrador del colegio, quiero ver en el informe de un día el total de 
 8. **Exportación del día**
    - Dado que exporto a HTML el informe de un día,
    - Cuando abro el documento,
-   - Entonces incluye el bloque «Por tipo de comida» con las mismas cifras y colores, que también salen al imprimir. `[Asumido]`
+   - Entonces incluye la tabla «Por tipo de comida» (tipo y asistentes) con las mismas cifras y colores, que también salen al imprimir. `[Asumido]`
 
 9. **Accesible**
    - Dado que uso un lector de pantalla,
    - Cuando llego al bloque,
    - Entonces es una lista (o tabla) con su título, cada cifra lleva su nombre de tipo como texto y el contraste cumple AA con los 12 colores; sin violaciones de `axe` ni desplazamiento horizontal a 360 px.
 
-**Requisitos no funcionales:** el informe de un día (`from` = `to`) añade el recuento de asistentes por tipo de comida (identificador, nombre, color y asistentes, más los que no tienen tipo) `[Asumido]`; se calcula con una sola consulta agregada, sin una petición por alumno; ni los logs ni los eventos incluyen datos de alumnos; textos por i18n.
+**Requisitos no funcionales:** el día de un informe de un solo día (`from` = `to`) añade `mealTypes`, como ya hace con `classes` (`null` en los demás rangos): una fila por tipo con asistentes (`mealType` `{ id, name, color }`, el esquema de pasar lista, y `attendees`) y otra con `mealType: null` para los que no tienen tipo; se calcula con una sola consulta agregada, sin una petición por alumno; ni los logs ni los eventos incluyen datos de alumnos; textos por i18n.
 
 ---
 
