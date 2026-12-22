@@ -1,7 +1,7 @@
 import type { IconProps } from './IconProps';
 
 /**
- * Gráfico de columnas: Recuentos y coste del comedor. Icono de Lucide (ISC, ver LUCIDE-LICENSE.txt). Decorativo (oculto a los lectores de pantalla).
+ * Gráfico de columnas: Informes del comedor. Icono de Lucide (ISC, ver LUCIDE-LICENSE.txt). Decorativo (oculto a los lectores de pantalla).
  */
 export function ChartColumnIcon(props: IconProps) {
   return (

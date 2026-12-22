@@ -312,6 +312,13 @@ describe('DiningReportPage', () => {
     });
   });
 
+  it('is titled «Informes» under the «Comedor» eyebrow', async () => {
+    renderPage();
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Informes' })).toBeInTheDocument();
+    expect(screen.queryByText(/Recuentos y coste/u)).toBeNull();
+  });
+
   describe('the day tab', () => {
     it('opens on today by default, asks for the calendar and for that day, and shows its classes with and without list', async () => {
       renderPage();
@@ -529,7 +536,7 @@ describe('DiningReportPage', () => {
       const file = vi.mocked(downloadFile).mock.calls[0]?.[0];
       expect(file?.fileName).toBe('informe-comedor-2026-2027-2026-11-01_2026-11-30.html');
       expect(file?.mimeType).toBe('text/html;charset=utf-8');
-      expect(file?.content).toContain('Recuentos y coste del comedor · 2026-2027');
+      expect(file?.content).toContain('Informe del comedor · 2026-2027');
       expect(file?.content).toContain(`<caption>${texts.tables.classesTitle}</caption>`);
     });
 

@@ -2105,7 +2105,7 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Recuentos y coste del comedor de un calendario
+         * Informe del comedor de un calendario
          * @description Recuentos de asistentes y coste del comedor de un calendario del colegio, vigente o archivado, en solo
          *     lectura. **Solo el rol `ADMIN`**: un `MEMBER` recibe `403` (el total de hoy lo da `GET /api/dining/today`).
          *     Con `from` y `to` cubre ese rango (un día, un mes natural recortado al periodo…); sin ninguno, el periodo

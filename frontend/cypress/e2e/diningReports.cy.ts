@@ -202,8 +202,11 @@ describe('dining reports', () => {
     registerViaApi(admin);
     seedSchool(admin, ({ calendarId, half }) => {
       cy.visit(`/comedor/calendarios/${calendarId}`);
-      cy.contains('a', report.link).click();
+      cy.contains('a', 'Informes').click();
       cy.location('pathname').should('equal', `/comedor/calendarios/${calendarId}/informe`);
+      // US-COMEDOR-10: el informe se llama «Informes» y el nombre antiguo no aparece.
+      cy.get('h1').should('have.text', 'Informes');
+      cy.contains('Recuentos y coste').should('not.exist');
 
       cy.visit(`/comedor/calendarios/${calendarId}/informe?vista=dia&fecha=${half}`);
       cy.contains(report.status.INCOMPLETE).should('be.visible');
@@ -252,6 +255,9 @@ describe('dining reports', () => {
         expect(html).to.contain('@page { size: A4');
         expect(html).to.contain('26,00');
         expect(html).to.not.contain('<button');
+        // US-COMEDOR-10: el documento es un informe, en singular, y no lleva el nombre antiguo.
+        expect(html).to.match(/<title>Informe del comedor · /u);
+        expect(html).to.not.contain('Recuentos y coste');
         // US-COMEDOR-7: el documento del calendario va por meses, sin filas de días.
         expect(html).to.contain(`<caption>${report.months.title}</caption>`);
         expect(html).to.contain(`<caption>${report.tables.classesTitle}</caption>`);
@@ -537,8 +543,9 @@ describe('dining reports', () => {
     registerViaApi(admin);
     seedSchool(admin, ({ calendarId }) => {
       cy.visit('/comedor');
+      cy.contains('Recuentos y coste').should('not.exist');
       cy.get('[aria-labelledby="dining-active-title"]')
-        .contains('a', report.link)
+        .contains('a', 'Informes')
         .should('have.attr', 'href', `/comedor/calendarios/${calendarId}/informe`)
         .click();
 

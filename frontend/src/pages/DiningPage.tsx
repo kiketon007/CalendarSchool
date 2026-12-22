@@ -55,7 +55,7 @@ function currentPrice(prices: readonly DiningPrice[]): number | null {
  * Comedor (US-COMEDOR-1 y 2): cuelga de `AuthenticatedLayout` sin `RequireRole`, así que la ven los dos roles, que
  * tienen la sección «Pasar lista» (`DiningAttendanceSection`). Un `ADMIN` pide la lista de calendarios una sola
  * vez (también con `StrictMode`), con «Reintentar» si falla, y ve el calendario vigente (nombre, periodo, precio
- * de hoy, un enlace para verlo y otro a su informe «Recuentos y coste», US-COMEDOR-4) o, sin ninguno, «Crear calendario del comedor», y debajo los archivados. Un
+ * de hoy, un enlace para verlo y otro a su informe «Informes», US-COMEDOR-4) o, sin ninguno, «Crear calendario del comedor», y debajo los archivados. Un
  * `MEMBER` ve la sección y el texto de que únicamente los administradores configuran el calendario, sin pedir
  * nada de él al servidor. El aviso de crear o archivar llega en el estado de la navegación y se lee con una
  * guarda de tipo.
