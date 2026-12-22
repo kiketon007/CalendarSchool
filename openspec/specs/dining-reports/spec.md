@@ -108,7 +108,7 @@ El informe del calendario completo de un colegio de 1.000 alumnos con todas sus 
 - **THEN** los tipos generados coinciden con el contrato y contienen la operación del informe
 
 ### Requirement: Página del informe
-`/comedor/calendarios/:id/informe` (`DiningReportPage`, bajo `RequireRole role="ADMIN"`) MUST tener pestañas «Día», «Mes» y «Calendario»:
+`/comedor/calendarios/:id/informe` (`DiningReportPage`, bajo `RequireRole role="ADMIN"`) MUST titularse «Informes» (`dining.report.title`; «Reports» en inglés), con el sobretítulo «Comedor», y MUST tener pestañas «Día», «Mes» y «Calendario»:
 - **«Día»:** un campo de fecha dentro del periodo; por defecto hoy, o el último día del periodo si ya terminó.
 - **«Mes»:** los meses del periodo; por defecto el actual o el último.
 - **«Calendario»:** el periodo completo.
@@ -121,7 +121,29 @@ Cada vista pide su informe (una petición por cambio, con «Reintentar» y la vi
 - en «Mes» y «Calendario», una tabla de clases (curso · clase, asistentes y coste);
 - «Exportar a HTML».
 
-Cada calendario, vigente o archivado, MUST ofrecer en `/comedor/calendarios/:id` el enlace «Recuentos y coste» a su informe. Además, el calendario vigente MUST ofrecerlo en `/comedor` (ver «Enlace al informe en el calendario vigente de `/comedor`»).
+Cada calendario, vigente o archivado, MUST ofrecer en `/comedor/calendarios/:id` el enlace «Informes» (`dining.report.link`; «Reports» en inglés) a su informe. Además, el calendario vigente MUST ofrecerlo en `/comedor` (ver «Enlace al informe en el calendario vigente de `/comedor`»).
+
+El nombre anterior, «Recuentos y coste» («Counts and cost» en inglés), MUST NOT aparecer en ningún texto de la interfaz ni de los documentos exportados. La ruta, la API y los permisos del informe MUST NOT cambiar con el nombre: una dirección guardada del informe sigue funcionando igual.
+
+#### Scenario: Título de la página
+- **GIVEN** un `ADMIN` con un calendario del comedor
+- **WHEN** abre el informe de ese calendario
+- **THEN** el título de la página es «Informes» y el sobretítulo, «Comedor»
+
+#### Scenario: Interfaz en inglés
+- **GIVEN** la interfaz en inglés
+- **WHEN** el `ADMIN` abre el informe y el detalle de un calendario
+- **THEN** el título y el enlace dicen «Reports» y no aparece «Counts and cost»
+
+#### Scenario: Ningún texto antiguo
+- **GIVEN** la interfaz en castellano
+- **WHEN** se recorren `/comedor`, el detalle de un calendario, su informe y sus documentos exportados
+- **THEN** «Recuentos y coste» no aparece en ningún sitio
+
+#### Scenario: Dirección guardada
+- **GIVEN** una dirección guardada `/comedor/calendarios/<id>/informe?vista=mes&mes=<mes>`
+- **WHEN** el `ADMIN` la abre
+- **THEN** ve el mismo informe que antes del cambio de nombre, con la misma vista
 
 #### Scenario: Mes con días sin lista
 - **GIVEN** un mes con 2 días pasados sin lista
@@ -130,11 +152,12 @@ Cada calendario, vigente o archivado, MUST ofrecer en `/comedor/calendarios/:id`
 
 #### Scenario: Calendario archivado
 - **GIVEN** un calendario archivado
-- **WHEN** el administrador pulsa «Recuentos y coste»
+- **WHEN** el administrador pulsa «Informes» en su detalle
 - **THEN** ve su informe con las mismas cifras
 
 ### Requirement: Exportar el informe a HTML A4
 «Exportar a HTML» MUST descargar un documento HTML construido en el navegador con las mismas cifras de la vista abierta (título con el calendario y el rango, totales, días o meses y clases). El documento:
+- se titula «Informe del comedor · {calendario}» (`dining.report.export.docTitle`, en singular; «Canteen report · {calendario}» en inglés);
 - está preparado para imprimir en A4 (`@page { size: A4 }`);
 - no lleva menús, botones ni recursos externos;
 - tiene todo el texto escapado.
@@ -157,6 +180,11 @@ Los documentos de los rangos de más de un día MUST seguir incluyendo la tabla 
   - MUST conservar el título, las tarjetas, los avisos y, si procede, «Calendario archivado».
 
 Las cifras de cualquier documento MUST NOT cambiar.
+
+#### Scenario: Título del documento
+- **GIVEN** el informe del calendario «2026-2027» en cualquier pestaña
+- **WHEN** el administrador pulsa «Exportar a HTML»
+- **THEN** el título del documento es «Informe del comedor · 2026-2027» («Canteen report · 2026-2027» en inglés) y no contiene «Recuentos y coste»
 
 #### Scenario: Exportar un mes
 - **GIVEN** la pestaña «Mes» de noviembre abierta
@@ -200,7 +228,7 @@ La página MUST cumplir WCAG 2.1 AA (sin violaciones de `axe`), funcionar a 360 
 - **THEN** la página no se desplaza en horizontal y cada día y cada clase se leen como tarjeta
 
 ### Requirement: Informe del comedor de extremo a extremo
-Los tests E2E MUST cubrir: un `ADMIN` abre «Recuentos y coste» desde el calendario y ve el día con sus clases (una sin lista), el mes con un día sin lista y el coste registrado, y el calendario completo; exporta a HTML; un `MEMBER` ve el total de hoy en `/comedor` y no puede abrir el informe; y el informe a 360 px.
+Los tests E2E MUST cubrir: un `ADMIN` abre «Informes» desde el calendario y ve el día con sus clases (una sin lista), el mes con un día sin lista y el coste registrado, y el calendario completo; exporta a HTML; un `MEMBER` ve el total de hoy en `/comedor` y no puede abrir el informe; y el informe a 360 px.
 
 #### Scenario: Recorrido del administrador
 - **GIVEN** un calendario con listas de dos clases en días distintos
@@ -208,30 +236,30 @@ Los tests E2E MUST cubrir: un `ADMIN` abre «Recuentos y coste» desde el calend
 - **THEN** las cifras coinciden con las listas guardadas y el HTML descargado las contiene
 
 ### Requirement: Enlace al informe en el calendario vigente de `/comedor`
-En `/comedor` (`DiningPage`), el bloque del calendario vigente que ve el `ADMIN` (nombre, periodo y precio de hoy) MUST tener, junto a «Ver calendario», un enlace con forma de botón «Recuentos y coste» (texto de `dining.report.link`) con un icono decorativo (`aria-hidden`) que lleve a `/comedor/calendarios/<id>/informe` de ese calendario, sin parámetros, con la vista por defecto del informe. Su nombre accesible MUST contener el texto visible y el nombre del calendario (`dining.report.linkNamed`: «Recuentos y coste de {{name}}», en `es` y `en`), y MUST alcanzarse con Tab y activarse con Intro. Los calendarios archivados de `/comedor` MUST NOT tenerlo (siguen llegando a su informe desde `/comedor/calendarios/:id`). Sin calendario vigente MUST NOT haber enlace, y el `MEMBER` MUST NOT ver ni el bloque ni el enlace; si abre a mano la dirección del informe, `RequireRole` lo lleva a `/onboarding` y la API sigue respondiendo `403`.
+En `/comedor` (`DiningPage`), el bloque del calendario vigente que ve el `ADMIN` (nombre, periodo y precio de hoy) MUST tener, junto a «Ver calendario», un enlace con forma de botón «Informes» (texto de `dining.report.link`; «Reports» en inglés) con un icono decorativo (`aria-hidden`) que lleve a `/comedor/calendarios/<id>/informe` de ese calendario, sin parámetros, con la vista por defecto del informe. Su nombre accesible MUST contener el texto visible y el nombre del calendario (`dining.report.linkNamed`: «Informes de {{name}}» en `es` y «{{name}} reports» en `en`), y MUST alcanzarse con Tab y activarse con Intro. Los calendarios archivados de `/comedor` MUST NOT tenerlo (siguen llegando a su informe desde `/comedor/calendarios/:id`). Sin calendario vigente MUST NOT haber enlace, y el `MEMBER` MUST NOT ver ni el bloque ni el enlace; si abre a mano la dirección del informe, `RequireRole` lo lleva a `/onboarding` y la API sigue respondiendo `403`.
 
-Los dos botones del bloque del vigente («Recuentos y coste» y «Ver calendario») MUST medir al menos 44 px de alto y, a 360 px, MUST seguir visibles y pulsables, pasando debajo de los datos si no caben al lado, sin desplazamiento horizontal de la página ni tapar los demás datos del bloque. El enlace MUST NOT depender solo del color (forma de botón con texto e icono), MUST mantener el contraste AA y la página MUST seguir sin violaciones de `axe`.
+Los dos botones del bloque del vigente («Informes» y «Ver calendario») MUST medir al menos 44 px de alto y, a 360 px, MUST seguir visibles y pulsables, pasando debajo de los datos si no caben al lado, sin desplazamiento horizontal de la página ni tapar los demás datos del bloque. El enlace MUST NOT depender solo del color (forma de botón con texto e icono), MUST mantener el contraste AA y la página MUST seguir sin violaciones de `axe`.
 
 #### Scenario: Enlace en el calendario vigente
 - **GIVEN** un `ADMIN` cuyo colegio tiene vigente el calendario «2026-2027»
 - **WHEN** abre `/comedor`
-- **THEN** el bloque del vigente tiene el enlace «Recuentos y coste» hacia `/comedor/calendarios/<id>/informe` de ese calendario
+- **THEN** el bloque del vigente tiene el enlace «Informes» hacia `/comedor/calendarios/<id>/informe` de ese calendario
 - **AND** al pulsarlo ve el informe con su vista por defecto
 
 #### Scenario: Nombre accesible con el calendario
-- **GIVEN** el enlace «Recuentos y coste» del calendario vigente «2026-2027»
+- **GIVEN** el enlace «Informes» del calendario vigente «2026-2027»
 - **WHEN** se recorre con el teclado o un lector de pantalla
-- **THEN** su nombre accesible es «Recuentos y coste de 2026-2027», se alcanza con Tab y se activa con Intro
+- **THEN** su nombre accesible es «Informes de 2026-2027» («2026-2027 reports» en inglés), se alcanza con Tab y se activa con Intro
 
 #### Scenario: Solo en el vigente
 - **GIVEN** un colegio con un calendario vigente y otro archivado
 - **WHEN** el `ADMIN` abre `/comedor`
-- **THEN** solo el bloque del vigente tiene «Recuentos y coste» y el archivado conserva solo «Ver calendario»
+- **THEN** solo el bloque del vigente tiene «Informes» y el archivado conserva solo «Ver calendario»
 
 #### Scenario: Sin calendario vigente
 - **GIVEN** un colegio sin calendario vigente
 - **WHEN** el `ADMIN` abre `/comedor`
-- **THEN** no hay enlace «Recuentos y coste» y se mantienen el texto y la acción «Crear calendario del comedor»
+- **THEN** no hay enlace «Informes» y se mantienen el texto y la acción «Crear calendario del comedor»
 
 #### Scenario: El miembro no lo ve
 - **GIVEN** un `MEMBER`
@@ -242,7 +270,7 @@ Los dos botones del bloque del vigente («Recuentos y coste» y «Ver calendario
 #### Scenario: Pantalla de 360 px
 - **GIVEN** un viewport de 360 px y un calendario vigente
 - **WHEN** el `ADMIN` abre `/comedor`
-- **THEN** «Recuentos y coste» y «Ver calendario» se ven y miden al menos 44 px de alto, y la página no se desplaza en horizontal
+- **THEN** «Informes» y «Ver calendario» se ven y miden al menos 44 px de alto, y la página no se desplaza en horizontal
 
 ### Requirement: Alumnos de una clase en un día del informe
 El sistema MUST ofrecer `GET /api/dining/calendars/{id}/report/classes/{classId}/days/{date}/students`, de solo lectura y **solo para el rol `ADMIN`**. Devuelve `200` con `data.classList`, que contiene:
