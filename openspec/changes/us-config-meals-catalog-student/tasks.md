@@ -175,7 +175,7 @@
 
 ## 13. Despliegue y comprobación en producción
 
-- [ ] 13.1 **Antes de abrir la PR**, comprobar en producción con una consulta de solo lectura:
+- [x] 13.1 **Antes de abrir la PR**, comprobar en producción con una consulta de solo lectura:
   - cuántos alumnos tienen `food_type` no vacío;
   - cuántos enlazarían con el catálogo;
   - cuántos superarían los 5000 caracteres de observaciones.
