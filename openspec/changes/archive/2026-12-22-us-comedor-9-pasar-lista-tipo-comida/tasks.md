@@ -91,8 +91,8 @@
   - igual para un `MEMBER` (tarea `createUser`) y un `ADMIN`;
   - 360 px con un tipo de 100 caracteres sin desplazamiento horizontal y casillas de 44 px.
 - [x] 11.2 Actualizar las specs que comprobaban la beca en el panel (la baja del comedor conserva la beca se comprueba en la ficha, no en el panel)
-- [ ] 11.3 Ejecutar en modo headless las specs tocadas y después `npm run test:e2e` completo
-- [ ] 11.4 Verificar y restaurar la base de datos de test y documentar en `reports/<fecha>-step-11-e2e-cypress-comedor-9.md`
+- [x] 11.3 Ejecutar en modo headless las specs tocadas y después `npm run test:e2e` completo
+- [x] 11.4 Verificar y restaurar la base de datos de test y documentar en `reports/<fecha>-step-11-e2e-cypress-comedor-9.md`
 
 ## 12. Documentación (MANDATORY)
 
@@ -102,10 +102,10 @@
 
 ## 13. Despliegue y comprobación en producción
 
-- [ ] 13.1 Abrir la PR con los grupos 0–12 y, tras integrarla la persona usuaria, verificar el despliegue automático y el smoke test
-- [ ] 13.2 Comprobar en producción:
+- [x] 13.1 Abrir la PR con los grupos 0–12 y, tras integrarla la persona usuaria, verificar el despliegue automático y el smoke test
+- [x] 13.2 Comprobar en producción:
   - `/comedor/asistencia/<id>` sirve la SPA con la CSP;
   - el bundle contiene el cambio;
   - el panel sin token responde `401`;
   - la persona usuaria, con un navegador real, ve los chips en la lista de una clase (recargando una pestaña que estuviera abierta).
-- [ ] 13.3 Documentar el resultado en `reports/<fecha>-step-13-production-comedor-9.md`
+- [x] 13.3 Documentar el resultado en `reports/<fecha>-step-13-production-comedor-9.md`
