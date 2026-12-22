@@ -2228,7 +2228,10 @@ export interface paths {
          *     panel. Con el día `OPEN`, `students` trae los alumnos que hoy están en la clase con comedor más los
          *     que ya tienen fila en la lista de ese día (aunque hoy estén en otra clase o sin comedor), sin los
          *     alumnos borrados, por apellidos y nombre con la comparación del castellano; `addableStudents` trae
-         *     los alumnos de la clase sin comedor que aún no están en la lista. **Nunca** incluye `foodType` ni
+         *     los alumnos de la clase sin comedor que aún no están en la lista. Cada alumno de las dos listas
+         *     lleva su `mealType` (el tipo de comida de su ficha con su nombre y su color de hoy, o `null`), también
+         *     si no tiene comedor, porque el tipo se conserva sin comedor: es un dato sensible, por eso la
+         *     respuesta es `no-store`. **Nunca** incluye la beca (`scholarship`, US-COMEDOR-9), `foodType` ni
          *     `observations`. Un alumno con comedor y sin clase no aparece en ningún panel.
          */
         get: operations["getDiningAttendance"];
@@ -3933,8 +3936,8 @@ export interface components {
             id: string;
             firstName: string;
             lastName: string;
-            /** @description Cierto solo si el alumno tiene comedor y beca */
-            scholarship: boolean;
+            /** @description Tipo de comida de la ficha con su nombre y su color actuales, o `null`. Dato sensible */
+            mealType: null | components["schemas"]["StudentMealType"];
             /** @description Si consta como asistente (falso si aún no tiene fila en la lista) */
             attended: boolean;
             /** @description El alumno no tenía comedor cuando entró en la lista del día */
@@ -3945,6 +3948,8 @@ export interface components {
             id: string;
             firstName: string;
             lastName: string;
+            /** @description Tipo de comida de la ficha con su nombre y su color actuales, o `null`. Dato sensible */
+            mealType: null | components["schemas"]["StudentMealType"];
         };
         DiningAttendanceRef: {
             /** Format: uuid */
@@ -10469,7 +10474,11 @@ export interface operations {
                      *               "id": "0192f5a0-0000-7000-8000-0000000000a1",
                      *               "firstName": "Ana",
                      *               "lastName": "García",
-                     *               "scholarship": true,
+                     *               "mealType": {
+                     *                 "id": "0192f5a0-0000-7000-8000-0000000000f1",
+                     *                 "name": "Sin gluten",
+                     *                 "color": "orange"
+                     *               },
                      *               "attended": false,
                      *               "added": false
                      *             }
@@ -10478,7 +10487,8 @@ export interface operations {
                      *             {
                      *               "id": "0192f5a0-0000-7000-8000-0000000000a2",
                      *               "firstName": "Luis",
-                     *               "lastName": "Pérez"
+                     *               "lastName": "Pérez",
+                     *               "mealType": null
                      *             }
                      *           ]
                      *         }

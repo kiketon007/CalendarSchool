@@ -1,6 +1,7 @@
 import type { components } from '../api/generated/schema';
 import type { AuthorizedFetch } from '../session/authorizedFetch';
 import { errorCodeOf, fieldErrorsOf, isRecord, readJson } from './httpResponse';
+import { isStudentMealType } from './studentsService';
 
 export type DiningDayStatus = components['schemas']['DiningDayStatus'];
 export type DiningToday = components['schemas']['DiningToday'];
@@ -61,13 +62,18 @@ function isReference(value: unknown): boolean {
   return isRecord(value) && typeof value.id === 'string' && typeof value.name === 'string';
 }
 
+/** El tipo de comida de la ficha (US-COMEDOR-9) es obligatorio en la respuesta: un objeto válido o `null`. */
+function isMealTypeOrNull(value: unknown): boolean {
+  return value === null || isStudentMealType(value);
+}
+
 function isStudent(value: unknown): value is DiningAttendanceStudent {
   return (
     isRecord(value) &&
     typeof value.id === 'string' &&
     typeof value.firstName === 'string' &&
     typeof value.lastName === 'string' &&
-    typeof value.scholarship === 'boolean' &&
+    isMealTypeOrNull(value.mealType) &&
     typeof value.attended === 'boolean' &&
     typeof value.added === 'boolean'
   );
@@ -78,7 +84,8 @@ function isAddable(value: unknown): value is DiningAddableStudent {
     isRecord(value) &&
     typeof value.id === 'string' &&
     typeof value.firstName === 'string' &&
-    typeof value.lastName === 'string'
+    typeof value.lastName === 'string' &&
+    isMealTypeOrNull(value.mealType)
   );
 }
 

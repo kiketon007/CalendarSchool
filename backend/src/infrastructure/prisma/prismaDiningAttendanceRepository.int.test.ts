@@ -31,10 +31,12 @@ interface World {
   classA: string;
   classB: string;
   courseId: string;
-  ana: string; // A, comedor y beca
-  luis: string; // A, comedor sin beca
-  pablo: string; // A, sin comedor
-  zoe: string; // B, comedor
+  ana: string; // A, comedor y beca, «Vegetariana»
+  luis: string; // A, comedor sin beca, sin tipo de comida
+  pablo: string; // A, sin comedor, «Sin gluten»
+  zoe: string; // B, comedor, «Vegetariana»
+  vegetarian: string; // id del tipo «Vegetariana» (azul)
+  glutenFree: string; // id del tipo «Sin gluten» (naranja)
 }
 
 async function seedWorld(): Promise<World> {
@@ -91,14 +93,24 @@ async function seedWorld(): Promise<World> {
       },
     },
   });
-  const mealTypeId = nextId();
+  const vegetarian = nextId();
+  const glutenFree = nextId();
   await testPrisma.mealType.create({
     data: {
-      id: mealTypeId,
+      id: vegetarian,
       schoolId: SCHOOL_ID,
       name: 'Vegetariana',
       normalizedName: 'vegetariana',
       color: 'blue',
+    },
+  });
+  await testPrisma.mealType.create({
+    data: {
+      id: glutenFree,
+      schoolId: SCHOOL_ID,
+      name: 'Sin gluten',
+      normalizedName: 'sin gluten',
+      color: 'orange',
     },
   });
   const student = async (
@@ -107,6 +119,7 @@ async function seedWorld(): Promise<World> {
     classId: string,
     cafeteria: boolean,
     scholarship: boolean | null,
+    mealTypeId: string | null,
   ) => {
     const id = nextId();
     await testPrisma.student.create({
@@ -129,10 +142,12 @@ async function seedWorld(): Promise<World> {
     classA,
     classB,
     courseId,
-    ana: await student('Ana', 'Zapata', classA, true, true),
-    luis: await student('Luis', 'Abad', classA, true, false),
-    pablo: await student('Pablo', 'Mora', classA, false, null),
-    zoe: await student('Zoe', 'López', classB, true, false),
+    vegetarian,
+    glutenFree,
+    ana: await student('Ana', 'Zapata', classA, true, true, vegetarian),
+    luis: await student('Luis', 'Abad', classA, true, false, null),
+    pablo: await student('Pablo', 'Mora', classA, false, null, glutenFree),
+    zoe: await student('Zoe', 'López', classB, true, false, vegetarian),
   };
 }
 
@@ -161,7 +176,7 @@ const save = (
 
 describe('PrismaDiningAttendanceRepository', () => {
   describe('getPanel', () => {
-    it('lists the students of the class with dining by surname, with the scholarship and without marks', async () => {
+    it('lists the students of the class with dining by surname, with their meal type and without marks', async () => {
       const panel = await attendance.getPanel(SCHOOL_ID, world.classA, TODAY, TODAY);
 
       expect(panel).toMatchObject({
@@ -177,7 +192,7 @@ describe('PrismaDiningAttendanceRepository', () => {
           id: world.luis,
           firstName: 'Luis',
           lastName: 'Abad',
-          scholarship: false,
+          mealType: null,
           attended: false,
           added: false,
         },
@@ -185,22 +200,65 @@ describe('PrismaDiningAttendanceRepository', () => {
           id: world.ana,
           firstName: 'Ana',
           lastName: 'Zapata',
-          scholarship: true,
+          mealType: { id: world.vegetarian, name: 'Vegetariana', color: 'blue' },
           attended: false,
           added: false,
         },
       ]);
       expect(panel.addableStudents).toEqual([
-        { id: world.pablo, firstName: 'Pablo', lastName: 'Mora' },
+        {
+          id: world.pablo,
+          firstName: 'Pablo',
+          lastName: 'Mora',
+          mealType: { id: world.glutenFree, name: 'Sin gluten', color: 'orange' },
+        },
       ]);
     });
 
-    it('never carries the food type or the observations', async () => {
+    it('never carries the scholarship, the food type or the observations', async () => {
       const panel = await attendance.getPanel(SCHOOL_ID, world.classA, TODAY, TODAY);
 
-      expect(JSON.stringify(panel)).not.toMatch(
-        /Vegetariana|Diabetes|foodType|mealType|observations/,
-      );
+      expect(JSON.stringify(panel)).not.toMatch(/scholarship|foodType|observations|Diabetes/);
+    });
+
+    it('carries the current name and color of the meal type', async () => {
+      await testPrisma.mealType.update({
+        where: { id: world.vegetarian },
+        data: { color: 'teal' },
+      });
+
+      const panel = await attendance.getPanel(SCHOOL_ID, world.classA, TODAY, TODAY);
+
+      expect(panel.students.find(({ id }) => id === world.ana)?.mealType).toEqual({
+        id: world.vegetarian,
+        name: 'Vegetariana',
+        color: 'teal',
+      });
+    });
+
+    it('keeps the meal type of a student added without dining, before and after saving', async () => {
+      const { panel } = await save({ changes: [{ studentId: world.pablo, attended: true }] });
+
+      expect(panel.addableStudents).toEqual([]);
+      expect(panel.students.find(({ id }) => id === world.pablo)).toMatchObject({
+        added: true,
+        attended: true,
+        mealType: { id: world.glutenFree, name: 'Sin gluten', color: 'orange' },
+      });
+    });
+
+    it('shows the meal type of a student who has a row in the list but is now in another class', async () => {
+      await save({ changes: [{ studentId: world.ana, attended: true }] });
+      await testPrisma.student.update({
+        where: { id: world.ana },
+        data: { classId: world.classB },
+      });
+
+      const panel = await attendance.getPanel(SCHOOL_ID, world.classA, TODAY, TODAY);
+
+      expect(panel.students.find(({ id }) => id === world.ana)?.mealType).toMatchObject({
+        name: 'Vegetariana',
+      });
     });
 
     it.each([

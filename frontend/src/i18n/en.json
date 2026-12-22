@@ -2105,7 +2105,6 @@
         "saved": "List saved at {{time}}",
         "notSaved": "Attendance has not been taken yet.",
         "studentsTitle": "Students",
-        "scholarship": "Scholarship",
         "added": "Added",
         "remove": "Remove",
         "removeNamed": "Remove {{name}} from the list",

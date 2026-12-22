@@ -1055,7 +1055,7 @@ describe('generated API types', () => {
       id: string;
       firstName: string;
       lastName: string;
-      scholarship: boolean;
+      mealType: Schemas['StudentMealType'] | null;
       attended: boolean;
       added: boolean;
     }>();
@@ -1063,6 +1063,7 @@ describe('generated API types', () => {
       id: string;
       firstName: string;
       lastName: string;
+      mealType: Schemas['StudentMealType'] | null;
     }>();
     expectTypeOf<Schemas['DiningAttendance']>().toEqualTypeOf<{
       date: string;

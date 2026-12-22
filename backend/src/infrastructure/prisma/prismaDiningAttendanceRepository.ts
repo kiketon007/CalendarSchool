@@ -238,15 +238,23 @@ export class PrismaDiningAttendanceRepository implements DiningAttendanceReposit
     });
     const rows = new Map((list?.attendances ?? []).map((row) => [row.studentId, row]));
 
-    // Los de la clase (con comedor o con fila) y los que tienen fila aunque hoy estén en otra clase.
+    // Los de la clase (con comedor o con fila) y los que tienen fila aunque hoy estén en otra clase. El tipo
+    // de comida se lee con la misma consulta (nombre y color de hoy) y se muestra también sin comedor.
+    const select = {
+      id: true,
+      firstName: true,
+      lastName: true,
+      cafeteria: true,
+      mealType: { select: { id: true, name: true, color: true } },
+    } as const;
     const inClass = await reader.student.findMany({
       where: { schoolId, classId: schoolClass.id },
-      select: { id: true, firstName: true, lastName: true, cafeteria: true, scholarship: true },
+      select,
     });
     const known = new Set(inClass.map((student) => student.id));
     const elsewhere = await reader.student.findMany({
       where: { schoolId, id: { in: [...rows.keys()].filter((id) => !known.has(id)) } },
-      select: { id: true, firstName: true, lastName: true, cafeteria: true, scholarship: true },
+      select,
     });
 
     const students: AttendanceStudent[] = [...inClass, ...elsewhere]
@@ -255,14 +263,14 @@ export class PrismaDiningAttendanceRepository implements DiningAttendanceReposit
         id: student.id,
         firstName: student.firstName,
         lastName: student.lastName,
-        scholarship: student.cafeteria && student.scholarship === true,
+        mealType: student.mealType,
         attended: rows.get(student.id)?.attended ?? false,
         added: rows.get(student.id)?.added ?? false,
       }))
       .sort(byName);
     const addableStudents: AddableStudent[] = inClass
       .filter((student) => !student.cafeteria && !rows.has(student.id))
-      .map(({ id, firstName, lastName }) => ({ id, firstName, lastName }))
+      .map(({ id, firstName, lastName, mealType }) => ({ id, firstName, lastName, mealType }))
       .sort(byName);
 
     return {

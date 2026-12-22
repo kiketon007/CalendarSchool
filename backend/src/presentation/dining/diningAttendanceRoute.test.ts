@@ -29,12 +29,12 @@ const PANEL: DiningAttendancePanel = {
       id: 'student-1',
       firstName: 'Ana',
       lastName: 'García',
-      scholarship: true,
+      mealType: { id: 'meal-type-1', name: 'Sin gluten', color: 'orange' },
       attended: true,
       added: false,
     },
   ],
-  addableStudents: [{ id: 'student-2', firstName: 'Luis', lastName: 'Pérez' }],
+  addableStudents: [{ id: 'student-2', firstName: 'Luis', lastName: 'Pérez', mealType: null }],
 };
 
 function identityWith(role: UserRole): AuthenticatedUser {
@@ -216,14 +216,14 @@ describe('dining attendance routes', () => {
       });
     });
 
-    it('serializes the panel with dates as text and without the food type or the observations', async () => {
+    it('serializes the panel with dates as text and without the scholarship, the food type or the observations', async () => {
       const response = await send(OPERATIONS[1] as (typeof OPERATIONS)[number]);
 
       expect(response.body.data.attendance).toEqual({
         ...PANEL,
         savedAt: '2026-11-10T09:12:00.000Z',
       });
-      expect(JSON.stringify(response.body)).not.toMatch(/foodType|observations/);
+      expect(JSON.stringify(response.body)).not.toMatch(/scholarship|foodType|observations/);
     });
   });
 

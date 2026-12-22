@@ -68,7 +68,7 @@ span.cs-dining-day {
 }
 
 // Asistencia del comedor (US-COMEDOR-2): una fila por alumno, con la casilla grande para pulsarla con el
-// dedo. La beca se distingue por el fondo y además por la insignia «Beca»: el color nunca es la única pista.
+// dedo. El tipo de comida (US-COMEDOR-9) es un chip con su nombre escrito: el color nunca es la única pista.
 .cs-attendance-row {
   align-items: center;
   border: 1px solid var(--bs-border-color);
@@ -89,6 +89,13 @@ span.cs-dining-day {
   }
 }
 
-.cs-attendance-row--scholarship {
-  background-color: var(--bs-warning-bg-subtle);
+// El chip del tipo de comida: el fondo, el texto y el borde van en línea (paleta de las asignaturas, AA).
+.cs-meal-type-chip {
+  border: 1px solid;
+  border-radius: 1rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.4;
+  max-width: 100%;
+  padding: 0.125rem 0.625rem;
 }

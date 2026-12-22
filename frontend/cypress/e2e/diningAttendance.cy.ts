@@ -1,8 +1,15 @@
 import es from '../../src/i18n/es.json';
+import { SUBJECT_COLOR_STYLES } from '../../src/utils/subjectColors';
 
 const PASSWORD = 'Secreta123!';
 const texts = es.dining;
 const panel = texts.attendance.panel;
+
+/** `#rrggbb` como lo devuelve el navegador al leer un estilo calculado. */
+function rgbOf(hex: string): string {
+  const value = Number.parseInt(hex.slice(1), 16);
+  return `rgb(${value >> 16}, ${(value >> 8) & 255}, ${value & 255})`;
+}
 
 /** Cada ejecución del E2E parte de una base vacía; los datos únicos evitan choques entre tests. */
 const runId = Date.now();
@@ -69,11 +76,17 @@ interface World {
   classId: string;
   /** El día laborable anterior a hoy, para corregir como administrador. */
   past: string;
+  /** Datos para cambiar alumnos y tipos de comida por la API desde un test. */
+  courseId: string;
+  students: Record<'ana' | 'luis' | 'pablo', string>;
+  headers: { Authorization: string };
 }
 
 /**
- * Un colegio con un curso de una clase (Ana con beca y Luis con comedor, Pablo sin él) y un calendario que
- * incluye el «hoy» del backend, creados por la API con la sesión del navegador.
+ * Un colegio con un curso de una clase, dos tipos de comida (el primero, «Sin gluten», es azul; el segundo,
+ * «Vegetariana», índigo) y un calendario que incluye el «hoy» del backend, creados por la API con la sesión
+ * del navegador: Ana con comedor, beca y «Sin gluten», Luis con comedor y sin tipo, y Pablo sin comedor y con
+ * «Vegetariana» (que conserva al dejar el comedor).
  */
 function seedSchool(use: (world: World) => void) {
   withAccessToken((accessToken) => {
@@ -92,24 +105,48 @@ function seedSchool(use: (world: World) => void) {
           }
         ).data.course;
         const classId = course.classes[0]?.id ?? '';
-        const students: [string, string, boolean, boolean?][] = [
-          ['Ana', 'Zapata', true, true],
-          ['Luis', 'Abad', true, false],
-          ['Pablo', 'Mora', false],
-        ];
-        for (const [firstName, lastName, cafeteria, scholarship] of students) {
-          cy.request({
-            method: 'POST',
-            url: '/api/students',
-            headers,
-            body: {
-              firstName,
-              lastName,
-              courseId: course.id,
-              classId,
-              cafeteria,
-              ...(scholarship === undefined ? {} : { scholarship }),
+        const mealTypeIds: Record<string, string> = {};
+        for (const name of ['Sin gluten', 'Vegetariana']) {
+          cy.request({ method: 'POST', url: '/api/meal-types', headers, body: { name } }).then(
+            (response) => {
+              mealTypeIds[name] = (
+                response.body as { data: { mealType: { id: string } } }
+              ).data.mealType.id;
             },
+          );
+        }
+        const studentIds = {} as World['students'];
+        const students: ['ana' | 'luis' | 'pablo', string, string, boolean, boolean, string?][] = [
+          ['ana', 'Ana', 'Zapata', true, true, 'Sin gluten'],
+          ['luis', 'Luis', 'Abad', true, false],
+          ['pablo', 'Pablo', 'Mora', true, false, 'Vegetariana'],
+        ];
+        for (const [key, firstName, lastName, cafeteria, scholarship, mealType] of students) {
+          cy.then(() => {
+            const person = { firstName, lastName, courseId: course.id, classId };
+            cy.request({
+              method: 'POST',
+              url: '/api/students',
+              headers,
+              body: {
+                ...person,
+                cafeteria,
+                scholarship,
+                ...(mealType === undefined ? {} : { mealTypeId: mealTypeIds[mealType] }),
+              },
+            }).then((created) => {
+              const id = (created.body as { data: { student: { id: string } } }).data.student.id;
+              studentIds[key] = id;
+              if (key === 'pablo') {
+                // Sin comedor conserva el tipo de comida (US-CONFIG-MEALS_c): así se puede añadir a la lista.
+                cy.request({
+                  method: 'PUT',
+                  url: `/api/students/${id}`,
+                  headers,
+                  body: { ...person, cafeteria: false },
+                });
+              }
+            });
           });
         }
         cy.request({
@@ -125,7 +162,15 @@ function seedSchool(use: (world: World) => void) {
         }).then((calendarResponse) => {
           const calendarId = (calendarResponse.body as { data: { calendar: { id: string } } }).data
             .calendar.id;
-          use({ today, calendarId, classId, past: previousWeekday(today) });
+          use({
+            today,
+            calendarId,
+            classId,
+            past: previousWeekday(today),
+            courseId: course.id,
+            students: studentIds,
+            headers,
+          });
         });
       });
     });
@@ -177,8 +222,18 @@ describe('dining attendance', () => {
       cy.location('pathname').should('equal', `/comedor/asistencia/${classId}`);
       cy.contains(texts.attendance.panel.notSaved).should('be.visible');
       count().should('contain', '0 de 2');
-      cy.contains('li', 'Ana Zapata').should('contain', panel.scholarship);
-      cy.contains('li', 'Luis Abad').should('not.contain', panel.scholarship);
+      // El tipo de comida, con su color y su nombre escrito; sin tipo no hay chip; y ya no hay beca.
+      cy.contains('li', 'Ana Zapata').within(() => {
+        cy.contains('Sin gluten').should(
+          'have.css',
+          'background-color',
+          rgbOf(SUBJECT_COLOR_STYLES.blue.background),
+        );
+        cy.get('input[type="checkbox"]').should('have.attr', 'aria-describedby');
+      });
+      cy.contains('li', 'Luis Abad').should('have.text', 'Luis Abad');
+      cy.get('.cs-attendance-row').should('not.contain', 'Beca');
+      cy.get('.cs-attendance-row--scholarship').should('not.exist');
       cy.contains('button', panel.markAll).click();
       checkbox('Luis Abad').uncheck();
       count().should('contain', '1 de 2');
@@ -223,6 +278,10 @@ describe('dining attendance', () => {
         });
       cy.contains('button', panel.addSubmit).click();
       cy.contains('li', 'Pablo Mora').should('contain', panel.added);
+      // Un alumno sin comedor también muestra su tipo, antes y después de guardar.
+      cy.contains('li', 'Pablo Mora')
+        .contains('Vegetariana')
+        .should('have.css', 'background-color', rgbOf(SUBJECT_COLOR_STYLES.indigo.background));
       checkbox('Pablo Mora').should('be.checked');
       count().should('contain', '1 de 3');
       saveButton().click();
@@ -230,10 +289,45 @@ describe('dining attendance', () => {
 
       cy.reload();
       cy.contains('li', 'Pablo Mora').should('contain', panel.added);
+      cy.contains('li', 'Pablo Mora').should('contain', 'Vegetariana');
       cy.contains('button', 'Quitar').click();
       saveButton().click();
       cy.contains(panel.savedNotice).should('be.visible');
       cy.contains('li', 'Pablo Mora').should('not.exist');
+    });
+  });
+
+  it('shows an administrator the same meal types, and still no scholarship', () => {
+    registerViaApi(uniqueAdmin());
+    seedSchool(({ classId }) => {
+      cy.visit(`/comedor/asistencia/${classId}`);
+
+      cy.contains('li', 'Ana Zapata').should('contain', 'Sin gluten');
+      cy.contains('li', 'Luis Abad').should('have.text', 'Luis Abad');
+      cy.get('.cs-attendance-row').should('not.contain', 'Beca');
+    });
+  });
+
+  it('follows the color of the meal type when the administrator changes it', () => {
+    registerViaApi(uniqueAdmin());
+    seedSchool(({ classId, headers }) => {
+      cy.request({ url: '/api/meal-types', headers }).then((response) => {
+        const types = (response.body as { data: { mealTypes: { id: string; name: string }[] } })
+          .data.mealTypes;
+        const glutenFree = types.find(({ name }) => name === 'Sin gluten')?.id ?? '';
+        cy.request({
+          method: 'PATCH',
+          url: `/api/meal-types/${glutenFree}`,
+          headers,
+          body: { color: 'orange' },
+        });
+      });
+
+      cy.visit(`/comedor/asistencia/${classId}`);
+
+      cy.contains('li', 'Ana Zapata')
+        .contains('Sin gluten')
+        .should('have.css', 'background-color', rgbOf(SUBJECT_COLOR_STYLES.orange.background));
     });
   });
 
@@ -289,11 +383,36 @@ describe('dining attendance', () => {
     });
   });
 
-  it('draws the panel at 360 px without horizontal scrolling and with comfortable checkboxes', () => {
+  it('draws the panel at 360 px without horizontal scrolling, with comfortable checkboxes and a 100-character meal type', () => {
     cy.viewport(360, 740);
     registerViaApi(uniqueAdmin());
-    seedSchool(({ classId }) => {
+    seedSchool(({ classId, courseId, students, headers }) => {
+      const longName = 'x'.repeat(100);
+      cy.request({
+        method: 'POST',
+        url: '/api/meal-types',
+        headers,
+        body: { name: longName },
+      }).then((response) => {
+        const mealTypeId = (response.body as { data: { mealType: { id: string } } }).data.mealType
+          .id;
+        cy.request({
+          method: 'PUT',
+          url: `/api/students/${students.luis}`,
+          headers,
+          body: {
+            firstName: 'Luis',
+            lastName: 'Abad',
+            courseId,
+            classId,
+            cafeteria: true,
+            scholarship: false,
+            mealTypeId,
+          },
+        });
+      });
       cy.visit(`/comedor/asistencia/${classId}`);
+      cy.contains('li', 'Luis Abad').should('contain', longName);
 
       count().should('be.visible');
       cy.get('.cs-attendance-row').each(($row) => {

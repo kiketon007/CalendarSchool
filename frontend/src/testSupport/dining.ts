@@ -94,7 +94,24 @@ export const courses: Course[] = [
   },
 ];
 
-/** El panel de hoy de «1º Primaria · A»: dos alumnos de comedor (Ana con beca) y Pablo por añadir. */
+/** Tipo «Sin gluten» (naranja) del catálogo: el de Ana. */
+export const GLUTEN_FREE = {
+  id: '0192f5a0-0000-7000-8000-0000000000f1',
+  name: 'Sin gluten',
+  color: 'orange',
+} as const;
+
+/** Tipo «Vegetariana» (azul) del catálogo: el de Pablo, que no tiene comedor. */
+export const VEGETARIAN = {
+  id: '0192f5a0-0000-7000-8000-0000000000f2',
+  name: 'Vegetariana',
+  color: 'blue',
+} as const;
+
+/**
+ * El panel de hoy de «1º Primaria · A»: dos alumnos de comedor (Ana, con «Sin gluten»; Luis, sin tipo) y Pablo,
+ * sin comedor y con «Vegetariana», por añadir.
+ */
 export function attendanceOf(overrides: Partial<DiningAttendance> = {}): DiningAttendance {
   return {
     date: '2026-11-10',
@@ -108,7 +125,7 @@ export function attendanceOf(overrides: Partial<DiningAttendance> = {}): DiningA
         id: LUIS_ID,
         firstName: 'Luis',
         lastName: 'Abad',
-        scholarship: false,
+        mealType: null,
         attended: false,
         added: false,
       },
@@ -116,12 +133,12 @@ export function attendanceOf(overrides: Partial<DiningAttendance> = {}): DiningA
         id: ANA_ID,
         firstName: 'Ana',
         lastName: 'Zapata',
-        scholarship: true,
+        mealType: GLUTEN_FREE,
         attended: false,
         added: false,
       },
     ],
-    addableStudents: [{ id: PABLO_ID, firstName: 'Pablo', lastName: 'Mora' }],
+    addableStudents: [{ id: PABLO_ID, firstName: 'Pablo', lastName: 'Mora', mealType: VEGETARIAN }],
     ...overrides,
   };
 }

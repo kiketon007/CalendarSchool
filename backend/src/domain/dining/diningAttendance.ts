@@ -1,3 +1,4 @@
+import type { StudentMealType } from '../student/student.js';
 import type { IsoDate } from '../time/isoDate.js';
 import type { DiningDayStatus } from './diningDayStatus.js';
 
@@ -6,8 +7,11 @@ export interface AttendanceStudent {
   readonly id: string;
   readonly firstName: string;
   readonly lastName: string;
-  /** Cierto solo si hoy tiene comedor y beca. */
-  readonly scholarship: boolean;
+  /**
+   * Tipo de comida de la ficha con su nombre y su color de hoy, o `null` (US-COMEDOR-9). Se muestra también
+   * sin comedor, porque el tipo se conserva. Relacionado con un alumno es un dato sensible: nunca va al log.
+   */
+  readonly mealType: StudentMealType | null;
   readonly attended: boolean;
   /** No tenía comedor cuando entró en la lista del día. */
   readonly added: boolean;
@@ -18,6 +22,8 @@ export interface AddableStudent {
   readonly id: string;
   readonly firstName: string;
   readonly lastName: string;
+  /** El mismo tipo que tendrá al añadirlo a la lista (dato sensible). */
+  readonly mealType: StudentMealType | null;
 }
 
 export interface NamedReference {
