@@ -3832,6 +3832,14 @@ export interface components {
             attendees: number;
             costCents: number;
         };
+        /**
+         * @description Los asistentes de un día con un tipo de comida, el de la ficha del alumno hoy. Un alumno sin tipo, o cuya
+         *     ficha se borró, cuenta en la fila con `mealType` nulo. Es un dato sensible cuando se relaciona con un alumno
+         */
+        DiningReportDayMealType: {
+            mealType: null | components["schemas"]["StudentMealType"];
+            attendees: number;
+        };
         DiningReportDay: {
             date: components["schemas"]["IsoDate"];
             status: components["schemas"]["DiningReportDayStatus"];
@@ -3841,6 +3849,12 @@ export interface components {
             costCents: number;
             /** @description El desglose por clase, solo cuando el rango es un solo día; `null` en los demás */
             classes: null | components["schemas"]["DiningReportDayClass"][];
+            /**
+             * @description Los asistentes por tipo de comida, solo cuando el rango es un solo día; `null` en los demás. Solo los
+             *     tipos con algún asistente, por nombre (castellano), y al final los que no tienen tipo (`mealType` nulo).
+             *     La suma de sus `attendees` es la de `attendees` del día
+             */
+            mealTypes: null | components["schemas"]["DiningReportDayMealType"][];
         };
         DiningReportClass: {
             /** Format: uuid */

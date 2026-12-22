@@ -78,6 +78,7 @@ describe('GetDiningReport', () => {
     getData.mockResolvedValue({
       lists: [],
       classes: [{ id: 'class-a', name: 'A', courseName: '1º Primaria', createdOn: '2026-09-01' }],
+      mealTypes: null,
     });
     repository = new InMemoryDiningRepository(TODAY);
     const calendar = await repository.create('school-1', {
@@ -115,6 +116,7 @@ describe('GetDiningReport', () => {
         },
       ],
       classes: [{ id: 'class-a', name: 'A', courseName: '1º Primaria', createdOn: '2026-09-01' }],
+      mealTypes: [],
     });
 
     const report = await run({ from: '2026-11-09', to: '2026-11-09' });
@@ -128,6 +130,26 @@ describe('GetDiningReport', () => {
       costCents: 1950,
     });
     expect(report.totals).toMatchObject({ attendees: 3, costCents: 1950 });
+  });
+
+  it('puts the attendees by meal type of the repository on the day of a single-day range', async () => {
+    getData.mockResolvedValue({
+      lists: [],
+      classes: [],
+      mealTypes: [
+        { mealType: null, attendees: 2 },
+        { mealType: { id: 'm1', name: 'Vegetariana', color: 'green' }, attendees: 1 },
+      ],
+    });
+
+    const day = await run({ from: '2026-11-09', to: '2026-11-09' });
+    const month = await run({ from: '2026-11-09', to: '2026-11-10' });
+
+    expect(day.days[0]?.mealTypes).toEqual([
+      { mealType: { id: 'm1', name: 'Vegetariana', color: 'green' }, attendees: 1 },
+      { mealType: null, attendees: 2 },
+    ]);
+    expect(month.days.every(({ mealTypes }) => mealTypes === null)).toBe(true);
   });
 
   it('reports an archived calendar like an active one', async () => {

@@ -1,8 +1,13 @@
-import type { ReportClass, ReportList } from '../../domain/dining/diningReport.js';
+import type {
+  ReportClass,
+  ReportList,
+  ReportMealTypeCount,
+} from '../../domain/dining/diningReport.js';
 import type {
   DiningReportData,
   DiningReportRepository,
 } from '../../domain/dining/diningReportRepository.js';
+import type { SubjectColor } from '../../domain/subject/subject.js';
 import type { IsoDate } from '../../domain/time/isoDate.js';
 import type { PrismaClient } from './createPrismaClient.js';
 import { translateDatabaseErrors } from './translateDatabaseErrors.js';
@@ -32,11 +37,22 @@ interface ListRow {
   attendees: number;
 }
 
+interface MealTypeRow {
+  id: string | null;
+  name: string | null;
+  color: SubjectColor | null;
+  attendees: number;
+}
+
 /**
  * Lectura del informe del comedor en PostgreSQL. Los asistentes de cada lista se cuentan en la base de datos,
  * con un `GROUP BY` sobre el índice (`calendar_id`, `date`) y la clave primaria de `dining_attendances`: un
  * calendario completo son unas miles de filas agregadas y la aplicación nunca lee las asistencias una a una.
  * Cuenta también a los alumnos añadidos y a los ya borrados (la fila conserva su identificador).
+ *
+ * Si el rango es un único día, una segunda consulta agregada cuenta esas mismas asistencias por el tipo de
+ * comida de la ficha de hoy (US-COMEDOR-11): una ficha borrada, de otro colegio o sin tipo cae en el grupo sin
+ * tipo, así que la suma de los grupos es siempre la de los asistentes del día.
  */
 export class PrismaDiningReportRepository implements DiningReportRepository {
   constructor(private readonly prisma: PrismaClient) {}
@@ -48,7 +64,7 @@ export class PrismaDiningReportRepository implements DiningReportRepository {
     to: IsoDate,
   ): Promise<DiningReportData> {
     return translateDatabaseErrors(async () => {
-      const [rows, classRows] = await Promise.all([
+      const [rows, classRows, mealTypeRows] = await Promise.all([
         this.prisma.$queryRaw<ListRow[]>`
           SELECT l.date, l.class_id, l.class_name, l.course_name,
                  COALESCE(count(a.student_id) FILTER (WHERE a.attended), 0)::int AS attendees
@@ -62,6 +78,7 @@ export class PrismaDiningReportRepository implements DiningReportRepository {
           where: { course: { schoolId } },
           select: { id: true, name: true, createdAt: true, course: { select: { name: true } } },
         }),
+        from === to ? this.countByMealType(schoolId, calendarId, from) : Promise.resolve(null),
       ]);
 
       const lists: ReportList[] = rows.map((row) => ({
@@ -77,7 +94,34 @@ export class PrismaDiningReportRepository implements DiningReportRepository {
         courseName: schoolClass.course.name,
         createdOn: madridDay.format(schoolClass.createdAt),
       }));
-      return { lists, classes };
+      const mealTypes: ReportMealTypeCount[] | null =
+        mealTypeRows === null
+          ? null
+          : mealTypeRows.map((row) => ({
+              mealType:
+                row.id === null || row.name === null || row.color === null
+                  ? null
+                  : { id: row.id, name: row.name, color: row.color },
+              attendees: row.attendees,
+            }));
+      return { lists, classes, mealTypes };
     });
+  }
+
+  private countByMealType(
+    schoolId: string,
+    calendarId: string,
+    day: IsoDate,
+  ): Promise<MealTypeRow[]> {
+    return this.prisma.$queryRaw<MealTypeRow[]>`
+      SELECT mt.id, mt.name, mt.color::text AS color, count(*)::int AS attendees
+      FROM dining_attendance_lists l
+      JOIN dining_attendances a ON a.list_id = l.id AND a.attended
+      LEFT JOIN students s ON s.id = a.student_id AND s.school_id = l.school_id
+      LEFT JOIN meal_types mt ON mt.id = s.meal_type_id AND mt.school_id = l.school_id
+      WHERE l.school_id = ${schoolId}::uuid
+        AND l.calendar_id = ${calendarId}::uuid
+        AND l.date = ${toDate(day)}::date
+      GROUP BY mt.id, mt.name, mt.color`;
   }
 }

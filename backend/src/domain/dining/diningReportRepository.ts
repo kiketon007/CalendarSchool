@@ -1,5 +1,5 @@
 import type { IsoDate } from '../time/isoDate.js';
-import type { ReportClass, ReportList } from './diningReport.js';
+import type { ReportClass, ReportList, ReportMealTypeCount } from './diningReport.js';
 
 /** Lo que el informe necesita de la base de datos, además del calendario. */
 export interface DiningReportData {
@@ -7,6 +7,11 @@ export interface DiningReportData {
   readonly lists: readonly ReportList[];
   /** Todas las clases del colegio con su curso y el día de su creación en hora de Madrid. */
   readonly classes: readonly ReportClass[];
+  /**
+   * Los asistentes del día por tipo de comida (el de la ficha de hoy), solo si el rango es un único día; `null`
+   * en los demás. Los que no tienen tipo, o cuya ficha se borró, van con `mealType: null`.
+   */
+  readonly mealTypes: readonly ReportMealTypeCount[] | null;
 }
 
 /**

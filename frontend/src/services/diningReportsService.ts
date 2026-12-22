@@ -1,9 +1,11 @@
 import type { components } from '../api/generated/schema';
 import type { AuthorizedFetch } from '../session/authorizedFetch';
 import { errorCodeOf, fieldErrorsOf, isRecord, readJson } from './httpResponse';
+import { isStudentMealType } from './studentsService';
 
 export type DiningReport = components['schemas']['DiningReport'];
 export type DiningReportDay = components['schemas']['DiningReportDay'];
+export type DiningReportDayMealType = components['schemas']['DiningReportDayMealType'];
 export type DiningReportDayClass = components['schemas']['DiningReportDayClass'];
 export type DiningReportClass = components['schemas']['DiningReportClass'];
 export type DiningReportDayStatus = components['schemas']['DiningReportDayStatus'];
@@ -63,6 +65,15 @@ function isDayClass(value: unknown): value is DiningReportDayClass {
   );
 }
 
+/** Los asistentes de un día con un tipo de comida (el de la ficha hoy) o, con `mealType` nulo, sin tipo. */
+function isDayMealType(value: unknown): value is DiningReportDayMealType {
+  return (
+    isRecord(value) &&
+    (value.mealType === null || isStudentMealType(value.mealType)) &&
+    isCount(value.attendees)
+  );
+}
+
 function isDay(value: unknown): value is DiningReportDay {
   return (
     isRecord(value) &&
@@ -72,7 +83,10 @@ function isDay(value: unknown): value is DiningReportDay {
     isCount(value.attendees) &&
     isCount(value.priceCents) &&
     isCount(value.costCents) &&
-    (value.classes === null || (Array.isArray(value.classes) && value.classes.every(isDayClass)))
+    (value.classes === null || (Array.isArray(value.classes) && value.classes.every(isDayClass))) &&
+    // Obligatorio en la respuesta: la lista de un informe de un día o `null` en los demás.
+    (value.mealTypes === null ||
+      (Array.isArray(value.mealTypes) && value.mealTypes.every(isDayMealType)))
   );
 }
 

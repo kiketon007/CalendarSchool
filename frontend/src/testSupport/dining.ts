@@ -165,6 +165,7 @@ export function reportOf(overrides: Partial<DiningReport> = {}): DiningReport {
         priceCents: 650,
         costCents: 11700,
         classes: null,
+        mealTypes: null,
       },
       {
         date: '2026-11-10',
@@ -173,6 +174,7 @@ export function reportOf(overrides: Partial<DiningReport> = {}): DiningReport {
         priceCents: 700,
         costCents: 3500,
         classes: null,
+        mealTypes: null,
       },
       {
         date: '2026-11-11',
@@ -181,6 +183,7 @@ export function reportOf(overrides: Partial<DiningReport> = {}): DiningReport {
         priceCents: 700,
         costCents: 0,
         classes: null,
+        mealTypes: null,
       },
       {
         date: '2026-11-12',
@@ -189,6 +192,7 @@ export function reportOf(overrides: Partial<DiningReport> = {}): DiningReport {
         priceCents: 700,
         costCents: 2800,
         classes: null,
+        mealTypes: null,
       },
       {
         date: '2026-11-13',
@@ -197,6 +201,7 @@ export function reportOf(overrides: Partial<DiningReport> = {}): DiningReport {
         priceCents: 700,
         costCents: 0,
         classes: null,
+        mealTypes: null,
       },
     ],
     classes: [
@@ -289,6 +294,7 @@ export function calendarReportOf(overrides: Partial<DiningReport> = {}): DiningR
     priceCents: 650,
     costCents,
     classes: null,
+    mealTypes: null,
   });
   return {
     ...base,

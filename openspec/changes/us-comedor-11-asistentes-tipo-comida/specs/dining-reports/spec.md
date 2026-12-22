@@ -109,7 +109,7 @@ Los tests E2E MUST cubrir que un `ADMIN`, con alumnos de dos tipos de comida y o
 - abre «Día», ve la sección «Por tipo de comida» con las cifras y los colores, y comprueba que suman los asistentes del día;
 - exporta y el documento lleva la misma tabla;
 - en «Mes» no ve la sección;
-- a 360 px la página no se desplaza en horizontal y `axe` no encuentra violaciones.
+- a 360 px la página no se desplaza en horizontal (la ausencia de violaciones de `axe` con los 12 colores la cubren los tests de componente).
 
 #### Scenario: Recorrido del administrador
 - **GIVEN** un día con asistentes de «Sin gluten», de «Vegetariana» y sin tipo
