@@ -4,7 +4,7 @@
 TBD - created by archiving change us-config-meals. Update Purpose after archive.
 ## Requirements
 ### Requirement: Consulta de los tipos de comida del colegio
-`GET /api/meal-types` MUST devolver `200` con `{ success: true, data: { mealTypes: MealType[] } }`, donde cada `MealType` es `{ id, name, color, createdAt }` (`color` es una clave de la paleta `SubjectColor`: `blue`, `indigo`, `purple`, `pink`, `red`, `orange`, `yellow`, `green`, `teal`, `cyan`, `brown` o `gray`), solo con los tipos del colegio de la sesión (el colegio sale siempre del token) y ordenados alfabéticamente por `name` según las reglas del castellano: sin distinguir mayúsculas, con la «ñ» tras la «n» y las vocales con tilde junto a la suya. El orden MUST darlo el backend, no la intercalación de la base de datos, para que sea el mismo en todos los entornos; a igual nombre según esas reglas, desempata el `id`. Solo un `ADMIN` puede consultarlos: un `MEMBER` MUST recibir `403 FORBIDDEN` y una petición sin sesión válida, `401`. Un colegio sin tipos MUST recibir una lista vacía.
+`GET /api/meal-types` MUST devolver `200` con `{ success: true, data: { mealTypes: MealType[] } }`, donde cada `MealType` es `{ id, name, color, createdAt }` (`color` es una clave de la paleta `SubjectColor`: `blue`, `indigo`, `purple`, `pink`, `red`, `orange`, `yellow`, `green`, `teal`, `cyan`, `brown` o `gray`), solo con los tipos del colegio de la sesión (el colegio sale siempre del token) y ordenados alfabéticamente por `name` según las reglas del castellano: sin distinguir mayúsculas, con la «ñ» tras la «n» y las vocales con tilde junto a la suya. El orden MUST darlo el backend, no la intercalación de la base de datos, para que sea el mismo en todos los entornos; a igual nombre según esas reglas, desempata el `id`. Los dos roles (`ADMIN` y `MEMBER`) pueden consultarlos, porque los dos editan alumnos y eligen su tipo de comida (US-CONFIG-MEALS_c); dar de alta un tipo y cambiar su color siguen siendo solo del `ADMIN`. Una petición sin sesión válida MUST recibir `401`. Un colegio sin tipos MUST recibir una lista vacía.
 
 #### Scenario: Listado ordenado
 - **GIVEN** un `ADMIN` cuyo colegio tiene «Vegetariana», «halal» y «Sin gluten»
@@ -30,9 +30,10 @@ TBD - created by archiving change us-config-meals. Update Purpose after archive.
 - **WHEN** un `ADMIN` del colegio A pide la lista
 - **THEN** solo recibe «Halal»
 
-#### Scenario: Un miembro no puede consultarlos
-- **WHEN** un `MEMBER` pide `GET /api/meal-types`
-- **THEN** recibe `403` con `error.code` `FORBIDDEN`
+#### Scenario: Un miembro también los consulta
+- **GIVEN** un colegio con «Halal» y «Vegetariana»
+- **WHEN** un `MEMBER` del colegio pide `GET /api/meal-types`
+- **THEN** recibe `200` con «Halal» y «Vegetariana», con su color, en el mismo orden que un `ADMIN`
 
 #### Scenario: Sin sesión
 - **WHEN** se pide `GET /api/meal-types` sin un access token válido
@@ -225,14 +226,6 @@ Con 12 tipos en la lista, el campo y el botón «Añadir» MUST estar deshabilit
 - **GIVEN** la lista muestra 11 tipos, pero otro administrador ya ha añadido el duodécimo
 - **WHEN** el `ADMIN` añade «Kosher» y la API responde `409 MEAL_TYPE_LIMIT_REACHED`
 - **THEN** ve el aviso del máximo como alerta, el campo conserva «Kosher», la lista se vuelve a pedir y muestra los 12 tipos, y el formulario queda deshabilitado
-
-### Requirement: Los tipos de comida no cambian la ficha del alumno
-Mientras ninguna historia enlace el catálogo con los alumnos, el campo «Tipo de comida» de la ficha del alumno (alta y edición) MUST seguir siendo el texto libre de hoy, y la API de alumnos MUST NOT validar `foodType` contra el catálogo.
-
-#### Scenario: Ficha sin cambios
-- **GIVEN** un colegio con tipos de comida en el catálogo
-- **WHEN** se abre el alta o la edición de un alumno con comedor
-- **THEN** «Tipo de comida» es un campo de texto libre y acepta un valor que no está en el catálogo
 
 ### Requirement: Accesibilidad, responsive e i18n de la configuración
 La pantalla MUST pasar `axe` sin infracciones con la lista vacía, con tipos, con un error en el campo, con el formulario deshabilitado por el máximo y con el modal «Cambiar color» abierto (también con colores en uso deshabilitados y con un error); todos sus textos MUST salir de i18n (`es` y `en` con las mismas claves; los nombres de los colores reutilizan los de las asignaturas); a 360 px y a 1280 px no MUST haber desplazamiento horizontal, también con un nombre de 100 caracteres sin espacios (se parte con `text-break`) y con el modal abierto, y los botones «Añadir» y «Cambiar color» y las opciones de color MUST tener al menos 44 px de alto. El texto sobre cada color MUST cumplir el contraste AA (4,5:1) con los 12 colores, con los mismos estilos de la paleta que las asignaturas.

@@ -251,7 +251,7 @@ El sistema MUST ofrecer `GET /api/dining/calendars/{id}/report/classes/{classId}
 - `attendees`;
 - `students`, con los alumnos que constan como asistentes (`attended`) en la lista de esa clase y ese día de ese calendario, incluidos los añadidos a mano.
 
-De cada alumno da `studentId`, `added` y los datos que constan hoy en su ficha: `lastName`, `firstName`, `foodType`, `observations` y `scholarship`, con `deleted: false`. Si la ficha ya no existe, el alumno sale con `deleted: true` y esos cinco campos a `null`, y cuenta en `attendees`.
+De cada alumno da `studentId`, `added` y los datos que constan hoy en su ficha: `lastName`, `firstName`, `foodType`, `observations` y `scholarship`, con `deleted: false`. Si la ficha ya no existe, el alumno sale con `deleted: true` y esos cinco campos a `null`, y cuenta en `attendees`. `foodType` MUST ser el nombre actual del tipo de comida del catálogo que tiene el alumno en su ficha (US-CONFIG-MEALS_c), o `null` si no tiene; el campo conserva su nombre y su forma de texto (el color lo añadirán US-COMEDOR-12 y 13).
 
 El orden MUST ser por apellidos y después por nombre, con la comparación del castellano, y los alumnos borrados al final.
 
@@ -274,6 +274,11 @@ Con 30 asistentes, la respuesta MUST tardar menos de 1 segundo.
 - **WHEN** un administrador pide los alumnos de «1º A» del lunes
 - **THEN** Luis aparece con sus datos actuales
 - **AND** Ana aparece al final con `deleted: true` y sin nombre, tipo de comida, observaciones ni beca, y cuenta en `attendees`
+
+#### Scenario: Tipo de comida del catálogo
+- **GIVEN** Luis asistió el lunes a «1º A» y tiene en su ficha el tipo «Sin gluten», y Eva asistió sin tipo de comida
+- **WHEN** un administrador pide los alumnos de «1º A» del lunes
+- **THEN** Luis aparece con `foodType: "Sin gluten"` y Eva con `foodType: null`
 
 #### Scenario: Lista con cero asistentes
 - **GIVEN** «1º C» guardó la lista del lunes sin ningún asistente

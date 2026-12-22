@@ -180,10 +180,10 @@
   - cuántos enlazarían con el catálogo;
   - cuántos superarían los 5000 caracteres de observaciones.
   Si alguno los supera, detenerse y decidirlo con la persona usuaria. Si el agente no tiene acceso de lectura a producción, dar la consulta a la persona usuaria y esperar el resultado antes de integrar.
-- [ ] 13.2 Abrir la PR con los grupos 0–12 y, tras integrarla la persona usuaria, verificar el despliegue automático (con la migración) y el smoke test
-- [ ] 13.3 Comprobar en producción:
+- [x] 13.2 Abrir la PR con los grupos 0–12 y, tras integrarla la persona usuaria, verificar el despliegue automático (con la migración) y el smoke test
+- [x] 13.3 Comprobar en producción:
   - `/alumnos/nuevo` sirve la SPA con la CSP;
   - el bundle contiene el cambio;
   - `GET /api/meal-types` y `POST /api/students` sin token responden `401`;
   - la persona usuaria, con un navegador real, elige un tipo en la ficha de un alumno y lo ve elegido al volver.
-- [ ] 13.4 Documentar el resultado en `reports/<fecha>-step-13-production-config-meals-catalog-student.md`
+- [x] 13.4 Documentar el resultado en `reports/<fecha>-step-13-production-config-meals-catalog-student.md`
