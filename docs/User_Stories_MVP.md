@@ -7198,7 +7198,7 @@ Como usuario del colegio, quiero elegir el «Tipo de comida» de cada alumno en 
 3. **Sin comedor no hay tipo**
    - Dado que el alumno tiene «Comedor: No»,
    - Cuando miro el formulario,
-   - Entonces el selector no está disponible, como hoy el texto; si cambio a «No» con un tipo elegido, al guardar el alumno queda sin tipo de comida.
+   - Entonces el selector no está disponible, como hoy el texto; si cambio a «No» con un tipo elegido y guardo, el alumno conserva su tipo de comida guardado (como la beca, US-COMEDOR-2) y vuelve a aparecer elegido si se le da de alta otra vez en el comedor.
 
 4. **Guardar el tipo**
    - Dado que elijo «Sin gluten» y guardo,
@@ -7221,9 +7221,9 @@ Como usuario del colegio, quiero elegir el «Tipo de comida» de cada alumno en 
    - Entonces se muestra un aviso con «Reintentar», el selector queda deshabilitado y el resto del formulario se puede usar y guardar sin cambiar el tipo actual. `[Asumido]`
 
 8. **Validación en el servidor**
-   - Dado que se envía un tipo que no existe o es de otro colegio, o un tipo con «Comedor: No»,
+   - Dado que se envía, con «Comedor: Sí», un tipo que no existe o es de otro colegio,
    - Cuando se guarda el alumno,
-   - Entonces la API responde `400` con el error en el campo del tipo de comida y no cambia nada. `[Asumido]` (el código de error)
+   - Entonces la API responde `400` con `NOT_FOUND` en el campo del tipo de comida (como la clase) y no cambia nada; con «Comedor: No», el tipo enviado se ignora sin error y se conserva el guardado, como hoy.
 
 9. **Datos que ya existen: coinciden con el catálogo**
    - Dado que un alumno tenía escrito «sin gluten » y el catálogo tiene «Sin gluten»,
@@ -7233,7 +7233,7 @@ Como usuario del colegio, quiero elegir el «Tipo de comida» de cada alumno en 
 10. **Datos que ya existen: no coinciden**
     - Dado que un alumno tenía escrito un texto que no coincide con ningún tipo del catálogo,
     - Cuando se despliega la historia,
-    - Entonces queda «Sin tipo de comida» y el texto no se pierde: se añade al final de sus «Observaciones» como «Tipo de comida anterior: {texto}». `[Asumido]` (decisión para validar: el texto es un dato sensible y no debe convertirse en un nombre del catálogo, que sí puede constar en los registros)
+    - Entonces queda «Sin tipo de comida» y el texto no se pierde: se añade al final de sus «Observaciones» como «Tipo de comida anterior: {texto}» (el texto es un dato sensible y no debe convertirse en un nombre del catálogo, que sí puede constar en los registros). Si con ello las observaciones superasen los 5000 caracteres, la migración se cancela entera y no se despliega.
 
 11. **Datos sensibles**
     - Dado que el tipo de comida de un alumno es un dato sensible,
@@ -7245,7 +7245,7 @@ Como usuario del colegio, quiero elegir el «Tipo de comida» de cada alumno en 
     - Cuando llego al selector,
     - Entonces tiene la etiqueta «Tipo de comida», su texto de ayuda ligado por `aria-describedby` y sus errores en el campo, sin violaciones de `axe`.
 
-**Requisitos no funcionales:** el modelo sustituye el texto libre del alumno por una referencia al tipo de comida del colegio (migración de datos revisada a mano según los criterios 9 y 10, con el `CHECK` de «sin comedor no hay tipo» adaptado; `MODELO_DATOS.md` y diagrama al día); el contrato cambia el campo del alumno de texto a identificador del tipo (y devuelve su nombre y color al leerlo) y abre `GET /api/meal-types` a `MEMBER`; `test-fixtures` y la validación compartida del alumno se actualizan; textos por i18n.
+**Requisitos no funcionales:** el modelo sustituye el texto libre del alumno por una referencia al tipo de comida del colegio (migración de datos revisada a mano según los criterios 9 y 10, con el `CHECK` de «sin comedor no hay tipo» adaptado; `MODELO_DATOS.md` y diagrama al día); el contrato cambia el campo del alumno de texto a identificador del tipo (y devuelve su nombre y color al leerlo) y abre `GET /api/meal-types` a `MEMBER`; los endpoints del comedor que hoy devuelven `foodType` lo mantienen, ahora con el nombre del tipo (el color lo añaden US-COMEDOR-12 y 13); `test-fixtures` y la validación compartida del alumno se actualizan; textos por i18n.
 
 ---
 
