@@ -2134,9 +2134,9 @@
     },
     "report": {
       "eyebrow": "Canteen",
-      "title": "Counts and cost",
-      "link": "Counts and cost",
-      "linkNamed": "Counts and cost of {{name}}",
+      "title": "Reports",
+      "link": "Reports",
+      "linkNamed": "{{name}} reports",
       "back": "Back to the calendar",
       "loading": "Loading the report…",
       "loadError": "Could not load the report. Please try again.",
@@ -2231,7 +2231,7 @@
       },
       "export": {
         "button": "Export to HTML",
-        "docTitle": "Canteen counts and cost · {{calendar}}",
+        "docTitle": "Canteen report · {{calendar}}",
         "note": "The registered cost only adds up the days with a list and uses the price of each day.",
         "archived": "Archived calendar"
       }

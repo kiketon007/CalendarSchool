@@ -28,7 +28,7 @@ describe('diningReportFile', () => {
   it('carries the figures of the screen: title, period, totals, days and classes', () => {
     const { content } = diningReportFile(reportOf(), t, 'es');
 
-    expect(content).toContain('Recuentos y coste del comedor · 2026-2027');
+    expect(content).toContain('Informe del comedor · 2026-2027');
     expect(content).toMatch(/Del 9 nov.* 2026 al 13 nov.* 2026/u);
     expect(content).toContain('27'); // asistentes
     expect(content).toContain('180,00'); // coste registrado
@@ -276,7 +276,7 @@ describe('diningReportFile', () => {
     const { content } = diningReportFile(reportOf(), t, 'en');
 
     expect(content).toContain('<html lang="en">');
-    expect(content).toContain('Canteen counts and cost · 2026-2027');
+    expect(content).toContain('Canteen report · 2026-2027');
     expect(content).toContain('€180.00');
   });
 
@@ -320,7 +320,7 @@ describe('diningReportFile', () => {
     it('keeps the title, the totals, the notes and the classes table', () => {
       const { content } = diningReportFile(report, t, 'es', { byMonth: true });
 
-      expect(content).toContain('Recuentos y coste del comedor · 2026-2027');
+      expect(content).toContain('Informe del comedor · 2026-2027');
       expect(content).toContain('<strong>49</strong>');
       expect(content).toContain('323,00');
       expect(content).toContain('Cifras hasta hoy');

@@ -5411,7 +5411,7 @@ paths:
     get:
       tags: [Dining]
       operationId: getDiningReport
-      summary: Recuentos y coste del comedor de un calendario
+      summary: Informe del comedor de un calendario
       security:
         - bearerAuth: []
       description: |

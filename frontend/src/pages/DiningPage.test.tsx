@@ -116,7 +116,7 @@ describe('DiningPage', () => {
     });
     renderPage();
 
-    const link = await screen.findByRole('link', { name: 'Recuentos y coste de 2026-2027' });
+    const link = await screen.findByRole('link', { name: 'Informes de 2026-2027' });
 
     expect(link).toHaveAttribute('href', `/comedor/calendarios/${ACTIVE_ID}/informe`);
     expect(link).toHaveTextContent(texts.report.link);
@@ -130,12 +130,10 @@ describe('DiningPage', () => {
     });
     renderPage();
 
-    await screen.findByRole('link', { name: 'Recuentos y coste de 2026-2027' });
+    await screen.findByRole('link', { name: 'Informes de 2026-2027' });
 
-    expect(screen.getAllByRole('link', { name: /Recuentos y coste/u })).toHaveLength(1);
-    expect(
-      screen.queryByRole('link', { name: 'Recuentos y coste de 2025-2026' }),
-    ).not.toBeInTheDocument();
+    expect(screen.getAllByRole('link', { name: /Informes/u })).toHaveLength(1);
+    expect(screen.queryByRole('link', { name: 'Informes de 2025-2026' })).not.toBeInTheDocument();
   });
 
   it('does not offer the report without an active calendar', async () => {
@@ -143,7 +141,7 @@ describe('DiningPage', () => {
     renderPage();
 
     expect(await screen.findByText(texts.list.empty)).toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: /Recuentos y coste/u })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Informes/u })).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: texts.list.create })).toBeInTheDocument();
   });
 
@@ -152,7 +150,7 @@ describe('DiningPage', () => {
     renderPage();
 
     expect(await screen.findByText(texts.memberOnly)).toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: /Recuentos y coste/u })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Informes/u })).not.toBeInTheDocument();
   });
 
   it('keeps the report link in English with the calendar name', async () => {
@@ -160,9 +158,7 @@ describe('DiningPage', () => {
     list.mockResolvedValue({ status: 'loaded', calendars: [summaryOf(activeCalendar)] });
     renderPage();
 
-    expect(
-      await screen.findByRole('link', { name: 'Counts and cost of 2026-2027' }),
-    ).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: '2026-2027 reports' })).toBeInTheDocument();
   });
 
   it('still shows the active calendar when its price cannot be read', async () => {

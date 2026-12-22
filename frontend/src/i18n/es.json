@@ -2134,9 +2134,9 @@
     },
     "report": {
       "eyebrow": "Comedor",
-      "title": "Recuentos y coste",
-      "link": "Recuentos y coste",
-      "linkNamed": "Recuentos y coste de {{name}}",
+      "title": "Informes",
+      "link": "Informes",
+      "linkNamed": "Informes de {{name}}",
       "back": "Volver al calendario",
       "loading": "Cargando el informe…",
       "loadError": "No se ha podido cargar el informe. Inténtalo de nuevo.",
@@ -2231,7 +2231,7 @@
       },
       "export": {
         "button": "Exportar a HTML",
-        "docTitle": "Recuentos y coste del comedor · {{calendar}}",
+        "docTitle": "Informe del comedor · {{calendar}}",
         "note": "El coste registrado solo suma los días con lista y se calcula con el precio de cada día.",
         "archived": "Calendario archivado"
       }

@@ -82,6 +82,13 @@ describe('DiningCalendarPage', () => {
       expect(screen.getByText(texts.status.active)).toBeInTheDocument();
     });
 
+    it('names the link to the report «Informes»', async () => {
+      renderPage();
+
+      expect(await screen.findByRole('link', { name: 'Informes' })).toBeInTheDocument();
+      expect(screen.queryByText(/Recuentos y coste/u)).toBeNull();
+    });
+
     it('links to the report of the calendar, active or archived', async () => {
       const { unmount } = renderPage();
       expect(await screen.findByRole('link', { name: texts.report.link })).toHaveAttribute(
