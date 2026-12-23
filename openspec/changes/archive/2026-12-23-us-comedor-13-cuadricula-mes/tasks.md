@@ -165,9 +165,9 @@
 
 ## 13. Despliegue y comprobación en producción
 
-- [ ] 13.1 Abrir la PR con los grupos 0–12 y, tras integrarla la persona usuaria, verificar el despliegue automático y el smoke test
-- [ ] 13.2 Comprobar en producción:
+- [x] 13.1 Abrir la PR con los grupos 0–12 y, tras integrarla la persona usuaria, verificar el despliegue automático y el smoke test
+- [x] 13.2 Comprobar en producción:
   - el `index.html` servido referencia un bundle nuevo, cuyo hash cambia respecto al de US-COMEDOR-12;
   - la ruta nueva sin token responde `401`, no `404`;
   - la persona usuaria, con un navegador real, despliega una clase en «Mes» y ve la cuadrícula con el color de cada tipo.
-- [ ] 13.3 Documentar el resultado en `reports/<fecha>-step-13-production-comedor-13.md`
+- [x] 13.3 Documentar el resultado en `reports/<fecha>-step-13-production-comedor-13.md`
