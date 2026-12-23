@@ -8902,9 +8902,24 @@ components:
         costCents:
           type: integer
           minimum: 0
+    DiningReportDayMealType:
+      type: object
+      description: |
+        Los asistentes de un día con un tipo de comida, el de la ficha del alumno hoy. Un alumno sin tipo, o cuya
+        ficha se borró, cuenta en la fila con `mealType` nulo. Es un dato sensible cuando se relaciona con un alumno
+      required: [mealType, attendees]
+      additionalProperties: false
+      properties:
+        mealType:
+          anyOf:
+            - type: 'null'
+            - $ref: '#/components/schemas/StudentMealType'
+        attendees:
+          type: integer
+          minimum: 1
     DiningReportDay:
       type: object
-      required: [date, status, attendees, priceCents, costCents, classes]
+      required: [date, status, attendees, priceCents, costCents, classes, mealTypes]
       additionalProperties: false
       properties:
         date:
@@ -8927,6 +8942,16 @@ components:
             - type: array
               items:
                 $ref: '#/components/schemas/DiningReportDayClass'
+        mealTypes:
+          description: |
+            Los asistentes por tipo de comida, solo cuando el rango es un solo día; `null` en los demás. Solo los
+            tipos con algún asistente, por nombre (castellano), y al final los que no tienen tipo (`mealType` nulo).
+            La suma de sus `attendees` es la de `attendees` del día
+          anyOf:
+            - type: 'null'
+            - type: array
+              items:
+                $ref: '#/components/schemas/DiningReportDayMealType'
     DiningReportClass:
       type: object
       required: [classId, className, courseName, attendees, costCents]

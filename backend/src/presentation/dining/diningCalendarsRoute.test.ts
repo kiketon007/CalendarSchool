@@ -22,6 +22,7 @@ const ACCESS_TOKEN = 'header.payload.signature';
 const SCHOOL_ID = 'school-1';
 const CALENDAR_ID = '0192f5a0-0000-7000-8000-000000000d01';
 const CLASS_ID = '0192f5a0-0000-7000-8000-0000000000e1';
+const MEAL_TYPE_ID = '0192f5a0-0000-7000-8000-0000000000f1';
 
 const CALENDAR: DiningCalendar = {
   id: CALENDAR_ID,
@@ -295,6 +296,54 @@ describe('dining calendars routes', () => {
         calendarId: CALENDAR_ID,
         query: { from: '2026-11-09', to: '2026-11-10' },
       });
+    });
+
+    it('serializes the attendees by meal type of a day, with the nulls as they are', async () => {
+      useCases.getDiningReport.mockResolvedValue({
+        calendar: {
+          id: CALENDAR_ID,
+          name: 'x',
+          startDate: '2026-09-08',
+          endDate: '2027-06-22',
+          archivedAt: null,
+        },
+        from: '2026-11-09',
+        to: '2026-11-09',
+        today: '2026-11-12',
+        upToToday: false,
+        days: [
+          {
+            date: '2026-11-09',
+            status: 'COMPLETE',
+            attendees: 3,
+            priceCents: 650,
+            costCents: 1950,
+            classes: [],
+            mealTypes: [
+              { mealType: { id: MEAL_TYPE_ID, name: 'Vegetariana', color: 'green' }, attendees: 2 },
+              { mealType: null, attendees: 1 },
+            ],
+          },
+        ],
+        classes: [],
+        totals: {
+          attendees: 3,
+          costCents: 1950,
+          daysWithoutList: 0,
+          incompleteDays: 0,
+          pendingDays: 0,
+        },
+      });
+
+      const response = await request(app)
+        .get(`/api/dining/calendars/${CALENDAR_ID}/report?from=2026-11-09&to=2026-11-09`)
+        .set('Authorization', `Bearer ${ACCESS_TOKEN}`);
+
+      expect(response.status).toBe(200);
+      expect(response.body.data.report.days[0].mealTypes).toEqual([
+        { mealType: { id: MEAL_TYPE_ID, name: 'Vegetariana', color: 'green' }, attendees: 2 },
+        { mealType: null, attendees: 1 },
+      ]);
     });
 
     it('serializes the dates as text and the archive date as an instant', async () => {

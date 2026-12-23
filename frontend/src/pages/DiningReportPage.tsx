@@ -9,6 +9,7 @@ import { Link, useParams, useSearchParams } from 'react-router';
 import { DiningClassStudents } from '../components/DiningClassStudents';
 import { DiningDayStatus } from '../components/DiningDayStatus';
 import { DiningReportMonths } from '../components/DiningReportMonths';
+import { MealTypeChip } from '../components/MealTypeChip';
 import { PageHeader } from '../components/PageHeader';
 import { useMediaQuery } from '../hooks/useMediaQuery';
 import {
@@ -393,6 +394,37 @@ function ReportBody({ report, single, byMonth, wide, euros, date, onExport }: Re
           </Button>
         </div>
       </section>
+
+      {single && report.days[0] !== undefined && (
+        <section aria-labelledby="dining-report-meal-types" className="cs-card">
+          <h2 id="dining-report-meal-types" className="h5">
+            {t('dining.report.mealTypes.title')}
+          </h2>
+          {(report.days[0].mealTypes ?? []).length === 0 ? (
+            <p className="mb-0">{t('dining.report.mealTypes.empty')}</p>
+          ) : (
+            <ul className="list-unstyled d-grid gap-2 mb-0" data-testid="dining-report-meal-types">
+              {(report.days[0].mealTypes ?? []).map(({ mealType, attendees }) => (
+                <li
+                  key={mealType?.id ?? 'none'}
+                  className="d-flex flex-wrap align-items-center justify-content-between gap-2"
+                >
+                  {mealType === null ? (
+                    <span>{t('dining.report.mealTypes.none')}</span>
+                  ) : (
+                    <MealTypeChip
+                      id={`dining-report-meal-type-${mealType.id}`}
+                      name={mealType.name}
+                      color={mealType.color}
+                    />
+                  )}
+                  <span className="fw-semibold">{attendees}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
 
       {single ? (
         <section aria-labelledby="dining-report-day-title" className="cs-card">

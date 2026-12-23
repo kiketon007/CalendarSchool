@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import type { SubjectColor } from '../subject/subject.js';
 import { buildDiningReport, type BuildDiningReportInput } from './diningReport.js';
 
 const CLASS_A = 'class-a';
@@ -20,6 +21,7 @@ const BASE: BuildDiningReportInput = {
   to: '2026-11-13',
   today: '2026-11-12',
   lists: [],
+  mealTypes: null,
   classes: [
     { id: CLASS_A, name: 'A', courseName: '1º Primaria', createdOn: '2026-09-01' },
     { id: CLASS_B, name: 'B', courseName: '1º Primaria', createdOn: '2026-09-01' },
@@ -39,6 +41,8 @@ const list = (
   courseName,
   attendees,
 });
+
+const mealType = (id: string, name: string, color: SubjectColor = 'blue') => ({ id, name, color });
 
 describe('buildDiningReport', () => {
   describe('days', () => {
@@ -241,6 +245,87 @@ describe('buildDiningReport', () => {
 
       expect(report.days[0]).toMatchObject({ attendees: 18, costCents: 12600 });
       expect(report.days[0]?.classes?.map(({ costCents }) => costCents)).toEqual([7000, 5600]);
+    });
+  });
+
+  describe('attendees by meal type of a single day', () => {
+    const SINGLE = { ...BASE, from: '2026-11-10', to: '2026-11-10' } as const;
+
+    it('puts the counts on the day, by name in Spanish, with those without a type last', () => {
+      const report = buildDiningReport({
+        ...SINGLE,
+        mealTypes: [
+          { mealType: null, attendees: 18 },
+          { mealType: mealType('b', 'Vegetariana', 'green'), attendees: 3 },
+          { mealType: mealType('a', 'Sin gluten', 'orange'), attendees: 4 },
+        ],
+      });
+
+      expect(report.days[0]?.mealTypes).toEqual([
+        { mealType: mealType('a', 'Sin gluten', 'orange'), attendees: 4 },
+        { mealType: mealType('b', 'Vegetariana', 'green'), attendees: 3 },
+        { mealType: null, attendees: 18 },
+      ]);
+    });
+
+    it('orders names with the Spanish collation and breaks ties by id', () => {
+      const report = buildDiningReport({
+        ...SINGLE,
+        mealTypes: [
+          { mealType: mealType('2', 'Ñoño', 'red'), attendees: 1 },
+          { mealType: mealType('9', 'Halal', 'green'), attendees: 1 },
+          { mealType: mealType('1', 'Halal', 'blue'), attendees: 1 },
+          { mealType: mealType('3', 'Normal', 'orange'), attendees: 1 },
+        ],
+      });
+
+      expect(report.days[0]?.mealTypes?.map(({ mealType: m }) => m?.id)).toEqual([
+        '1',
+        '9',
+        '3',
+        '2',
+      ]);
+    });
+
+    it('drops the rows without attendees', () => {
+      const report = buildDiningReport({
+        ...SINGLE,
+        mealTypes: [
+          { mealType: mealType('a', 'Halal'), attendees: 0 },
+          { mealType: null, attendees: 0 },
+          { mealType: mealType('b', 'Vegetariana'), attendees: 2 },
+        ],
+      });
+
+      expect(report.days[0]?.mealTypes).toEqual([
+        { mealType: mealType('b', 'Vegetariana'), attendees: 2 },
+      ]);
+    });
+
+    it('is empty for a dining day without attendees', () => {
+      const report = buildDiningReport({ ...SINGLE, mealTypes: [] });
+
+      expect(report.days[0]?.mealTypes).toEqual([]);
+    });
+
+    it('is null for a range of more than one day, whatever it is given', () => {
+      const report = buildDiningReport({
+        ...BASE,
+        mealTypes: [{ mealType: null, attendees: 5 }],
+      });
+
+      expect(report.days.every(({ mealTypes }) => mealTypes === null)).toBe(true);
+    });
+
+    it('has no day, so no counts, for a day without dining', () => {
+      const report = buildDiningReport({
+        ...SINGLE,
+        from: '2026-11-11',
+        to: '2026-11-11',
+        mealTypes: [{ mealType: null, attendees: 5 }],
+      });
+
+      expect(report.days).toEqual([]);
     });
   });
 

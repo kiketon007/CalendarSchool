@@ -1,6 +1,7 @@
 import i18n from 'i18next';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import '../i18n/i18n';
+import type { DiningReportDay } from '../services/diningReportsService';
 import { calendarReportOf, reportOf } from '../testSupport/dining';
 import { diningReportFile } from './diningReportExport';
 
@@ -91,6 +92,7 @@ describe('diningReportFile', () => {
       attendees: number,
       costCents: number,
       classes: { listed: boolean; attendees: number; costCents: number }[],
+      mealTypes: DiningReportDay['mealTypes'] = [],
     ) {
       const base = reportOf();
       return {
@@ -110,6 +112,7 @@ describe('diningReportFile', () => {
               courseName: '1º Primaria',
               ...row,
             })),
+            mealTypes,
           },
         ],
         totals: {
@@ -153,6 +156,98 @@ describe('diningReportFile', () => {
       expect(content).toContain(DAY_CLASSES_TABLE);
       expect(content).toContain(label);
       expect(content).toContain('0,00');
+    });
+
+    describe('attendees by meal type', () => {
+      const MEAL_TYPES_TABLE = '<caption>Por tipo de comida</caption>';
+      const rows = [
+        { mealType: { id: 'a', name: 'Sin gluten', color: 'blue' as const }, attendees: 4 },
+        { mealType: { id: 'b', name: 'Vegetariana', color: 'green' as const }, attendees: 3 },
+        { mealType: null, attendees: 18 },
+      ];
+      const classRow = [{ listed: true, attendees: 25, costCents: 16250 }];
+
+      it('has a table before the classes of the day, with the type, its color and the attendees', () => {
+        const { content } = diningReportFile(
+          dayReport('COMPLETE', 25, 16250, classRow, rows),
+          t,
+          'es',
+        );
+
+        expect(content).toContain(MEAL_TYPES_TABLE);
+        expect(content.indexOf(MEAL_TYPES_TABLE)).toBeLessThan(content.indexOf(DAY_CLASSES_TABLE));
+        expect(content.indexOf(MEAL_TYPES_TABLE)).toBeLessThan(content.indexOf(DAYS_TABLE));
+        expect(content).toContain('<th scope="col">Tipo de comida</th>');
+        expect(content).toMatch(
+          /<td><span class="meal-type" style="background-color: #cfe2ff;[^"]*">Sin gluten<\/span><\/td><td class="number">4<\/td>/u,
+        );
+        expect(content).toMatch(
+          /<td><span class="meal-type" style="background-color: #d1e7dd;[^"]*">Vegetariana<\/span><\/td><td class="number">3<\/td>/u,
+        );
+        expect(content).toMatch(/<td>Sin tipo de comida<\/td><td class="number">18<\/td>/u);
+      });
+
+      it('keeps the order of the rows and prints the colors exactly', () => {
+        const { content } = diningReportFile(
+          dayReport('COMPLETE', 25, 16250, classRow, rows),
+          t,
+          'es',
+        );
+
+        expect(content.indexOf('Sin gluten<')).toBeLessThan(content.indexOf('Vegetariana<'));
+        expect(content.indexOf('Vegetariana<')).toBeLessThan(content.indexOf('Sin tipo de comida'));
+        expect(content).toContain('print-color-adjust: exact');
+      });
+
+      it('says there are no attendees instead of an empty table', () => {
+        const { content } = diningReportFile(dayReport('PENDING', 0, 0, classRow, []), t, 'es');
+
+        expect(content).not.toContain(MEAL_TYPES_TABLE);
+        expect(content).toContain('Ningún asistente este día');
+      });
+
+      it('escapes the name of the type', () => {
+        const report = dayReport('COMPLETE', 1, 650, classRow, [
+          {
+            mealType: { id: 'a', name: 'Sin <b>gluten</b> & lactosa', color: 'red' },
+            attendees: 1,
+          },
+        ]);
+
+        const { content } = diningReportFile(report, t, 'es');
+
+        expect(content).toContain('Sin &lt;b&gt;gluten&lt;/b&gt; &amp; lactosa');
+        expect(content).not.toContain('<b>gluten</b>');
+      });
+
+      it('is in English in English', async () => {
+        await i18n.changeLanguage('en');
+
+        const { content } = diningReportFile(
+          dayReport('COMPLETE', 25, 16250, classRow, rows),
+          t,
+          'en',
+        );
+
+        expect(content).toContain('<caption>By meal type</caption>');
+        expect(content).toContain('<th scope="col">Meal type</th>');
+        expect(content).toContain('No meal type');
+      });
+
+      it('is not in the documents of a month, of the whole calendar or of a day without canteen', () => {
+        const month = diningReportFile(reportOf(), t, 'es').content;
+        const calendar = diningReportFile(calendarReportOf(), t, 'es', { byMonth: true }).content;
+        const withoutCanteen = diningReportFile(
+          { ...dayReport('COMPLETE', 0, 0, classRow, rows), days: [] },
+          t,
+          'es',
+        ).content;
+
+        for (const content of [month, calendar, withoutCanteen]) {
+          expect(content).not.toContain('Por tipo de comida');
+          expect(content).not.toContain('Ningún asistente este día');
+        }
+      });
     });
 
     it('says there are no canteen days, with no empty tables, for a day without canteen', () => {

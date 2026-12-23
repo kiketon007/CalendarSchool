@@ -137,6 +137,7 @@ interface ReportBody {
     priceCents: number;
     costCents: number;
     classes: { className: string; listed: boolean; attendees: number; costCents: number }[] | null;
+    mealTypes: { mealType: { name: string; color: string } | null; attendees: number }[] | null;
   }[];
   classes: {
     classId: string;
@@ -386,13 +387,73 @@ describe('dining report API', () => {
     ).toBe(401);
   });
 
+  it('reports the attendees of a day by meal type, adding those added by hand and those without a type, and null for a month', async () => {
+    const { adminHttp, admin, world, calendarId } = await setup();
+    const mealType = (name: string, color: 'blue' | 'green') =>
+      testPrisma.mealType.create({
+        data: {
+          id: crypto.randomUUID(),
+          schoolId: admin.schoolId,
+          name,
+          normalizedName: name.toLowerCase(),
+          color,
+        },
+      });
+    const vegetarian = await mealType('Vegetariana', 'green');
+    const glutenFree = await mealType('Sin gluten', 'blue');
+    await testPrisma.student.update({
+      where: { id: world.ana },
+      data: { mealTypeId: vegetarian.id },
+    });
+    await testPrisma.student.update({
+      where: { id: world.luis },
+      data: { mealTypeId: glutenFree.id },
+    });
+    // Pablo no tiene comedor: se añade a mano y su ficha conserva el tipo.
+    await testPrisma.student.update({
+      where: { id: world.pablo },
+      data: { mealTypeId: vegetarian.id },
+    });
+    await adminHttp.save(world.classA, '2026-11-09', [world.ana, world.luis, world.pablo]);
+    await adminHttp.save(world.classB, '2026-11-09', [world.zoe]);
+
+    const day = reportOf(await adminHttp.report(calendarId, '?from=2026-11-09&to=2026-11-09'));
+    const month = reportOf(await adminHttp.report(calendarId, '?from=2026-11-09&to=2026-11-13'));
+
+    const rows = day.days[0]?.mealTypes ?? [];
+    expect(
+      rows.map(({ mealType: type, attendees }) => [
+        type?.name ?? null,
+        type?.color ?? null,
+        attendees,
+      ]),
+    ).toEqual([
+      ['Sin gluten', 'blue', 1],
+      ['Vegetariana', 'green', 2],
+      [null, null, 1],
+    ]);
+    expect(rows.reduce((sum, { attendees }) => sum + attendees, 0)).toBe(day.days[0]?.attendees);
+    expect(month.days.every(({ mealTypes }) => mealTypes === null)).toBe(true);
+  });
+
   it('logs nothing about students when reporting', async () => {
-    const { harness, adminHttp, world, calendarId } = await setup();
+    const { harness, adminHttp, admin, world, calendarId } = await setup();
+    const type = await testPrisma.mealType.create({
+      data: {
+        id: crypto.randomUUID(),
+        schoolId: admin.schoolId,
+        name: 'Celiaquía severa',
+        normalizedName: 'celiaquía severa',
+        color: 'blue',
+      },
+    });
+    await testPrisma.student.update({ where: { id: world.ana }, data: { mealTypeId: type.id } });
     await adminHttp.save(world.classA, '2026-11-09', [world.ana]);
 
     await adminHttp.report(calendarId);
+    await adminHttp.report(calendarId, '?from=2026-11-09&to=2026-11-09');
 
-    expect(harness.logOutput()).not.toMatch(/Ana|Zapata|Luis|Abad/u);
+    expect(harness.logOutput()).not.toMatch(/Ana|Zapata|Luis|Abad|Celiaquía/u);
   });
 });
 

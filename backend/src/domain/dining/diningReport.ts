@@ -1,3 +1,4 @@
+import type { StudentMealType } from '../student/student.js';
 import { addDays, isWeekend, type IsoDate } from '../time/isoDate.js';
 import type { DiningCalendar } from './diningCalendar.js';
 import { priceOn } from './diningRules.js';
@@ -23,6 +24,12 @@ export interface ReportClass {
   readonly createdOn: IsoDate;
 }
 
+/** Los asistentes de un día con un tipo de comida (el de su ficha hoy), o sin tipo si `mealType` es `null`. */
+export interface ReportMealTypeCount {
+  readonly mealType: StudentMealType | null;
+  readonly attendees: number;
+}
+
 export interface BuildDiningReportInput {
   readonly calendar: Pick<DiningCalendar, 'startDate' | 'endDate' | 'closedDays' | 'prices'>;
   readonly from: IsoDate;
@@ -32,6 +39,8 @@ export interface BuildDiningReportInput {
   readonly lists: readonly ReportList[];
   /** Todas las clases del colegio. */
   readonly classes: readonly ReportClass[];
+  /** Los asistentes por tipo de comida, solo si el rango es un único día; `null` en los demás. */
+  readonly mealTypes: readonly ReportMealTypeCount[] | null;
 }
 
 export interface DiningReportDayClass {
@@ -51,6 +60,11 @@ export interface DiningReportDay {
   readonly costCents: number;
   /** El desglose por clase, solo si el rango es un único día. */
   readonly classes: readonly DiningReportDayClass[] | null;
+  /**
+   * Los asistentes por tipo de comida, solo si el rango es un único día: los tipos con asistentes por nombre y,
+   * al final, los que no tienen tipo (US-COMEDOR-11).
+   */
+  readonly mealTypes: readonly ReportMealTypeCount[] | null;
 }
 
 export interface DiningReportClass {
@@ -89,6 +103,21 @@ function byCourseAndClass(
   return collator.compare(a.courseName, b.courseName) || collator.compare(a.className, b.className);
 }
 
+/** Quita las filas sin asistentes y ordena por nombre en castellano (y `id`), con los que no tienen tipo al final. */
+function sortedMealTypes(counts: readonly ReportMealTypeCount[]): ReportMealTypeCount[] {
+  return counts
+    .filter(({ attendees }) => attendees > 0)
+    .sort((a, b) => {
+      if (a.mealType === null || b.mealType === null) {
+        return Number(a.mealType === null) - Number(b.mealType === null);
+      }
+      return (
+        collator.compare(a.mealType.name, b.mealType.name) ||
+        collator.compare(a.mealType.id, b.mealType.id)
+      );
+    });
+}
+
 interface Accumulated {
   classId: string;
   className: string;
@@ -105,7 +134,8 @@ interface Accumulated {
  * falta la de alguna clase esperada y `COMPLETE` si están todas; hoy y los días futuros son `PENDING` (hoy suma
  * lo que lleve). Se esperan las clases creadas ese día o antes y las que tienen lista ese día. El coste de un día
  * son sus asistentes por el precio de ese día, en céntimos, y la clase de cada asistencia es la de su lista, con
- * el nombre guardado en ella.
+ * el nombre guardado en ella. Un rango de un día lleva además los asistentes por tipo de comida, que trae la
+ * base de datos ya agregados.
  */
 export function buildDiningReport({
   calendar,
@@ -114,6 +144,7 @@ export function buildDiningReport({
   today,
   lists,
   classes,
+  mealTypes,
 }: BuildDiningReportInput): DiningReport {
   const closed = new Set(calendar.closedDays);
   const singleDay = from === to;
@@ -216,6 +247,7 @@ export function buildDiningReport({
       priceCents,
       costCents: attendees * priceCents,
       classes: singleDay ? dayClasses : null,
+      mealTypes: singleDay ? sortedMealTypes(mealTypes ?? []) : null,
     });
   }
 

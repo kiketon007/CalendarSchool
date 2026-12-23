@@ -45,6 +45,7 @@ function rangeOf(from: string, to: string, overrides: Partial<DiningReport> = {}
                 costCents: 0,
               },
             ],
+            mealTypes: [],
           }
         : day,
     );
@@ -384,6 +385,153 @@ describe('DiningReportPage', () => {
       renderPage('?vista=dia&fecha=2026-11-11');
 
       expect(await screen.findByText(texts.tables.noDays)).toBeInTheDocument();
+    });
+    describe('by meal type', () => {
+      const MEAL_TYPES = [
+        { mealType: { id: 'm1', name: 'Sin gluten', color: 'blue' as const }, attendees: 4 },
+        { mealType: { id: 'm2', name: 'Vegetariana', color: 'green' as const }, attendees: 3 },
+        { mealType: null, attendees: 18 },
+      ];
+
+      function dayWith(mealTypes: DiningReport['days'][number]['mealTypes'], days = true) {
+        get.mockImplementation((_fetch, _id, range) => {
+          if (!range) {
+            return Promise.resolve({
+              status: 'loaded',
+              report: rangeOf('2026-09-08', '2027-06-22', { upToToday: true }),
+            });
+          }
+          const report = rangeOf(range.from, range.to);
+          return Promise.resolve({
+            status: 'loaded',
+            report: {
+              ...report,
+              days: days
+                ? report.days.map((day) => (range.from === range.to ? { ...day, mealTypes } : day))
+                : [],
+            },
+          });
+        });
+      }
+
+      const section = () => screen.getByRole('region', { name: texts.mealTypes.title });
+
+      it('lists each type with its name on its color and its figure, those without a type last', async () => {
+        dayWith(MEAL_TYPES);
+        renderPage('?vista=dia&fecha=2026-11-09');
+
+        await screen.findByRole('heading', { name: texts.mealTypes.title });
+        const rows = within(section()).getAllByRole('listitem');
+
+        expect(rows.map((row) => row.textContent)).toEqual([
+          'Sin gluten4',
+          'Vegetariana3',
+          `${texts.mealTypes.none}18`,
+        ]);
+        expect(within(rows[0] as HTMLElement).getByText('Sin gluten')).toHaveStyle({
+          backgroundColor: '#cfe2ff',
+        });
+        expect(within(rows[1] as HTMLElement).getByText('Vegetariana')).toHaveStyle({
+          backgroundColor: '#d1e7dd',
+        });
+        expect(
+          within(rows[2] as HTMLElement).getByText(texts.mealTypes.none).className,
+        ).not.toContain('cs-meal-type-chip');
+      });
+
+      it('goes between the totals and the classes of the day', async () => {
+        dayWith(MEAL_TYPES);
+        renderPage('?vista=dia&fecha=2026-11-09');
+
+        const title = await screen.findByRole('heading', { name: texts.mealTypes.title });
+        const totals = screen.getByTestId('dining-report-attendees');
+        const classes = screen.getByRole('heading', { name: new RegExp(texts.day.title, 'u') });
+
+        expect(
+          totals.compareDocumentPosition(title) & Node.DOCUMENT_POSITION_FOLLOWING,
+        ).toBeTruthy();
+        expect(
+          title.compareDocumentPosition(classes) & Node.DOCUMENT_POSITION_FOLLOWING,
+        ).toBeTruthy();
+      });
+
+      it('says there are no attendees when there are no rows, also on a pending day', async () => {
+        dayWith([]);
+        renderPage('?vista=dia&fecha=2026-11-13');
+
+        expect(await screen.findByText(texts.mealTypes.empty)).toBeInTheDocument();
+        expect(within(section()).queryAllByRole('listitem')).toHaveLength(0);
+      });
+
+      it('is not shown when the day has no dining', async () => {
+        dayWith(null, false);
+        renderPage('?vista=dia&fecha=2026-11-14');
+
+        expect(await screen.findByText(texts.tables.noDays)).toBeInTheDocument();
+        expect(screen.queryByText(texts.mealTypes.title)).toBeNull();
+        expect(screen.queryByText(texts.mealTypes.empty)).toBeNull();
+      });
+
+      it.each([
+        ['month', '?vista=mes&mes=2026-11'],
+        ['calendar', '?vista=calendario'],
+      ])('is not shown in the %s tab', async (_name, search) => {
+        renderPage(search);
+
+        await screen.findByRole('button', { name: texts.export.button });
+        expect(screen.queryByText(texts.mealTypes.title)).toBeNull();
+      });
+
+      it('is exported with the same rows', async () => {
+        dayWith(MEAL_TYPES);
+        renderPage('?vista=dia&fecha=2026-11-09');
+        await screen.findByRole('heading', { name: texts.mealTypes.title });
+
+        await userEvent.click(screen.getByRole('button', { name: texts.export.button }));
+
+        const file = vi.mocked(downloadFile).mock.calls[0]?.[0];
+        expect(file?.content).toContain(`<caption>${texts.mealTypes.title}</caption>`);
+        expect(file?.content).toContain('Sin gluten');
+        expect(file?.content).toContain('>18<');
+      });
+
+      it('is in English in English', async () => {
+        await i18n.changeLanguage('en');
+        dayWith(MEAL_TYPES);
+        renderPage('?vista=dia&fecha=2026-11-09');
+
+        expect(await screen.findByRole('heading', { name: 'By meal type' })).toBeInTheDocument();
+        expect(screen.getByText('No meal type')).toBeInTheDocument();
+      });
+
+      it('has no accessibility violations with the 12 colors, also at 360 px', async () => {
+        media.setWidth(360);
+        const colors = [
+          'blue',
+          'indigo',
+          'purple',
+          'pink',
+          'red',
+          'orange',
+          'yellow',
+          'green',
+          'teal',
+          'cyan',
+          'brown',
+          'gray',
+        ] as const;
+        dayWith([
+          ...colors.map((color, index) => ({
+            mealType: { id: `m${String(index)}`, name: `Tipo ${color}`, color },
+            attendees: index + 1,
+          })),
+          { mealType: null, attendees: 5 },
+        ]);
+        const { container } = renderPage('?vista=dia&fecha=2026-11-09');
+        await screen.findByRole('heading', { name: texts.mealTypes.title });
+
+        expect(await wcagViolations(container)).toEqual([]);
+      });
     });
   });
 

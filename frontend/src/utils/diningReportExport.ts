@@ -3,12 +3,14 @@ import type {
   DiningReport,
   DiningReportDay,
   DiningReportDayClass,
+  DiningReportDayMealType,
 } from '../services/diningReportsService';
 import { formatEuros } from './euros';
 import { groupDaysByMonth, monthNotes } from './diningReportMonths';
 import { monthTitle } from './diningReportRanges';
 import { formatIsoDate } from './isoDates';
 import { escapeHtml, slugOf, type ExportedFile } from './scheduleExport';
+import { SUBJECT_COLOR_STYLES } from './subjectColors';
 
 export interface DiningReportFileOptions {
   /** La pestaña «Calendario» (US-COMEDOR-7): una tabla de meses en lugar de la de días. La indica la página. */
@@ -31,6 +33,7 @@ thead th { background-color: #e9ecef; }
 td.number, th.number { text-align: right; }
 tr { break-inside: avoid; }
 .note { color: #495057; font-size: 0.85rem; }
+.meal-type { display: inline-block; padding: 0.1rem 0.5rem; border: 1px solid; border-radius: 0.25rem; }
 @page { size: A4; margin: 15mm; }
 `;
 
@@ -52,8 +55,8 @@ function head(label: string, number = false): string {
 /**
  * El documento HTML del informe: autónomo (un único `<style>`, sin scripts ni recursos externos), con las mismas
  * cifras que la pantalla y preparado para imprimir en una hoja A4. Se construye como texto, con todo escapado. Un
- * informe de un solo día (`from` igual a `to`) lleva el desglose «Clases del día» y no la tabla «Clases» (la
- * repetiría), y sin días de comedor solo dice que no los hay; los demás rangos llevan días y clases. Con `byMonth`
+ * informe de un solo día (`from` igual a `to`) lleva los asistentes «Por tipo de comida» (US-COMEDOR-11) y el
+ * desglose «Clases del día», y no la tabla «Clases» (la repetiría), y sin días de comedor solo dice que no los hay; los demás rangos llevan días y clases. Con `byMonth`
  * (la pestaña «Calendario», US-COMEDOR-7) la tabla de días se sustituye por una de meses con sus cifras y avisos.
  */
 export function diningReportFile(
@@ -104,6 +107,23 @@ export function diningReportFile(
       ? ''
       : `<table><caption>${escapeHtml(t('dining.report.day.title'))}</caption><thead><tr>${head(t('dining.report.tables.class'))}${head(t('dining.report.tables.status'))}${head(t('dining.report.tables.attendees'), true)}${head(t('dining.report.tables.cost'), true)}</tr></thead><tbody>${breakdown.map(dayClassRow).join('')}</tbody></table>`;
 
+  // US-COMEDOR-11: los asistentes del día por tipo de comida, con el color de cada tipo (el nombre siempre escrito).
+  const mealTypeRows = isSingleDay ? (report.days[0]?.mealTypes ?? null) : null;
+  const mealTypeCell = ({ mealType }: DiningReportDayMealType) => {
+    if (mealType === null) {
+      return cell(t('dining.report.mealTypes.none'));
+    }
+    const { background, text, border } = SUBJECT_COLOR_STYLES[mealType.color];
+    return `<td><span class="meal-type" style="background-color: ${background}; color: ${text}; border-color: ${border};">${escapeHtml(mealType.name)}</span></td>`;
+  };
+  let perMealType = '';
+  if (mealTypeRows !== null) {
+    perMealType =
+      mealTypeRows.length === 0
+        ? `<p>${escapeHtml(t('dining.report.mealTypes.empty'))}</p>`
+        : `<table><caption>${escapeHtml(t('dining.report.mealTypes.title'))}</caption><thead><tr>${head(t('dining.report.mealTypes.type'))}${head(t('dining.report.tables.attendees'), true)}</tr></thead><tbody>${mealTypeRows.map((row) => `<tr>${mealTypeCell(row)}${cell(String(row.attendees), true)}</tr>`).join('')}</tbody></table>`;
+  }
+
   const monthRows = groupDaysByMonth(report.days, report.today).map(
     (month) =>
       `<tr>${cell(monthTitle(month.key, locale))}${cell(String(month.days.length), true)}${cell(String(month.attendees), true)}${cell(euros(month.costCents), true)}${cell(monthNotes(month, t))}</tr>`,
@@ -117,7 +137,7 @@ export function diningReportFile(
   } else if (report.days.length === 0) {
     tables = noDays;
   } else {
-    tables = `${perClass}\n${days}`;
+    tables = `${perMealType}\n${perClass}\n${days}`;
   }
 
   const content = `<!doctype html>

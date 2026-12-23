@@ -2175,6 +2175,12 @@
         "listed": "With list",
         "notListed": "No list"
       },
+      "mealTypes": {
+        "title": "By meal type",
+        "none": "No meal type",
+        "empty": "No attendees this day",
+        "type": "Meal type"
+      },
       "classList": {
         "toggle": "Show the students of {{name}}",
         "loading": "Loading…",

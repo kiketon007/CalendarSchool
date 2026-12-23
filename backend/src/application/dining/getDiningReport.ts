@@ -26,7 +26,8 @@ export type DiningReportResult = DiningReport & { calendar: DiningCalendarSummar
  * Caso de uso: el informe de recuentos y coste de un calendario del comedor, vigente o archivado, en solo
  * lectura. Valida el rango (`ValidationError`; sin rango, el periodo completo) y lanza `DiningCalendarNotFound`
  * si el calendario no es del colegio. Las listas se cuentan en la base de datos y el dominio
- * (`buildDiningReport`) calcula los estados de los días, las clases esperadas y el coste.
+ * (`buildDiningReport`) calcula los estados de los días, las clases esperadas y el coste. Si el rango es un
+ * día, el repositorio añade los asistentes agregados por tipo de comida (US-COMEDOR-11).
  */
 export class GetDiningReport {
   constructor(private readonly dependencies: GetDiningReportDependencies) {}
@@ -68,6 +69,7 @@ export class GetDiningReport {
       today: clock.today(),
       lists: data.lists,
       classes: data.classes,
+      mealTypes: data.mealTypes,
     });
     return {
       ...report,

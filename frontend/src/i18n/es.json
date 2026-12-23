@@ -2175,6 +2175,12 @@
         "listed": "Con lista",
         "notListed": "Sin lista"
       },
+      "mealTypes": {
+        "title": "Por tipo de comida",
+        "none": "Sin tipo de comida",
+        "empty": "Ningún asistente este día",
+        "type": "Tipo de comida"
+      },
       "classList": {
         "toggle": "Ver alumnos de {{name}}",
         "loading": "Cargando…",

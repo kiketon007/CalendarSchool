@@ -58,6 +58,62 @@ async function seedList({
   });
 }
 
+async function seedMealType(schoolId: string, name: string, color: 'blue' | 'green' | 'red') {
+  const id = nextId();
+  await testPrisma.mealType.create({
+    data: { id, schoolId, name, normalizedName: name.toLowerCase(), color },
+  });
+  return id;
+}
+
+async function seedStudent(schoolId: string, mealTypeId: string | null, cafeteria = true) {
+  const id = nextId();
+  await testPrisma.student.create({
+    data: {
+      id,
+      schoolId,
+      firstName: 'Alumno',
+      lastName: 'Prueba',
+      cafeteria,
+      scholarship: false,
+      mealTypeId,
+    },
+  });
+  return id;
+}
+
+/** Una lista con asistencias de alumnos concretos (sus fichas pueden existir o no). */
+async function seedStudentList(
+  day: string,
+  classId: string,
+  students: { studentId: string; attended?: boolean; added?: boolean }[],
+  calendarId = CALENDAR_ID,
+) {
+  const id = nextId();
+  await testPrisma.diningAttendanceList.create({
+    data: {
+      id,
+      schoolId: SCHOOL_ID,
+      calendarId,
+      classId,
+      className: 'A',
+      courseName: '1º Primaria',
+      date: date(day),
+      createdBy: USER_ID,
+      updatedBy: USER_ID,
+    },
+  });
+  await testPrisma.diningAttendance.createMany({
+    data: students.map(({ studentId, attended = true, added = false }) => ({
+      listId: id,
+      studentId,
+      attended,
+      added,
+      updatedBy: USER_ID,
+    })),
+  });
+}
+
 describe('PrismaDiningReportRepository', () => {
   let classA: string;
   let classB: string;
@@ -229,6 +285,132 @@ describe('PrismaDiningReportRepository', () => {
     });
     // 23:30 UTC del 9 de noviembre ya es el 10 en Madrid (UTC+1).
     expect(classes.find(({ id }) => id === classB)).toMatchObject({ createdOn: '2026-11-10' });
+  });
+
+  describe('attendees by meal type of a single day', () => {
+    it('counts each attendee with the meal type of their record, those without one apart', async () => {
+      const glutenFree = await seedMealType(SCHOOL_ID, 'Sin gluten', 'blue');
+      const vegetarian = await seedMealType(SCHOOL_ID, 'Vegetariana', 'green');
+      await seedMealType(SCHOOL_ID, 'Halal', 'red');
+      const students = [
+        await seedStudent(SCHOOL_ID, glutenFree),
+        await seedStudent(SCHOOL_ID, glutenFree),
+        await seedStudent(SCHOOL_ID, vegetarian),
+        await seedStudent(SCHOOL_ID, null),
+      ];
+      await seedStudentList(
+        '2026-11-09',
+        classA,
+        students.map((studentId) => ({ studentId })),
+      );
+
+      const { mealTypes } = await repository.getData(
+        SCHOOL_ID,
+        CALENDAR_ID,
+        '2026-11-09',
+        '2026-11-09',
+      );
+
+      expect(mealTypes).toHaveLength(3);
+      expect(mealTypes).toEqual(
+        expect.arrayContaining([
+          { mealType: { id: glutenFree, name: 'Sin gluten', color: 'blue' }, attendees: 2 },
+          { mealType: { id: vegetarian, name: 'Vegetariana', color: 'green' }, attendees: 1 },
+          { mealType: null, attendees: 1 },
+        ]),
+      );
+    });
+
+    it('adds up the attendees of all the lists of the day, and not those marked as absent', async () => {
+      const vegetarian = await seedMealType(SCHOOL_ID, 'Vegetariana', 'green');
+      const ana = await seedStudent(SCHOOL_ID, vegetarian);
+      const luis = await seedStudent(SCHOOL_ID, vegetarian);
+      const pablo = await seedStudent(SCHOOL_ID, vegetarian);
+      await seedStudentList('2026-11-09', classA, [
+        { studentId: ana },
+        { studentId: pablo, attended: false },
+      ]);
+      await seedStudentList('2026-11-09', classB, [{ studentId: luis }]);
+      await seedStudentList('2026-11-10', classA, [{ studentId: ana }]);
+
+      const { mealTypes } = await repository.getData(
+        SCHOOL_ID,
+        CALENDAR_ID,
+        '2026-11-09',
+        '2026-11-09',
+      );
+
+      expect(mealTypes).toEqual([
+        { mealType: { id: vegetarian, name: 'Vegetariana', color: 'green' }, attendees: 2 },
+      ]);
+    });
+
+    it('counts an added student without dining today with the type that their record keeps', async () => {
+      const vegetarian = await seedMealType(SCHOOL_ID, 'Vegetariana', 'green');
+      const added = await seedStudent(SCHOOL_ID, vegetarian, false);
+      await seedStudentList('2026-11-09', classA, [{ studentId: added, added: true }]);
+
+      const { mealTypes } = await repository.getData(
+        SCHOOL_ID,
+        CALENDAR_ID,
+        '2026-11-09',
+        '2026-11-09',
+      );
+
+      expect(mealTypes).toEqual([
+        { mealType: { id: vegetarian, name: 'Vegetariana', color: 'green' }, attendees: 1 },
+      ]);
+    });
+
+    it('counts a student whose record was deleted as without type', async () => {
+      await seedStudentList('2026-11-09', classA, [{ studentId: nextId() }]);
+
+      const { mealTypes } = await repository.getData(
+        SCHOOL_ID,
+        CALENDAR_ID,
+        '2026-11-09',
+        '2026-11-09',
+      );
+
+      expect(mealTypes).toEqual([{ mealType: null, attendees: 1 }]);
+    });
+
+    it('never takes the type of a student of another school with the same identifier', async () => {
+      const foreignType = await seedMealType(OTHER_SCHOOL_ID, 'Ajeno', 'red');
+      const foreignStudent = await seedStudent(OTHER_SCHOOL_ID, foreignType);
+      await seedStudentList('2026-11-09', classA, [{ studentId: foreignStudent }]);
+
+      const { mealTypes } = await repository.getData(
+        SCHOOL_ID,
+        CALENDAR_ID,
+        '2026-11-09',
+        '2026-11-09',
+      );
+
+      expect(mealTypes).toEqual([{ mealType: null, attendees: 1 }]);
+    });
+
+    it('is empty for a day without lists, and null for a range of more than one day', async () => {
+      const day = await repository.getData(SCHOOL_ID, CALENDAR_ID, '2026-11-09', '2026-11-09');
+      const range = await repository.getData(SCHOOL_ID, CALENDAR_ID, '2026-11-09', '2026-11-10');
+
+      expect(day.mealTypes).toEqual([]);
+      expect(range.mealTypes).toBeNull();
+    });
+
+    it('only counts the lists of the calendar asked for', async () => {
+      const ana = await seedStudent(SCHOOL_ID, null);
+      await seedStudentList('2026-11-09', classA, [{ studentId: ana }], OTHER_CALENDAR_ID);
+
+      const { mealTypes } = await repository.getData(
+        SCHOOL_ID,
+        CALENDAR_ID,
+        '2026-11-09',
+        '2026-11-09',
+      );
+
+      expect(mealTypes).toEqual([]);
+    });
   });
 
   describe('a full calendar of a school of 1000 students', () => {

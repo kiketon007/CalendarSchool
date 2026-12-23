@@ -7354,7 +7354,7 @@ Como administrador del colegio, quiero ver en el informe de un día el total de 
 2. **Total por tipo de comida**
    - Dado que de esos 25, 4 son «Sin gluten», 3 «Vegetariana» y 18 no tienen tipo,
    - Cuando miro el informe del día,
-   - Entonces veo un bloque «Por tipo de comida» con «Sin gluten: 4» y «Vegetariana: 3», cada uno con el fondo del color de su tipo, y «Sin tipo de comida: 18» sin color de tipo. `[Asumido]` (el bloque y la fila «Sin tipo de comida»)
+   - Entonces veo, en una sección propia «Por tipo de comida» entre los totales y las clases del día, «Sin gluten: 4» y «Vegetariana: 3», cada nombre con el fondo del color de su tipo (el chip de pasar lista), y «Sin tipo de comida: 18» sin color de tipo.
 
 3. **Los totales cuadran**
    - Dado el informe de un día,
@@ -7364,7 +7364,7 @@ Como administrador del colegio, quiero ver en el informe de un día el total de 
 4. **Qué tipo cuenta**
    - Dado que un alumno cambió de tipo de comida después de ese día,
    - Cuando miro un día pasado,
-   - Entonces cuenta con el tipo que tiene hoy en su ficha, como el resto de datos de los alumnos del informe; si su ficha se borró, cuenta en «Sin tipo de comida». `[Asumido]`
+   - Entonces cuenta con el tipo que tiene hoy en su ficha, como el resto de datos de los alumnos del informe, también si hoy no tiene comedor y se le añadió a mano (su ficha conserva el tipo, US-COMEDOR-9); si su ficha se borró, cuenta en «Sin tipo de comida».
 
 5. **Orden y tipos sin asistentes**
    - Dado que el colegio tiene tipos sin asistentes ese día,
@@ -7374,7 +7374,8 @@ Como administrador del colegio, quiero ver en el informe de un día el total de 
 6. **Día sin asistentes o sin listas**
    - Dado un día sin listas o con 0 asistentes,
    - Cuando lo abro,
-   - Entonces el bloque no muestra filas y dice «Ningún asistente este día». `[Asumido]`
+   - Entonces el bloque no muestra filas y dice «Ningún asistente este día», también en un día pendiente (hoy o futuro), que ya lleva su marca «Pendiente»; hoy muestra lo que se lleve contado.
+   - Y en un día sin comedor (fin de semana o marcado sin comedor), que el informe ya muestra sin días, el bloque no aparece.
 
 7. **Solo en «Día»**
    - Dado que estoy en «Mes» o «Calendario»,
@@ -7384,14 +7385,14 @@ Como administrador del colegio, quiero ver en el informe de un día el total de 
 8. **Exportación del día**
    - Dado que exporto a HTML el informe de un día,
    - Cuando abro el documento,
-   - Entonces incluye el bloque «Por tipo de comida» con las mismas cifras y colores, que también salen al imprimir. `[Asumido]`
+   - Entonces incluye la tabla «Por tipo de comida» (tipo y asistentes) con las mismas cifras y colores, que también salen al imprimir. `[Asumido]`
 
 9. **Accesible**
    - Dado que uso un lector de pantalla,
    - Cuando llego al bloque,
    - Entonces es una lista (o tabla) con su título, cada cifra lleva su nombre de tipo como texto y el contraste cumple AA con los 12 colores; sin violaciones de `axe` ni desplazamiento horizontal a 360 px.
 
-**Requisitos no funcionales:** el informe de un día (`from` = `to`) añade el recuento de asistentes por tipo de comida (identificador, nombre, color y asistentes, más los que no tienen tipo) `[Asumido]`; se calcula con una sola consulta agregada, sin una petición por alumno; ni los logs ni los eventos incluyen datos de alumnos; textos por i18n.
+**Requisitos no funcionales:** el día de un informe de un solo día (`from` = `to`) añade `mealTypes`, como ya hace con `classes` (`null` en los demás rangos): una fila por tipo con asistentes (`mealType` `{ id, name, color }`, el esquema de pasar lista, y `attendees`) y otra con `mealType: null` para los que no tienen tipo; se calcula con una sola consulta agregada, sin una petición por alumno; ni los logs ni los eventos incluyen datos de alumnos; textos por i18n.
 
 ---
 
@@ -7528,7 +7529,7 @@ Como administrador del colegio, quiero abrir cada clase del informe del mes en u
 | **Generación de Horarios (Fase 2)** | US-ALGO-CHECK, US-ALGO-RUN, US-ALGO-VIEW, US-ALGO-VIEW_b, US-ALGO-RUN_b, US-ALGO-CONFIRM, US-ALGO-CONFIRM_b, US-ALGO-ORTOOLS (mejora) | 25+ | Especificadas (8 US); implementadas 7: US-ALGO-CHECK, US-ALGO-RUN (motor y ejecución), US-ALGO-VIEW, US-ALGO-VIEW_b, US-ALGO-CONFIRM, US-ALGO-CONFIRM_b (horarios anteriores) y US-ALGO-RUN_b (mejora con las preferencias). US-ALGO-ORTOOLS está implementada en dos cambios (`us-algo-ortools-motor` y `us-algo-ortools-despliegue`, integrados y desplegados): un segundo motor con OR-Tools, que cada despliegue elige con la variable `SCHEDULE_ENGINE` del entorno `prod` de GitHub; por defecto, el motor actual. El motor por defecto es de TypeScript, en segundo plano con la base de datos (exploración del 2026-11-02) |
 | **Gestión del comedor** | US-COMEDOR-1 (calendario del comedor), US-COMEDOR-2, US-COMEDOR-3, US-COMEDOR-4 a 8 | 97 | US-COMEDOR-1, 2 y 3 implementadas (`us-comedor-calendario`, `us-comedor-asistencia` y `us-comedor-informes`); US-COMEDOR-4 (enlace a «Recuentos y coste» en `/comedor`) implementada (`us-comedor-enlace-informe`); 5 (sin tabla «Clases» en el HTML del día) implementada (`us-comedor-exportar-dia`); 6 (alumnos de cada clase del día, con exportación) implementada (`us-comedor-alumnos-clase`); 7 (días agrupados por meses en «Calendario», con exportación por meses) implementada (`us-comedor-meses-calendario`); 8 (clase por defecto de cada usuario) implementada (`us-comedor-clase-por-defecto`) |
 | **Administración y mejoras de navegación** | US-USERS-MODAL, US-CONFIG-MEALS, US-UI-EDIT_a a e, US-UI-MENU | 68 | Especificadas el 2026-12-18 y validadas por el responsable de producto; US-USERS-MODAL implementada y desplegada (2026-12-19), US-CONFIG-MEALS implementada y desplegada (2026-12-19), US-UI-EDIT_a a e implementadas y desplegadas (2026-12-20), US-UI-MENU implementada y desplegada (2026-12-20) |
-| **Comedor: tipos de comida e informes** | US-CONFIG-MEALS_b, US-CONFIG-MEALS_c, US-COMEDOR-9 a 13 | 70 | Validadas el 2026-12-21 (con colores únicos por colegio). US-CONFIG-MEALS_b implementada (`us-config-meals-color`) y US-CONFIG-MEALS_c implementada (`us-config-meals-catalog-student`; con comedor «No» el tipo se conserva y la migración se cancela si las observaciones superasen los 5000 caracteres); US-COMEDOR-9 implementada (`us-comedor-9-pasar-lista-tipo-comida`: el panel de pasar lista muestra el tipo de comida como chip y ya no la beca); US-COMEDOR-10 implementada (`us-comedor-10-informes`: «Recuentos y coste» pasa a «Informes», y el documento exportado, a «Informe del comedor»); el resto, sin implementar |
+| **Comedor: tipos de comida e informes** | US-CONFIG-MEALS_b, US-CONFIG-MEALS_c, US-COMEDOR-9 a 13 | 70 | Validadas el 2026-12-21 (con colores únicos por colegio). US-CONFIG-MEALS_b implementada (`us-config-meals-color`) y US-CONFIG-MEALS_c implementada (`us-config-meals-catalog-student`; con comedor «No» el tipo se conserva y la migración se cancela si las observaciones superasen los 5000 caracteres); US-COMEDOR-9 implementada (`us-comedor-9-pasar-lista-tipo-comida`: el panel de pasar lista muestra el tipo de comida como chip y ya no la beca); US-COMEDOR-10 implementada (`us-comedor-10-informes`: «Recuentos y coste» pasa a «Informes», y el documento exportado, a «Informe del comedor»); US-COMEDOR-11 implementada (`us-comedor-11-asistentes-tipo-comida`: el informe de un día suma los asistentes por tipo de comida, en pantalla y en el documento); el resto, sin implementar |
 | **Interfaz de usuario** | US-UI-THEME, US-UI-SHELL, US-UI-LISTS_a, US-UI-LISTS_b, US-UI-LISTS_c, US-UI-HOME, US-UI-REST | 35+ | Historias técnicas para integrar el diseño de la maqueta (Bootstrap con tema); enriquecidas el 2026-11-06; implementadas 7: US-UI-THEME (tema en Sass, `PageHeader` y clases `cs-`), US-UI-SHELL (barra lateral, cabecera y menú de usuario), US-UI-LISTS_a (`/cursos` y `/calendarios`, con `ListSection`), US-UI-LISTS_b (`/profesores`, `/profesores/resumen` y `/alumnos`) US-UI-LISTS_c (`/asignaturas` y `/reglas`) US-UI-HOME (la portada, con banner y siete secciones enlazadas; con US-UI-MENU, ocho y «Comedor» primero) y US-UI-REST_a (`/horarios`, con insignia de estado y tarjetas de cifras). Orden: THEME → SHELL → LISTS → HOME → REST |
 
 **Total Criterios de Aceptación (MVP):** 281+ CAs  

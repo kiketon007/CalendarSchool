@@ -525,6 +525,160 @@ describe('dining reports', () => {
     });
   });
 
+  describe('attendees by meal type of a day', () => {
+    const mealTypes = texts.report.mealTypes;
+
+    /**
+     * Cuatro alumnos de la clase A que asisten el día sin listas: dos con «Vegetariana», uno con «Sin gluten» y
+     * uno sin tipo. Los colores los asigna el servidor, el primero libre: «Vegetariana» azul y «Sin gluten» índigo.
+     */
+    function seedMealTypes({ classA, courseId, headers }: World, day: string, use: () => void) {
+      const create = (name: string) =>
+        cy
+          .request({ method: 'POST', url: '/api/meal-types', headers, body: { name } })
+          .then(
+            (response) =>
+              (response.body as { data: { mealType: { id: string } } }).data.mealType.id,
+          );
+      const student = (firstName: string, mealTypeId: string | null) =>
+        cy
+          .request({
+            method: 'POST',
+            url: '/api/students',
+            headers,
+            body: {
+              firstName,
+              lastName: 'Tipo',
+              courseId,
+              classId: classA,
+              cafeteria: true,
+              scholarship: false,
+              mealTypeId,
+            },
+          })
+          .then(
+            (response) => (response.body as { data: { student: { id: string } } }).data.student.id,
+          );
+      create('Vegetariana').then((vegetarian) =>
+        create('Sin gluten').then((glutenFree) =>
+          student('Vera', vegetarian).then((vera) =>
+            student('Vicente', vegetarian).then((vicente) =>
+              student('Gael', glutenFree).then((gael) =>
+                student('Nuria', null).then((nuria) => {
+                  cy.request({
+                    method: 'PUT',
+                    url: `/api/dining/attendance/classes/${classA}/days/${day}`,
+                    headers,
+                    body: {
+                      changes: [vera, vicente, gael, nuria].map((studentId) => ({
+                        studentId,
+                        attended: true,
+                      })),
+                    },
+                  });
+                  use();
+                }),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    it('shows the attendees of the day by meal type on their colors, and they add up to the total', () => {
+      const admin = uniqueAdmin();
+      registerViaApi(admin);
+      seedSchool(admin, (world) => {
+        seedMealTypes(world, world.missing, () => {
+          cy.visit(
+            `/comedor/calendarios/${world.calendarId}/informe?vista=dia&fecha=${world.missing}`,
+          );
+
+          attendees().should('have.text', '4');
+          cy.get('[data-testid="dining-report-meal-types"] li').should('have.length', 3);
+          cy.contains('li', 'Sin gluten').should('contain', '1');
+          cy.contains('li', 'Sin gluten')
+            .find('.cs-meal-type-chip')
+            .should('have.css', 'background-color', 'rgb(214, 212, 248)');
+          cy.contains('li', 'Vegetariana').should('contain', '2');
+          cy.contains('li', 'Vegetariana')
+            .find('.cs-meal-type-chip')
+            .should('have.css', 'background-color', 'rgb(207, 226, 255)');
+          cy.contains('li', mealTypes.none).should('contain', '1');
+          cy.contains('li', mealTypes.none).find('.cs-meal-type-chip').should('not.exist');
+          cy.contains('h2', mealTypes.title).should('be.visible');
+        });
+      });
+    });
+
+    it('exports the same table and is not shown in the month or without dining', () => {
+      const admin = uniqueAdmin();
+      registerViaApi(admin);
+      seedSchool(admin, (world) => {
+        seedMealTypes(world, world.missing, () => {
+          cy.visit(
+            `/comedor/calendarios/${world.calendarId}/informe?vista=dia&fecha=${world.missing}`,
+          );
+          attendees().should('have.text', '4');
+
+          cy.task('deleteDownloads');
+          cy.contains('button', report.export.button).click();
+          cy.readFile(
+            `${Cypress.config('downloadsFolder')}/informe-comedor-curso-${runId}-${String(sequence)}-${world.missing}.html`,
+          ).then((html: string) => {
+            expect(html).to.contain(`<caption>${mealTypes.title}</caption>`);
+            expect(html).to.contain('Sin gluten');
+            expect(html).to.contain('Vegetariana');
+            expect(html).to.contain(mealTypes.none);
+            expect(html).to.contain('print-color-adjust: exact');
+          });
+
+          cy.visit(
+            `/comedor/calendarios/${world.calendarId}/informe?vista=mes&mes=${world.missing.slice(0, 7)}`,
+          );
+          cy.contains('button', report.export.button).should('be.visible');
+          cy.contains(mealTypes.title).should('not.exist');
+
+          // Un sábado no tiene comedor: el informe dice que no hay días y no ofrece el bloque.
+          let saturday = world.missing;
+          while (new Date(`${saturday}T00:00:00Z`).getUTCDay() !== 6) {
+            saturday = addDays(saturday, 1);
+          }
+          cy.visit(`/comedor/calendarios/${world.calendarId}/informe?vista=dia&fecha=${saturday}`);
+          cy.contains(report.tables.noDays).should('be.visible');
+          cy.contains(mealTypes.title).should('not.exist');
+        });
+      });
+    });
+
+    it('says there are no attendees on a day of dining without lists', () => {
+      const admin = uniqueAdmin();
+      registerViaApi(admin);
+      seedSchool(admin, ({ calendarId, missing }) => {
+        cy.visit(`/comedor/calendarios/${calendarId}/informe?vista=dia&fecha=${missing}`);
+
+        cy.contains('h2', mealTypes.title).should('be.visible');
+        cy.contains(mealTypes.empty).should('be.visible');
+      });
+    });
+
+    it('draws the section at 360 px without horizontal scrolling', () => {
+      cy.viewport(360, 740);
+      const admin = uniqueAdmin();
+      registerViaApi(admin);
+      seedSchool(admin, (world) => {
+        seedMealTypes(world, world.missing, () => {
+          cy.visit(
+            `/comedor/calendarios/${world.calendarId}/informe?vista=dia&fecha=${world.missing}`,
+          );
+
+          cy.get('[data-testid="dining-report-meal-types"] li').should('have.length', 3);
+          expectNoHorizontalScroll();
+        });
+      });
+    });
+  });
+
   it('lets a member see the total of today and not open the report', () => {
     const admin = uniqueAdmin();
     registerViaApi(admin);

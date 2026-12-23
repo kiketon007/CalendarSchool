@@ -61,7 +61,51 @@ describe('diningReportsService.get', () => {
     await expect(diningReportsService.get(client, ID)).resolves.toMatchObject({ status: 'loaded' });
   });
 
+  it('accepts the attendees of a day by meal type, with and without type', async () => {
+    const day = {
+      ...report.days[0],
+      mealTypes: [
+        { mealType: { id: 'm', name: 'Vegetariana', color: 'green' }, attendees: 2 },
+        { mealType: null, attendees: 1 },
+      ],
+    };
+    const client = clientReturning(ok({ report: { ...report, days: [day] } }));
+
+    await expect(diningReportsService.get(client, ID)).resolves.toMatchObject({ status: 'loaded' });
+  });
+
   it.each<[unknown, string]>([
+    [
+      { report: { ...report, days: [{ ...report.days[0], mealTypes: undefined }] } },
+      'a day without the attendees by meal type',
+    ],
+    [
+      { report: { ...report, days: [{ ...report.days[0], mealTypes: [{ attendees: 1 }] }] } },
+      'a meal type row without its type',
+    ],
+    [
+      {
+        report: {
+          ...report,
+          days: [
+            {
+              ...report.days[0],
+              mealTypes: [{ mealType: { id: 'm', name: 'x', color: 'rosa' }, attendees: 1 }],
+            },
+          ],
+        },
+      },
+      'a meal type with a color out of the palette',
+    ],
+    [
+      {
+        report: {
+          ...report,
+          days: [{ ...report.days[0], mealTypes: [{ mealType: null, attendees: -1 }] }],
+        },
+      },
+      'a negative number of attendees by meal type',
+    ],
     [
       { report: { ...report, days: [{ ...report.days[0], status: 'OTRO' }] } },
       'an unknown day status',
