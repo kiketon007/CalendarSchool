@@ -2159,10 +2159,9 @@ export interface paths {
          *     pueden ser de salud: la respuesta lleva `no-store` y el servidor no los escribe en el log.
          *
          *     La clase y el curso son los nombres guardados en la lista de ese día. De cada alumno se devuelven los
-         *     datos que constan hoy en su ficha (`lastName`, `firstName`, `foodType`, que es el nombre de su tipo de comida del
-         *     catálogo, `observations`, `scholarship`) y
-         *     `added`, que es del día. Si la ficha ya no existe, el alumno viene con `deleted: true` y esos cinco campos
-         *     a `null`, y cuenta en `attendees`. El orden es por apellidos y nombre con la comparación del castellano y
+         *     datos que constan hoy en su ficha (`lastName`, `firstName`, `mealType`, su tipo de comida del catálogo con
+         *     su color, y `observations`) y `added`, que es del día. La beca no se devuelve (US-COMEDOR-12). Si la ficha
+         *     ya no existe, el alumno viene con `deleted: true` y esos cuatro campos a `null`, y cuenta en `attendees`. El orden es por apellidos y nombre con la comparación del castellano y
          *     los alumnos borrados, al final. Una clase que cambió de nombre o cuyos alumnos cambiaron de clase se
          *     resuelve con lo guardado en la lista de ese día.
          *
@@ -3895,19 +3894,17 @@ export interface components {
         DiningClassListStudent: {
             /** Format: uuid */
             studentId: string;
-            /** @description Cierto si la ficha del alumno ya no existe; entonces los cinco datos de la ficha son `null` */
+            /** @description Cierto si la ficha del alumno ya no existe; entonces los cuatro datos de la ficha son `null` */
             deleted: boolean;
             lastName: string | null;
             firstName: string | null;
             /**
-             * @description Dato sensible: el nombre del tipo de comida del catálogo que consta hoy en la ficha, o `null`
-             *     si no tiene
+             * @description Dato sensible: el tipo de comida del catálogo que consta hoy en la ficha (con su color), o `null`
+             *     si no tiene o la ficha no existe. La beca no se devuelve (US-COMEDOR-12)
              */
-            foodType: string | null;
+            mealType: null | components["schemas"]["StudentMealType"];
             /** @description Dato sensible, el que consta hoy en la ficha */
             observations: string | null;
-            /** @description Nulo si la ficha no existe o el alumno no tiene comedor */
-            scholarship: boolean | null;
             /** @description Si se añadió a mano ese día */
             added: boolean;
         };
@@ -10375,9 +10372,12 @@ export interface operations {
                      *               "deleted": false,
                      *               "lastName": "García López",
                      *               "firstName": "Ana",
-                     *               "foodType": "Sin gluten",
+                     *               "mealType": {
+                     *                 "id": "0192f5a0-0000-7000-8000-0000000000f1",
+                     *                 "name": "Sin gluten",
+                     *                 "color": "orange"
+                     *               },
                      *               "observations": null,
-                     *               "scholarship": true,
                      *               "added": false
                      *             },
                      *             {
@@ -10385,9 +10385,8 @@ export interface operations {
                      *               "deleted": true,
                      *               "lastName": null,
                      *               "firstName": null,
-                     *               "foodType": null,
+                     *               "mealType": null,
                      *               "observations": null,
-                     *               "scholarship": null,
                      *               "added": true
                      *             }
                      *           ]

@@ -422,9 +422,8 @@ describe('dining calendars routes', () => {
             deleted: false,
             lastName: 'García',
             firstName: 'Ana',
-            foodType: 'Sin gluten',
+            mealType: { id: 'mt-1', name: 'Sin gluten', color: 'orange' },
             observations: null,
-            scholarship: true,
             added: false,
           },
         ],
@@ -434,7 +433,12 @@ describe('dining calendars routes', () => {
 
       expect(response.status).toBe(200);
       expect(response.body.data.classList).toMatchObject({ attendees: 1, className: 'A' });
-      expect(response.body.data.classList.students[0]).toMatchObject({ lastName: 'García' });
+      expect(response.body.data.classList.students[0]).toMatchObject({
+        lastName: 'García',
+        mealType: { id: 'mt-1', name: 'Sin gluten', color: 'orange' },
+      });
+      expect(response.body.data.classList.students[0]).not.toHaveProperty('scholarship');
+      expect(response.body.data.classList.students[0]).not.toHaveProperty('foodType');
     });
 
     it('responds 404 NOT_FOUND to a class that is not a UUID without reaching the use case', async () => {
@@ -491,9 +495,8 @@ describe('dining calendars routes', () => {
             deleted: false,
             lastName: 'Apellidosecreto',
             firstName: 'Nombresecreto',
-            foodType: 'Dietasecreta',
+            mealType: { id: 'mt-9', name: 'Dietasecreta', color: 'teal' },
             observations: 'Observacionsecreta',
-            scholarship: true,
             added: false,
           },
         ],

@@ -329,73 +329,119 @@ describe('dining reports', () => {
     }
     const toggle = (name: string) => cy.get(`button[aria-label="Ver alumnos de ${name}"]`);
 
-    it('expands a class with its students in order and their marks, folds it and opens two at once', () => {
+    /**
+     * Marta (con beca, tipo de comida y observaciones) y Pablo (sin comedor, añadido a mano) asisten el día
+     * `listed`, junto a los alumnos que ya siembra `seedSchool`. El tipo lo da el catálogo del colegio y el
+     * servidor le asigna el primer color libre.
+     */
+    function seedMartaAndPablo(world: World, mealTypeName: string, use: () => void) {
+      const { listed, classA, headers } = world;
+      cy.request({ method: 'POST', url: '/api/meal-types', headers, body: { name: mealTypeName } })
+        .then((mealType) =>
+          addStudent(world, classA, {
+            firstName: 'Marta',
+            lastName: 'Beltrán',
+            cafeteria: true,
+            scholarship: true,
+            mealTypeId: (mealType.body as { data: { mealType: { id: string } } }).data.mealType.id,
+            observations: 'Sin cerdo',
+          }),
+        )
+        .then((marta) =>
+          addStudent(world, classA, {
+            firstName: 'Pablo',
+            lastName: 'Mora',
+            cafeteria: false,
+          }).then((pablo) => {
+            // Pablo no tiene comedor: consta como añadido a mano ese día.
+            cy.request({
+              method: 'PUT',
+              url: `/api/dining/attendance/classes/${classA}/days/${listed}`,
+              headers,
+              body: { changes: [marta, pablo].map((studentId) => ({ studentId, attended: true })) },
+            });
+            use();
+          }),
+        );
+    }
+
+    it('expands a class with its students in order, the meal type over its color and no scholarship, folds it and opens two at once', () => {
       const admin = uniqueAdmin();
       registerViaApi(admin);
       seedSchool(admin, (world) => {
-        const { calendarId, listed, classA, headers } = world;
-        // El tipo de comida es el del catálogo del colegio: el informe muestra su nombre.
-        cy.request({
-          method: 'POST',
-          url: '/api/meal-types',
-          headers,
-          body: { name: 'Vegetariana' },
-        })
-          .then((mealType) =>
-            addStudent(world, classA, {
-              firstName: 'Marta',
-              lastName: 'Beltrán',
-              cafeteria: true,
-              scholarship: true,
-              mealTypeId: (mealType.body as { data: { mealType: { id: string } } }).data.mealType
-                .id,
-              observations: 'Sin cerdo',
-            }),
-          )
-          .then((marta) =>
-            addStudent(world, classA, {
-              firstName: 'Pablo',
-              lastName: 'Mora',
-              cafeteria: false,
-            }).then((pablo) => {
-              // Pablo no tiene comedor: consta como añadido a mano ese día.
-              cy.request({
-                method: 'PUT',
-                url: `/api/dining/attendance/classes/${classA}/days/${listed}`,
-                headers,
-                body: {
-                  changes: [marta, pablo].map((studentId) => ({ studentId, attended: true })),
-                },
-              });
-              cy.visit(`/comedor/calendarios/${calendarId}/informe?vista=dia&fecha=${listed}`);
+        const { calendarId, listed } = world;
+        seedMartaAndPablo(world, 'Vegetariana', () => {
+          cy.visit(`/comedor/calendarios/${calendarId}/informe?vista=dia&fecha=${listed}`);
 
-              toggle('1º Primaria A').should('have.attr', 'aria-expanded', 'false').click();
-              toggle('1º Primaria A').should('have.attr', 'aria-expanded', 'true');
-              cy.contains('4 asistentes').should('be.visible');
-              cy.get('ul[aria-label="Alumnos de 1º Primaria A"] > li').then(($items) => {
-                const names = [...$items].map((item) => item.textContent ?? '');
-                expect(names).to.have.length(4);
-                expect(names[0]).to.contain('Abad, Luis');
-                expect(names[1]).to.contain('Beltrán, Marta');
-                expect(names[1]).to.contain('Vegetariana');
-                expect(names[1]).to.contain('Sin cerdo');
-                expect(names[1]).to.contain(texts.report.classList.scholarship);
-                expect(names[2]).to.contain('Mora, Pablo');
-                expect(names[2]).to.contain(texts.report.classList.added);
-                expect(names[3]).to.contain('Zapata, Ana');
-              });
-
-              toggle('1º Primaria A').click();
-              toggle('1º Primaria A').should('have.attr', 'aria-expanded', 'false');
-              cy.contains('Abad, Luis').should('not.be.visible');
-              toggle('1º Primaria A').click();
-              toggle('1º Primaria B').click();
-              toggle('1º Primaria A').should('have.attr', 'aria-expanded', 'true');
-              toggle('1º Primaria B').should('have.attr', 'aria-expanded', 'true');
-              cy.contains('López, Zoe').should('be.visible');
-              cy.contains('Abad, Luis').should('be.visible');
-            }),
+          toggle('1º Primaria A').should('have.attr', 'aria-expanded', 'false').click();
+          toggle('1º Primaria A').should('have.attr', 'aria-expanded', 'true');
+          cy.contains('4 asistentes').should('be.visible');
+          cy.get('ul[aria-label="Alumnos de 1º Primaria A"] > li').then(($items) => {
+            const names = [...$items].map((item) => item.textContent ?? '');
+            expect(names).to.have.length(4);
+            expect(names[0]).to.contain('Abad, Luis');
+            expect(names[1]).to.contain('Beltrán, Marta');
+            expect(names[1]).to.contain('Vegetariana');
+            expect(names[1]).to.contain('Sin cerdo');
+            expect(names[2]).to.contain('Mora, Pablo');
+            expect(names[2]).to.contain(texts.report.classList.added);
+            expect(names[3]).to.contain('Zapata, Ana');
+            // US-COMEDOR-12: la beca ya no se muestra, aunque Marta la tenga.
+            expect(names.join(' ')).to.not.contain('Beca');
+          });
+          // El tipo es un chip con el fondo de su color y solo lo tiene quien tiene tipo.
+          cy.contains('ul[aria-label="Alumnos de 1º Primaria A"] li', 'Beltrán, Marta')
+            .find('.cs-meal-type-chip')
+            .should('have.text', 'Vegetariana')
+            .and('have.css', 'background-color')
+            .and('not.equal', 'rgba(0, 0, 0, 0)');
+          cy.get('ul[aria-label="Alumnos de 1º Primaria A"] .cs-meal-type-chip').should(
+            'have.length',
+            1,
           );
+
+          toggle('1º Primaria A').click();
+          toggle('1º Primaria A').should('have.attr', 'aria-expanded', 'false');
+          cy.contains('Abad, Luis').should('not.be.visible');
+          toggle('1º Primaria A').click();
+          toggle('1º Primaria B').click();
+          toggle('1º Primaria A').should('have.attr', 'aria-expanded', 'true');
+          toggle('1º Primaria B').should('have.attr', 'aria-expanded', 'true');
+          cy.contains('López, Zoe').should('be.visible');
+          cy.contains('Abad, Luis').should('be.visible');
+        });
+      });
+    });
+
+    it('exports the meal type over its color, without the scholarship, and fits 360 px with a long name', () => {
+      cy.viewport(360, 740);
+      const admin = uniqueAdmin();
+      registerViaApi(admin);
+      seedSchool(admin, (world) => {
+        const { calendarId, listed } = world;
+        const longName = `Dieta${'a'.repeat(60)}`;
+        seedMartaAndPablo(world, longName, () => {
+          cy.visit(`/comedor/calendarios/${calendarId}/informe?vista=dia&fecha=${listed}`);
+          toggle('1º Primaria A').click();
+          cy.contains('Beltrán, Marta').should('be.visible');
+          expectNoHorizontalScroll();
+
+          cy.task('deleteDownloads');
+          cy.get('button[aria-label="Exportar la lista de 1º Primaria A"]').click();
+          cy.readFile(
+            `${Cypress.config('downloadsFolder')}/lista-comedor-1o-primaria-a-${listed}.html`,
+          ).then((html: string) => {
+            expect(html).to.match(
+              new RegExp(
+                `<td><span class="meal-type" style="background-color: #[0-9a-f]{6}; color: #[0-9a-f]{6}; border-color: #[0-9a-f]{6};">${longName}</span></td>`,
+                'iu',
+              ),
+            );
+            expect(html).to.contain('print-color-adjust: exact');
+            expect(html).to.contain(texts.report.classList.added);
+            expect(html).to.not.contain('Beca');
+          });
+        });
       });
     });
 
