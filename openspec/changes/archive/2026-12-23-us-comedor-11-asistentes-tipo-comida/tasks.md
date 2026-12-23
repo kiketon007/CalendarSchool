@@ -120,7 +120,7 @@
 ## 13. Despliegue y comprobación en producción
 
 - [x] 13.1 Abrir la PR con los grupos 0–12 y, tras integrarla la persona usuaria, verificar el despliegue automático y el smoke test
-- [ ] 13.2 Comprobar en producción:
+- [x] 13.2 Comprobar en producción:
   - el bundle contiene «Por tipo de comida» y «Ningún asistente este día»;
   - la persona usuaria, con un navegador real, ve la sección en «Día» del informe con los colores de sus tipos.
-- [ ] 13.3 Documentar el resultado en `reports/<fecha>-step-13-production-comedor-11.md`
+- [x] 13.3 Documentar el resultado en `reports/<fecha>-step-13-production-comedor-11.md`
