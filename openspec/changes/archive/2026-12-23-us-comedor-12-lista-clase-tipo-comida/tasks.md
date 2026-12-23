@@ -134,7 +134,7 @@
 ## 13. Despliegue y comprobación en producción
 
 - [x] 13.1 Abrir la PR con los grupos 0–12 y, tras integrarla la persona usuaria, verificar el despliegue automático y el smoke test
-- [ ] 13.2 Comprobar en producción:
+- [x] 13.2 Comprobar en producción:
   - el `index.html` servido referencia un bundle nuevo (su hash cambia respecto al de US-COMEDOR-11, `index-BwH3qSIy.js`); «Beca» sigue en el bundle por la ficha del alumno, así que no sirve para comprobarlo;
   - la persona usuaria, con un navegador real, ve en «Día» del informe la lista desplegada de una clase con el chip de color de cada tipo y sin «Beca».
-- [ ] 13.3 Documentar el resultado en `reports/<fecha>-step-13-production-comedor-12.md`
+- [x] 13.3 Documentar el resultado en `reports/<fecha>-step-13-production-comedor-12.md`
