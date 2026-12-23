@@ -2178,6 +2178,59 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/dining/calendars/{id}/report/classes/{classId}/months/{month}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description Identificador del calendario del comedor. Un valor que no es un UUID se trata como un calendario
+                 *     inexistente (`404`), igual que el de otro colegio.
+                 */
+                id: components["parameters"]["DiningCalendarId"];
+                /**
+                 * @description Identificador de la clase. Un valor que no es un UUID se trata como una clase inexistente (`404`),
+                 *     igual que la de otro colegio.
+                 */
+                classId: components["parameters"]["DiningAttendanceClassId"];
+                /** @description Mes del informe, `AAAA-MM`. Un valor que no es un mes real es un `400` con `INVALID_FORMAT` en `month`. */
+                month: components["parameters"]["DiningReportMonth"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Asistencia de una clase en un mes del informe
+         * @description Devuelve la asistencia de una clase en un mes de un calendario del colegio, vigente o archivado, en solo
+         *     lectura (US-COMEDOR-13). **Solo el rol `ADMIN`**: un `MEMBER` recibe `403` antes de leer los parámetros.
+         *     Son datos de menores y pueden ser de salud: la respuesta lleva `no-store` y el servidor no los escribe en
+         *     el log.
+         *
+         *     El rango es el mes natural recortado al periodo del calendario. `days` tiene un elemento por día de
+         *     comedor del rango (laborable y no marcado sin comedor), con su estado para esa clase: `LISTED` (tiene
+         *     lista, también hoy y con 0 asistentes), `NO_LIST` (día pasado en que la clase se esperaba y no tiene
+         *     lista), `PENDING` (hoy o futuro sin lista, con la clase esperada) y `NOT_EXPECTED` (sin lista y la clase
+         *     aún no existía o ya no existe). `students` son los alumnos con asistencia (`attended`, también los
+         *     añadidos a mano) en alguna lista de la clase en el rango, con sus fechas y los datos que constan hoy en su
+         *     ficha (`lastName`, `firstName` y `mealType`); si la ficha ya no existe, el alumno viene con
+         *     `deleted: true` y esos tres campos a `null`. El orden es por apellidos y nombre con la comparación del
+         *     castellano y los borrados, al final. `attendees` coincide con el de esa clase en el informe del mismo
+         *     rango. Los nombres de la clase y del curso son los de la última lista del rango, o los actuales si no hay
+         *     ninguna.
+         *
+         *     `404` (sin distinguir el motivo): el calendario no es del colegio o no existe, un identificador no es un
+         *     UUID, o la clase no es del colegio y no tiene ninguna lista en el rango (una clase borrada con listas sí
+         *     responde `200`). Un mes que no es `AAAA-MM` es un `400` con `INVALID_FORMAT` en `month` y un mes sin
+         *     ningún día del periodo, `OUT_OF_RANGE`.
+         */
+        get: operations["getDiningClassMonth"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/dining/today": {
         parameters: {
             query?: never;
@@ -3929,6 +3982,57 @@ export interface components {
                 classList: components["schemas"]["DiningClassList"];
             };
         };
+        /**
+         * @description Estado de un día de comedor para una clase: `LISTED` (tiene lista), `NO_LIST` (día pasado esperado sin
+         *     lista), `PENDING` (hoy o futuro sin lista) y `NOT_EXPECTED` (sin lista y la clase no existía o ya no existe)
+         * @enum {string}
+         */
+        DiningClassMonthDayStatus: "LISTED" | "NO_LIST" | "PENDING" | "NOT_EXPECTED";
+        DiningClassMonthDay: {
+            date: components["schemas"]["IsoDate"];
+            status: components["schemas"]["DiningClassMonthDayStatus"];
+            /** @description Los asistentes de la clase ese día; 0 sin lista */
+            attendees: number;
+        };
+        DiningClassMonthStudent: {
+            /** Format: uuid */
+            studentId: string;
+            /** @description Cierto si la ficha del alumno ya no existe; entonces `lastName`, `firstName` y `mealType` son `null` */
+            deleted: boolean;
+            lastName: string | null;
+            firstName: string | null;
+            /**
+             * @description Dato sensible: el tipo de comida del catálogo que consta hoy en la ficha (con su color), o `null`
+             *     si no tiene o la ficha no existe
+             */
+            mealType: null | components["schemas"]["StudentMealType"];
+            /** @description Los días del rango en que el alumno asistió a la clase, en orden */
+            attendedDates: components["schemas"]["IsoDate"][];
+        };
+        DiningClassMonth: {
+            /** Format: uuid */
+            calendarId: string;
+            month: string;
+            from: components["schemas"]["IsoDate"];
+            to: components["schemas"]["IsoDate"];
+            /** Format: uuid */
+            classId: string;
+            /** @description El nombre de la clase guardado en su última lista del rango, o el actual si no tiene ninguna */
+            className: string;
+            /** @description El nombre del curso guardado en su última lista del rango, o el actual si no tiene ninguna */
+            courseName: string;
+            /** @description La suma de los asistentes de `days`; coincide con el de la clase en el informe del mismo rango */
+            attendees: number;
+            days: components["schemas"]["DiningClassMonthDay"][];
+            students: components["schemas"]["DiningClassMonthStudent"][];
+        };
+        DiningClassMonthResponse: {
+            /** @constant */
+            success: true;
+            data: {
+                classMonth: components["schemas"]["DiningClassMonth"];
+            };
+        };
         DiningToday: {
             date: components["schemas"]["IsoDate"];
             status: components["schemas"]["DiningDayStatus"];
@@ -4423,6 +4527,28 @@ export interface components {
                  *       "error": {
                  *         "code": "NOT_FOUND",
                  *         "message": "El calendario del comedor no existe"
+                 *       }
+                 *     }
+                 */
+                "application/json": components["schemas"]["ErrorResponse"];
+            };
+        };
+        /**
+         * @description No hay asistencia que mostrar: el calendario o la clase no existen en el colegio de la persona que hace
+         *     la petición, un identificador no es un UUID, o la clase no tiene ninguna lista en el rango y no es del
+         *     colegio. No se distingue el caso.
+         */
+        DiningClassMonthNotFound: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "success": false,
+                 *       "error": {
+                 *         "code": "NOT_FOUND",
+                 *         "message": "La clase no existe"
                  *       }
                  *     }
                  */
@@ -4984,6 +5110,8 @@ export interface components {
         DiningAttendanceClassId: string;
         /** @description Día de la lista, `AAAA-MM-DD`. Una fecha que no existe es un `400` con `INVALID_FORMAT` en `date`. */
         DiningAttendanceDate: components["schemas"]["IsoDate"];
+        /** @description Mes del informe, `AAAA-MM`. Un valor que no es un mes real es un `400` con `INVALID_FORMAT` en `month`. */
+        DiningReportMonth: string;
     };
     requestBodies: never;
     headers: {
@@ -10401,6 +10529,106 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["DiningClassListNotFound"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    getDiningClassMonth: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description Identificador del calendario del comedor. Un valor que no es un UUID se trata como un calendario
+                 *     inexistente (`404`), igual que el de otro colegio.
+                 */
+                id: components["parameters"]["DiningCalendarId"];
+                /**
+                 * @description Identificador de la clase. Un valor que no es un UUID se trata como una clase inexistente (`404`),
+                 *     igual que la de otro colegio.
+                 */
+                classId: components["parameters"]["DiningAttendanceClassId"];
+                /** @description Mes del informe, `AAAA-MM`. Un valor que no es un mes real es un `400` con `INVALID_FORMAT` en `month`. */
+                month: components["parameters"]["DiningReportMonth"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description La asistencia de la clase en el mes (`students` vacío si nadie comió) */
+            200: {
+                headers: {
+                    "Cache-Control": components["headers"]["NoStore"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "success": true,
+                     *       "data": {
+                     *         "classMonth": {
+                     *           "calendarId": "0192f5a0-0000-7000-8000-000000000d01",
+                     *           "month": "2026-12",
+                     *           "from": "2026-12-01",
+                     *           "to": "2026-12-31",
+                     *           "classId": "0192f5a0-0000-7000-8000-0000000000e1",
+                     *           "className": "A",
+                     *           "courseName": "1º Primaria",
+                     *           "attendees": 3,
+                     *           "days": [
+                     *             {
+                     *               "date": "2026-12-03",
+                     *               "status": "LISTED",
+                     *               "attendees": 2
+                     *             },
+                     *             {
+                     *               "date": "2026-12-04",
+                     *               "status": "NO_LIST",
+                     *               "attendees": 0
+                     *             },
+                     *             {
+                     *               "date": "2026-12-18",
+                     *               "status": "PENDING",
+                     *               "attendees": 0
+                     *             }
+                     *           ],
+                     *           "students": [
+                     *             {
+                     *               "studentId": "0192f5a0-0000-7000-8000-0000000000a1",
+                     *               "deleted": false,
+                     *               "lastName": "García López",
+                     *               "firstName": "Ana",
+                     *               "mealType": {
+                     *                 "id": "0192f5a0-0000-7000-8000-0000000000f1",
+                     *                 "name": "Sin gluten",
+                     *                 "color": "orange"
+                     *               },
+                     *               "attendedDates": [
+                     *                 "2026-12-03"
+                     *               ]
+                     *             },
+                     *             {
+                     *               "studentId": "0192f5a0-0000-7000-8000-0000000000a9",
+                     *               "deleted": true,
+                     *               "lastName": null,
+                     *               "firstName": null,
+                     *               "mealType": null,
+                     *               "attendedDates": [
+                     *                 "2026-12-03"
+                     *               ]
+                     *             }
+                     *           ]
+                     *         }
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["DiningClassMonthResponse"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["DiningClassMonthNotFound"];
             500: components["responses"]["InternalError"];
             503: components["responses"]["ServiceUnavailable"];
         };

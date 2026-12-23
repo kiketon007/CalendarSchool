@@ -11,6 +11,7 @@ import {
   DiningCalendarArchived,
   DiningCalendarDaysWithoutList,
   DiningCalendarNotFound,
+  DiningClassNotFound,
 } from '../../domain/dining/diningErrors.js';
 import { InvalidSession } from '../../domain/session/sessionErrors.js';
 import type { UserRole } from '../../domain/user/user.js';
@@ -47,6 +48,7 @@ type Operation =
   | 'getDiningCalendar'
   | 'getDiningReport'
   | 'getDiningClassList'
+  | 'getDiningClassMonth'
   | 'updateDiningCalendar'
   | 'replaceDiningClosedDays'
   | 'changeDiningPrice'
@@ -107,6 +109,20 @@ describe('dining calendars routes', () => {
           attendees: 0,
           students: [],
         }),
+      getDiningClassMonth: vi
+        .fn<AppDependencies['getDiningClassMonth']['execute']>()
+        .mockResolvedValue({
+          calendarId: CALENDAR_ID,
+          month: '2026-12',
+          from: '2026-12-01',
+          to: '2026-12-31',
+          classId: CLASS_ID,
+          className: 'A',
+          courseName: '1º Primaria',
+          attendees: 0,
+          days: [],
+          students: [],
+        }),
       updateDiningCalendar: vi
         .fn<AppDependencies['updateDiningCalendar']['execute']>()
         .mockResolvedValue(CALENDAR),
@@ -128,6 +144,7 @@ describe('dining calendars routes', () => {
       getDiningCalendar: { execute: useCases.getDiningCalendar },
       getDiningReport: { execute: useCases.getDiningReport },
       getDiningClassList: { execute: useCases.getDiningClassList },
+      getDiningClassMonth: { execute: useCases.getDiningClassMonth },
       updateDiningCalendar: { execute: useCases.updateDiningCalendar },
       replaceDiningClosedDays: { execute: useCases.replaceDiningClosedDays },
       changeDiningPrice: { execute: useCases.changeDiningPrice },
@@ -174,6 +191,13 @@ describe('dining calendars routes', () => {
       operation: 'getDiningClassList',
       method: 'get',
       path: (id) => `/${id}/report/classes/${CLASS_ID}/days/2026-11-09/students`,
+      status: 200,
+    },
+    {
+      name: 'class month',
+      operation: 'getDiningClassMonth',
+      method: 'get',
+      path: (id) => `/${id}/report/classes/${CLASS_ID}/months/2026-12`,
       status: 200,
     },
     {
@@ -513,6 +537,134 @@ describe('dining calendars routes', () => {
 
       const log = lines.join('');
       for (const secret of ['secret', 'Apellido', 'Nombre', 'Dieta', 'Observacion']) {
+        expect(log).not.toContain(secret);
+      }
+    });
+  });
+
+  describe('class month', () => {
+    const url = (classId = CLASS_ID, month = '2026-12') =>
+      `/api/dining/calendars/${CALENDAR_ID}/report/classes/${classId}/months/${month}`;
+
+    it('gives the use case the school, the calendar, the class and the month as they come', async () => {
+      await request(app).get(url()).set('Authorization', `Bearer ${ACCESS_TOKEN}`);
+
+      expect(useCases.getDiningClassMonth).toHaveBeenCalledWith({
+        schoolId: SCHOOL_ID,
+        calendarId: CALENDAR_ID,
+        classId: CLASS_ID,
+        month: '2026-12',
+      });
+    });
+
+    it('answers with the month under data.classMonth and no-store', async () => {
+      useCases.getDiningClassMonth.mockResolvedValue({
+        calendarId: CALENDAR_ID,
+        month: '2026-12',
+        from: '2026-12-01',
+        to: '2026-12-31',
+        classId: CLASS_ID,
+        className: 'A',
+        courseName: '1º Primaria',
+        attendees: 1,
+        days: [{ date: '2026-12-03', status: 'LISTED', attendees: 1 }],
+        students: [
+          {
+            studentId: 's1',
+            deleted: false,
+            lastName: 'García',
+            firstName: 'Ana',
+            mealType: { id: 'mt-1', name: 'Sin gluten', color: 'orange' },
+            attendedDates: ['2026-12-03'],
+          },
+        ],
+      });
+
+      const response = await request(app).get(url()).set('Authorization', `Bearer ${ACCESS_TOKEN}`);
+
+      expect(response.status).toBe(200);
+      expect(response.headers['cache-control']).toBe('no-store');
+      expect(response.body.data.classMonth).toMatchObject({ attendees: 1, className: 'A' });
+      expect(response.body.data.classMonth.students[0]).toMatchObject({
+        lastName: 'García',
+        attendedDates: ['2026-12-03'],
+      });
+    });
+
+    it('responds 404 NOT_FOUND to a class that is not a UUID without reaching the use case', async () => {
+      const response = await request(app)
+        .get(url('not-a-uuid'))
+        .set('Authorization', `Bearer ${ACCESS_TOKEN}`);
+
+      expect(response.status).toBe(404);
+      expect(response.body).toMatchObject({ error: { code: 'NOT_FOUND' } });
+      expect(useCases.getDiningClassMonth).not.toHaveBeenCalled();
+    });
+
+    it('responds 404 NOT_FOUND when the class is not found', async () => {
+      useCases.getDiningClassMonth.mockRejectedValue(new DiningClassNotFound());
+
+      const response = await request(app).get(url()).set('Authorization', `Bearer ${ACCESS_TOKEN}`);
+
+      expect(response.status).toBe(404);
+      expect(response.body).toMatchObject({ success: false, error: { code: 'NOT_FOUND' } });
+    });
+
+    it('responds 400 with INVALID_FORMAT in month for a month that is not valid', async () => {
+      useCases.getDiningClassMonth.mockRejectedValue(
+        new ValidationError([{ field: 'month', code: 'INVALID_FORMAT' }]),
+      );
+
+      const response = await request(app)
+        .get(url(CLASS_ID, '2026-13'))
+        .set('Authorization', `Bearer ${ACCESS_TOKEN}`);
+
+      expect(response.status).toBe(400);
+      expect(response.body).toMatchObject({
+        error: { code: 'VALIDATION_ERROR', details: [{ field: 'month', code: 'INVALID_FORMAT' }] },
+      });
+    });
+
+    it('does not write names or food types to the log', async () => {
+      const lines: string[] = [];
+      const logger = createLogger('debug', {
+        write: (chunk: string) => {
+          lines.push(chunk);
+        },
+      });
+      useCases.getDiningClassMonth.mockResolvedValue({
+        calendarId: CALENDAR_ID,
+        month: '2026-12',
+        from: '2026-12-01',
+        to: '2026-12-31',
+        classId: CLASS_ID,
+        className: 'A',
+        courseName: '1º Primaria',
+        attendees: 1,
+        days: [],
+        students: [
+          {
+            studentId: 's1',
+            deleted: false,
+            lastName: 'Apellidosecreto',
+            firstName: 'Nombresecreto',
+            mealType: { id: 'mt-9', name: 'Dietasecreta', color: 'teal' },
+            attendedDates: ['2026-12-03'],
+          },
+        ],
+      });
+      const logged = createApp({
+        ...defaultDependencies,
+        authenticateRequest: { execute: authenticate },
+        getDiningClassMonth: { execute: useCases.getDiningClassMonth },
+        databasePing: { ping: () => Promise.resolve(true) },
+        logger,
+      });
+
+      await request(logged).get(url()).set('Authorization', `Bearer ${ACCESS_TOKEN}`);
+
+      const log = lines.join('');
+      for (const secret of ['secret', 'Apellido', 'Nombre', 'Dieta']) {
         expect(log).not.toContain(secret);
       }
     });

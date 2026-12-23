@@ -196,6 +196,57 @@ function expectNoHorizontalScroll() {
   });
 }
 
+/** Un alumno más del curso, en la clase dada. */
+function addStudent(
+  { courseId, headers }: World,
+  classId: string,
+  body: { firstName: string; lastName: string } & Record<string, unknown>,
+) {
+  return cy
+    .request({
+      method: 'POST',
+      url: '/api/students',
+      headers,
+      body: { courseId, classId, ...body },
+    })
+    .then((response) => (response.body as { data: { student: { id: string } } }).data.student.id);
+}
+/**
+ * Marta (con beca, tipo de comida y observaciones) y Pablo (sin comedor, añadido a mano) asisten el día
+ * `listed`, junto a los alumnos que ya siembra `seedSchool`. El tipo lo da el catálogo del colegio y el
+ * servidor le asigna el primer color libre.
+ */
+function seedMartaAndPablo(world: World, mealTypeName: string, use: () => void) {
+  const { listed, classA, headers } = world;
+  cy.request({ method: 'POST', url: '/api/meal-types', headers, body: { name: mealTypeName } })
+    .then((mealType) =>
+      addStudent(world, classA, {
+        firstName: 'Marta',
+        lastName: 'Beltrán',
+        cafeteria: true,
+        scholarship: true,
+        mealTypeId: (mealType.body as { data: { mealType: { id: string } } }).data.mealType.id,
+        observations: 'Sin cerdo',
+      }),
+    )
+    .then((marta) =>
+      addStudent(world, classA, {
+        firstName: 'Pablo',
+        lastName: 'Mora',
+        cafeteria: false,
+      }).then((pablo) => {
+        // Pablo no tiene comedor: consta como añadido a mano ese día.
+        cy.request({
+          method: 'PUT',
+          url: `/api/dining/attendance/classes/${classA}/days/${listed}`,
+          headers,
+          body: { changes: [marta, pablo].map((studentId) => ({ studentId, attended: true })) },
+        });
+        use();
+      }),
+    );
+}
+
 describe('dining reports', () => {
   it('shows a day with its classes, one of them without list, and the day as incomplete', () => {
     const admin = uniqueAdmin();
@@ -310,60 +361,7 @@ describe('dining reports', () => {
   });
 
   describe('the students of a class of the day', () => {
-    /** Un alumno más del curso, en la clase dada. */
-    function addStudent(
-      { courseId, headers }: World,
-      classId: string,
-      body: { firstName: string; lastName: string } & Record<string, unknown>,
-    ) {
-      return cy
-        .request({
-          method: 'POST',
-          url: '/api/students',
-          headers,
-          body: { courseId, classId, ...body },
-        })
-        .then(
-          (response) => (response.body as { data: { student: { id: string } } }).data.student.id,
-        );
-    }
     const toggle = (name: string) => cy.get(`button[aria-label="Ver alumnos de ${name}"]`);
-
-    /**
-     * Marta (con beca, tipo de comida y observaciones) y Pablo (sin comedor, añadido a mano) asisten el día
-     * `listed`, junto a los alumnos que ya siembra `seedSchool`. El tipo lo da el catálogo del colegio y el
-     * servidor le asigna el primer color libre.
-     */
-    function seedMartaAndPablo(world: World, mealTypeName: string, use: () => void) {
-      const { listed, classA, headers } = world;
-      cy.request({ method: 'POST', url: '/api/meal-types', headers, body: { name: mealTypeName } })
-        .then((mealType) =>
-          addStudent(world, classA, {
-            firstName: 'Marta',
-            lastName: 'Beltrán',
-            cafeteria: true,
-            scholarship: true,
-            mealTypeId: (mealType.body as { data: { mealType: { id: string } } }).data.mealType.id,
-            observations: 'Sin cerdo',
-          }),
-        )
-        .then((marta) =>
-          addStudent(world, classA, {
-            firstName: 'Pablo',
-            lastName: 'Mora',
-            cafeteria: false,
-          }).then((pablo) => {
-            // Pablo no tiene comedor: consta como añadido a mano ese día.
-            cy.request({
-              method: 'PUT',
-              url: `/api/dining/attendance/classes/${classA}/days/${listed}`,
-              headers,
-              body: { changes: [marta, pablo].map((studentId) => ({ studentId, attended: true })) },
-            });
-            use();
-          }),
-        );
-    }
 
     it('expands a class with its students in order, the meal type over its color and no scholarship, folds it and opens two at once', () => {
       const admin = uniqueAdmin();
@@ -720,6 +718,120 @@ describe('dining reports', () => {
 
           cy.get('[data-testid="dining-report-meal-types"] li').should('have.length', 3);
           expectNoHorizontalScroll();
+        });
+      });
+    });
+  });
+
+  describe('the attendance grid of a class in the month', () => {
+    const toggle = (name: string) => cy.get(`button[aria-label="Ver la asistencia de ${name}"]`);
+
+    /** La fila de un alumno de la cuadrícula, por su nombre. */
+    const studentRow = (name: string) =>
+      cy.contains('.cs-month-grid th[scope="row"]', name).parent('tr');
+
+    it('opens the grid of a class with the marks, the color of the meal type, the totals of the report and the days without list', () => {
+      const admin = uniqueAdmin();
+      registerViaApi(admin);
+      seedSchool(admin, (world) => {
+        const { calendarId, listed, half, missing } = world;
+        seedMartaAndPablo(world, 'Vegetariana', () => {
+          cy.visit(
+            `/comedor/calendarios/${calendarId}/informe?vista=mes&mes=${listed.slice(0, 7)}`,
+          );
+
+          toggle('1º Primaria A').should('have.attr', 'aria-expanded', 'false').click();
+          toggle('1º Primaria A').should('have.attr', 'aria-expanded', 'true');
+          cy.get('.cs-month-grid caption').should('contain', '1º Primaria · A: asistencia de');
+
+          // Los alumnos que comieron, por apellidos: Ana come dos días y los demás uno.
+          cy.get('.cs-month-grid tbody th[scope="row"]').then(($names) => {
+            const names = [...$names].map((name) => name.textContent ?? '');
+            expect(names).to.have.length(4);
+            expect(names[0]).to.contain('Abad, Luis');
+            expect(names[1]).to.contain('Beltrán, Marta');
+            expect(names[1]).to.contain('Vegetariana');
+            expect(names[2]).to.contain('Mora, Pablo');
+            expect(names[3]).to.contain('Zapata, Ana');
+          });
+          // Ana come dos días, salvo que el mes termine entre ellos y el otro caiga en el mes siguiente.
+          studentRow('Zapata, Ana')
+            .find('td')
+            .last()
+            .should('have.text', half.slice(0, 7) === listed.slice(0, 7) ? '2' : '1');
+          studentRow('Abad, Luis').find('td').last().should('have.text', '1');
+          studentRow('Beltrán, Marta')
+            .find('.visually-hidden')
+            .filter(`:contains("${report.classMonth.attended}")`)
+            .should('have.length', 1);
+
+          // La fila de Marta lleva el color de su tipo, también la celda del nombre; la de Luis, ninguno.
+          studentRow('Beltrán, Marta')
+            .find('th, td')
+            .each(($cell) => {
+              expect(getComputedStyle($cell[0]).backgroundColor).to.not.equal('rgba(0, 0, 0, 0)');
+            });
+          studentRow('Abad, Luis')
+            .find('td')
+            .first()
+            .should('have.css', 'background-color', 'rgba(0, 0, 0, 0)');
+
+          // El día anterior a los dos con lista no tiene ninguna y se marca como texto, con su leyenda (si cae
+          // en el mismo mes).
+          if (missing.slice(0, 7) === listed.slice(0, 7)) {
+            cy.contains('.cs-month-grid th[scope="col"]', report.classMonth.noListMark).should(
+              'exist',
+            );
+            cy.contains('.cs-month-grid th[scope="col"]', report.classMonth.noListFull).should(
+              'exist',
+            );
+          }
+          cy.contains(report.classMonth.legend).should('exist');
+
+          // El total de la clase en la cuadrícula es el de la tabla «Clases» del informe.
+          cy.get('.cs-month-grid tfoot td')
+            .last()
+            .invoke('text')
+            .then((total) => {
+              cy.contains(
+                'table[aria-labelledby="dining-report-classes-title"] th',
+                '1º Primaria · A',
+              )
+                .siblings('td')
+                .first()
+                .should('have.text', total);
+            });
+
+          // Plegarla la oculta sin volver a pedirla; otra clase se abre a la vez.
+          toggle('1º Primaria A').click();
+          cy.get('.cs-month-grid').should('not.be.visible');
+          toggle('1º Primaria B').click();
+          cy.get('.cs-month-grid').should('be.visible');
+        });
+      });
+    });
+
+    it('is a card at 360 px whose grid scrolls inside its container with the column of the students fixed', () => {
+      cy.viewport(360, 740);
+      const admin = uniqueAdmin();
+      registerViaApi(admin);
+      seedSchool(admin, (world) => {
+        const { calendarId, listed } = world;
+        seedMartaAndPablo(world, 'Vegetariana', () => {
+          cy.visit(
+            `/comedor/calendarios/${calendarId}/informe?vista=mes&mes=${listed.slice(0, 7)}`,
+          );
+
+          toggle('1º Primaria A').click();
+          cy.contains('.cs-month-grid th[scope="row"]', 'Beltrán, Marta').should('be.visible');
+          expectNoHorizontalScroll();
+          cy.get('.cs-month-grid').then(($grid) => {
+            expect($grid[0]?.scrollWidth).to.be.greaterThan($grid[0]?.clientWidth ?? 0);
+          });
+          cy.get('.cs-month-grid tbody th[scope="row"]')
+            .first()
+            .should('have.css', 'position', 'sticky');
+          toggle('1º Primaria A').should('have.css', 'min-height');
         });
       });
     });

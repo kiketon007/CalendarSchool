@@ -174,6 +174,10 @@ function client(harness: Harness, token: string) {
       request(harness.app)
         .get(`${DINING}/calendars/${calendarId}/report/classes/${classId}/days/${day}/students`)
         .set(auth),
+    classMonth: (calendarId: string, classId: string, month: string) =>
+      request(harness.app)
+        .get(`${DINING}/calendars/${calendarId}/report/classes/${classId}/months/${month}`)
+        .set(auth),
     archive: (calendarId: string) =>
       request(harness.app)
         .post(`${DINING}/calendars/${calendarId}/archive`)
@@ -599,5 +603,191 @@ describe('dining class list API', () => {
     expect(response.status).toBe(200);
     expect(classListOf(response).students).toHaveLength(1);
     expect(harness.logOutput()).not.toMatch(/Ana|Zapata|Dietasecreta|Observacionsecreta/u);
+  });
+});
+
+interface ClassMonthBody {
+  className: string;
+  courseName: string;
+  from: string;
+  to: string;
+  attendees: number;
+  days: { date: string; status: string; attendees: number }[];
+  students: {
+    studentId: string;
+    deleted: boolean;
+    lastName: string | null;
+    firstName: string | null;
+    mealType: { id: string; name: string; color: string } | null;
+    attendedDates: string[];
+  }[];
+}
+
+const classMonthOf = (response: request.Response) =>
+  (response.body as { data: { classMonth: ClassMonthBody } }).data.classMonth;
+
+describe('dining class month API', () => {
+  it('gives the grid of a class with the statuses, the dates of each student and the total of the report', async () => {
+    const { admin, adminHttp, world, calendarId } = await setup();
+    const vegetariana = await testPrisma.mealType.create({
+      data: {
+        id: crypto.randomUUID(),
+        schoolId: admin.schoolId,
+        name: 'Vegetariana',
+        normalizedName: 'vegetariana',
+        color: 'green',
+      },
+    });
+    await testPrisma.student.update({
+      where: { id: world.ana },
+      data: { mealTypeId: vegetariana.id },
+    });
+    // Pablo no tiene comedor: consta como añadido a mano. Luis se borra después.
+    await adminHttp.save(world.classA, '2026-11-09', [world.ana, world.luis, world.pablo]);
+    await adminHttp.save(world.classA, '2026-11-10', [world.ana, world.luis]);
+    await adminHttp.save(world.classA, TODAY, [world.ana]);
+    await testPrisma.student.delete({ where: { id: world.luis } });
+
+    const response = await adminHttp.classMonth(calendarId, world.classA, '2026-11');
+
+    expect(response.status).toBe(200);
+    expect(response.headers['cache-control']).toBe('no-store');
+    const month = classMonthOf(response);
+    expect(month).toMatchObject({
+      className: 'A',
+      courseName: '1º Primaria',
+      from: '2026-11-01',
+      to: '2026-11-30',
+      attendees: 6,
+    });
+    const status = (day: string) => month.days.find((entry) => entry.date === day)?.status;
+    expect(status('2026-11-02')).toBe('NO_LIST');
+    expect(status('2026-11-09')).toBe('LISTED');
+    expect(status(TODAY)).toBe('LISTED');
+    expect(status('2026-11-13')).toBe('PENDING');
+    expect(month.days.some((day) => ['2026-11-01', '2026-11-07'].includes(day.date))).toBe(false);
+    expect(month.students.map(({ lastName }) => lastName)).toEqual(['Mora', 'Zapata', null]);
+    expect(month.students.map(({ attendedDates }) => attendedDates)).toEqual([
+      ['2026-11-09'],
+      ['2026-11-09', '2026-11-10', TODAY],
+      ['2026-11-09', '2026-11-10'],
+    ]);
+    expect(month.students[1]).toMatchObject({
+      firstName: 'Ana',
+      mealType: { id: vegetariana.id, name: 'Vegetariana', color: 'green' },
+    });
+    expect(month.students[2]).toMatchObject({
+      studentId: world.luis,
+      deleted: true,
+      firstName: null,
+      mealType: null,
+    });
+
+    // Coincide con el informe del mismo mes: el total de la clase y los días sin lista.
+    const report = reportOf(await adminHttp.report(calendarId, '?from=2026-11-01&to=2026-11-30'));
+    expect(report.classes.find(({ classId }) => classId === world.classA)?.attendees).toBe(
+      month.attendees,
+    );
+    expect(report.totals.daysWithoutList).toBe(
+      month.days.filter(({ status: dayStatus }) => dayStatus === 'NO_LIST').length,
+    );
+    expect(month.days.reduce((sum, day) => sum + day.attendees, 0)).toBe(month.attendees);
+  });
+
+  it('marks as not expected the days before a class was created, and answers for a class without lists', async () => {
+    const { adminHttp, world, calendarId } = await setup();
+    await testPrisma.schoolClass.update({
+      where: { id: world.classB },
+      data: { createdAt: new Date('2026-11-09T10:00:00Z') },
+    });
+
+    const response = await adminHttp.classMonth(calendarId, world.classB, '2026-11');
+
+    expect(response.status).toBe(200);
+    const month = classMonthOf(response);
+    expect(month).toMatchObject({ attendees: 0, students: [] });
+    const status = (day: string) => month.days.find((entry) => entry.date === day)?.status;
+    expect(status('2026-11-06')).toBe('NOT_EXPECTED');
+    expect(status('2026-11-09')).toBe('NO_LIST');
+    expect(status('2026-11-13')).toBe('PENDING');
+  });
+
+  it('keeps answering for a class that was deleted after passing the list, with the saved names', async () => {
+    const { adminHttp, world, calendarId } = await setup();
+    await adminHttp.save(world.classA, '2026-11-09', [world.ana]);
+    await testPrisma.schoolClass.delete({ where: { id: world.classA } });
+
+    const response = await adminHttp.classMonth(calendarId, world.classA, '2026-11');
+
+    expect(response.status).toBe(200);
+    const month = classMonthOf(response);
+    expect(month).toMatchObject({ className: 'A', courseName: '1º Primaria', attendees: 1 });
+    expect(month.days.find((day) => day.date === '2026-11-02')?.status).toBe('NOT_EXPECTED');
+  });
+
+  it('answers 404 for another school, a class that does not exist or is not a UUID, and for another calendar', async () => {
+    const { harness, adminHttp, world, calendarId } = await setup();
+    await adminHttp.save(world.classA, '2026-11-09', [world.ana]);
+    const other = await adminOf(harness, 'CEIP Dos', 'dos@example.com');
+    const otherHttp = client(harness, other.accessToken);
+
+    expect((await otherHttp.classMonth(calendarId, world.classA, '2026-11')).status).toBe(404);
+    expect((await adminHttp.classMonth(calendarId, crypto.randomUUID(), '2026-11')).status).toBe(
+      404,
+    );
+    expect((await adminHttp.classMonth(calendarId, 'no-es-uuid', '2026-11')).status).toBe(404);
+    expect((await adminHttp.classMonth('no-es-uuid', world.classA, '2026-11')).status).toBe(404);
+    expect((await adminHttp.classMonth(crypto.randomUUID(), world.classA, '2026-11')).status).toBe(
+      404,
+    );
+  });
+
+  it('answers 400 for a month that is not valid or outside the period, 403 to a member and 401 without a token', async () => {
+    const { harness, adminHttp, memberHttp, world, calendarId } = await setup();
+
+    const bad = await adminHttp.classMonth(calendarId, world.classA, '2026-13');
+    expect(bad.status).toBe(400);
+    expect(bad.body).toMatchObject({
+      error: { code: 'VALIDATION_ERROR', details: [{ field: 'month', code: 'INVALID_FORMAT' }] },
+    });
+    const outside = await adminHttp.classMonth(calendarId, world.classA, '2025-01');
+    expect(outside.status).toBe(400);
+    expect(outside.body).toMatchObject({
+      error: { details: [{ field: 'month', code: 'OUT_OF_RANGE' }] },
+    });
+    const forbidden = await memberHttp.classMonth(calendarId, world.classA, '2026-13');
+    expect(forbidden.status).toBe(403);
+    expect(
+      (
+        await request(harness.app).get(
+          `${DINING}/calendars/${calendarId}/report/classes/${world.classA}/months/2026-11`,
+        )
+      ).status,
+    ).toBe(401);
+  });
+
+  it('reads an archived calendar and logs nothing about the students', async () => {
+    const { harness, admin, adminHttp, world, calendarId } = await setup();
+    const secreta = await testPrisma.mealType.create({
+      data: {
+        id: crypto.randomUUID(),
+        schoolId: admin.schoolId,
+        name: 'Dietasecreta',
+        normalizedName: 'dietasecreta',
+        color: 'blue',
+      },
+    });
+    await testPrisma.student.update({
+      where: { id: world.ana },
+      data: { mealTypeId: secreta.id },
+    });
+    await adminHttp.save(world.classA, '2026-11-09', [world.ana]);
+    expect((await adminHttp.archive(calendarId)).status).toBe(200);
+
+    const response = await adminHttp.classMonth(calendarId, world.classA, '2026-11');
+
+    expect(response.status).toBe(200);
+    expect(classMonthOf(response).students).toHaveLength(1);
+    expect(harness.logOutput()).not.toMatch(/Ana|Zapata|Dietasecreta/u);
   });
 });
