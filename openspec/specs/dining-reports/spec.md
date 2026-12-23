@@ -279,11 +279,11 @@ El sistema MUST ofrecer `GET /api/dining/calendars/{id}/report/classes/{classId}
 - `attendees`;
 - `students`, con los alumnos que constan como asistentes (`attended`) en la lista de esa clase y ese día de ese calendario, incluidos los añadidos a mano.
 
-De cada alumno da `studentId`, `added` y los datos que constan hoy en su ficha: `lastName`, `firstName`, `foodType`, `observations` y `scholarship`, con `deleted: false`. Si la ficha ya no existe, el alumno sale con `deleted: true` y esos cinco campos a `null`, y cuenta en `attendees`. `foodType` MUST ser el nombre actual del tipo de comida del catálogo que tiene el alumno en su ficha (US-CONFIG-MEALS_c), o `null` si no tiene; el campo conserva su nombre y su forma de texto (el color lo añadirán US-COMEDOR-12 y 13).
+De cada alumno da `studentId`, `added` y los datos que constan hoy en su ficha: `lastName`, `firstName`, `mealType` y `observations`, con `deleted: false`. Si la ficha ya no existe, el alumno sale con `deleted: true` y esos cuatro campos a `null`, y cuenta en `attendees`. `mealType` MUST ser el tipo de comida del catálogo que tiene hoy el alumno en su ficha (`{ id, name, color }`, el esquema `StudentMealType`), o `null` si no tiene, también si hoy no tiene comedor. La respuesta MUST NOT incluir la beca (`scholarship`) ni `foodType`, y el backend MUST NOT leer la beca para esta respuesta (US-COMEDOR-12).
 
 El orden MUST ser por apellidos y después por nombre, con la comparación del castellano, y los alumnos borrados al final.
 
-La respuesta MUST llevar `Cache-Control: no-store`. Los nombres, el tipo de comida, las observaciones y la beca MUST NOT escribirse en el log.
+La respuesta MUST llevar `Cache-Control: no-store`. Los nombres, el tipo de comida y las observaciones MUST NOT escribirse en el log.
 
 Errores:
 - MUST responder `401` sin sesión, y `403` a un `MEMBER` antes de leer los parámetros.
@@ -295,18 +295,24 @@ Con 30 asistentes, la respuesta MUST tardar menos de 1 segundo.
 #### Scenario: Asistentes de una clase con lista
 - **GIVEN** la lista de «1º A» del lunes en el calendario vigente, con 10 alumnos con `attended` y 2 sin él
 - **WHEN** un administrador pide sus alumnos
-- **THEN** recibe `200` con `attendees: 10` y los 10 alumnos por apellidos y nombre, con su tipo de comida, sus observaciones, su beca y `added`
+- **THEN** recibe `200` con `attendees: 10` y los 10 alumnos por apellidos y nombre, con su tipo de comida, sus observaciones y `added`
+- **AND** ningún alumno lleva `scholarship` ni `foodType`
 
 #### Scenario: Alumno borrado y alumno que cambió de clase
 - **GIVEN** Ana asistió el lunes a «1º A» y después se borró su ficha, y Luis asistió a «1º A» y el martes pasó a «1º B»
 - **WHEN** un administrador pide los alumnos de «1º A» del lunes
 - **THEN** Luis aparece con sus datos actuales
-- **AND** Ana aparece al final con `deleted: true` y sin nombre, tipo de comida, observaciones ni beca, y cuenta en `attendees`
+- **AND** Ana aparece al final con `deleted: true` y sin nombre, tipo de comida ni observaciones, y cuenta en `attendees`
 
-#### Scenario: Tipo de comida del catálogo
-- **GIVEN** Luis asistió el lunes a «1º A» y tiene en su ficha el tipo «Sin gluten», y Eva asistió sin tipo de comida
+#### Scenario: Tipo de comida del catálogo con su color
+- **GIVEN** Luis asistió el lunes a «1º A» y tiene en su ficha el tipo «Sin gluten», de color naranja, y Eva asistió sin tipo de comida
 - **WHEN** un administrador pide los alumnos de «1º A» del lunes
-- **THEN** Luis aparece con `foodType: "Sin gluten"` y Eva con `foodType: null`
+- **THEN** Luis aparece con `mealType` `{ id, name: "Sin gluten", color: "orange" }` y Eva con `mealType: null`
+
+#### Scenario: Añadido sin comedor con su tipo conservado
+- **GIVEN** Pablo no tiene comedor, conserva «Vegetariana» en su ficha y se le añadió a mano a la lista del lunes
+- **WHEN** un administrador pide los alumnos de esa clase del lunes
+- **THEN** Pablo aparece con `added: true` y `mealType` «Vegetariana» con su color
 
 #### Scenario: Lista con cero asistentes
 - **GIVEN** «1º C» guardó la lista del lunes sin ningún asistente
@@ -350,13 +356,17 @@ Carga:
 - Si la petición falla, MUST verse un aviso con «Reintentar» que no afecta al resto del informe.
 
 Una clase expandida muestra «N asistentes» y, por cada alumno:
-- «Apellidos, Nombre», el tipo de comida y las observaciones, vacíos si no tiene;
-- la marca «Beca» si la tiene y la marca «Añadido» si se añadió a mano ese día, las dos con texto y no solo con color;
+- «Apellidos, Nombre»;
+- su tipo de comida como el chip de pasar lista (`MealTypeChip`: el nombre escrito sobre el fondo de su color, con contraste AA), o nada si no tiene tipo;
+- las observaciones, o nada si no tiene;
+- la marca «Añadido» si se añadió a mano ese día, con texto y no solo con color;
 - «Alumno borrado», sin más datos, si su ficha ya no existe.
+
+Ningún alumno MUST mostrar la marca «Beca».
 
 Si la lista no tiene asistentes, MUST decir «Ningún alumno ha comido», sin lista de alumnos y sin «Exportar».
 
-A 360 px, los alumnos MUST leerse sin desplazamiento horizontal. Todos los textos MUST salir de i18n (`es`, `en`).
+A 360 px, los alumnos MUST leerse sin desplazamiento horizontal, también con un nombre de tipo largo. Todos los textos MUST salir de i18n (`es`, `en`). La lista MUST cumplir WCAG 2.1 AA con los 12 colores de tipo (sin violaciones de `axe`; el tipo se lee como texto y el color nunca es la única pista).
 
 #### Scenario: Expandir y plegar una clase
 - **GIVEN** un administrador en la pestaña «Día», con «1º A» con lista y 10 asistentes
@@ -364,10 +374,16 @@ A 360 px, los alumnos MUST leerse sin desplazamiento horizontal. Todos los texto
 - **THEN** el botón pasa a `aria-expanded="true"` y ve «10 asistentes» con los 10 alumnos en orden
 - **AND** al pulsarlo de nuevo la clase se pliega
 
+#### Scenario: Tipo de comida con su color
+- **GIVEN** una clase expandida en la que Luis tiene «Vegetariana», que es verde, y Eva no tiene tipo
+- **WHEN** el administrador mira sus filas
+- **THEN** la de Luis muestra «Vegetariana» escrito sobre el fondo verde
+- **AND** la de Eva no muestra ningún tipo de comida
+
 #### Scenario: Marcas y alumno borrado
 - **GIVEN** una clase expandida con un alumno con beca, uno añadido a mano y uno cuya ficha se borró
 - **WHEN** el administrador mira las filas
-- **THEN** ve «Beca» y «Añadido» como texto en sus alumnos, y «Alumno borrado» al final sin nombre ni datos
+- **THEN** ve «Añadido» como texto en el alumno añadido, ninguna fila dice «Beca», y «Alumno borrado» sale al final sin nombre ni datos
 
 #### Scenario: Clase sin lista y lista vacía
 - **GIVEN** «1º B» sin lista y «1º C» con lista de 0 asistentes
@@ -389,7 +405,7 @@ A 360 px, los alumnos MUST leerse sin desplazamiento horizontal. Todos los texto
 
 #### Scenario: Pantalla estrecha
 - **WHEN** el administrador expande una clase a 360 px
-- **THEN** los alumnos se leen en una lista sin desplazamiento horizontal y los botones miden al menos 44 px de alto
+- **THEN** los alumnos y sus chips se leen en una lista sin desplazamiento horizontal y los botones miden al menos 44 px de alto
 
 ### Requirement: Exportar la lista de una clase a HTML A4
 Una clase expandida con al menos un asistente MUST tener un botón «Exportar». No hay botón de exportar en una clase plegada, sin lista o sin asistentes.
@@ -399,11 +415,15 @@ El botón descarga, generado en el navegador, un HTML autónomo para imprimir en
 - el curso y la clase con los nombres del día;
 - la fecha;
 - el total de asistentes;
-- la tabla de alumnos en el mismo orden que la pantalla, con el tipo de comida, las observaciones y las marcas «Beca» y «Añadido».
+- la tabla de alumnos en el mismo orden que la pantalla, con las columnas Alumno, Tipo de comida, Observaciones y Marcas.
+
+En la tabla:
+- el tipo de comida MUST ir escrito sobre el fondo de su color (el mismo chip en línea que el documento del informe de un día), que también sale al imprimir (`print-color-adjust: exact`); sin tipo, la celda queda vacía;
+- «Marcas» MUST llevar solo «Añadido», en los alumnos añadidos a mano; el documento MUST NOT llevar la beca.
 
 Requisitos del documento:
 - Los alumnos borrados salen al final como «Alumno borrado».
-- MUST NOT llevar menús, botones, scripts ni recursos externos, y todo el texto MUST ir escapado.
+- MUST NOT llevar menús, botones, scripts ni recursos externos, y todo el texto MUST ir escapado, también el nombre del tipo.
 - Las observaciones largas MUST partirse en varias líneas.
 - El fichero MUST llamarse `lista-comedor-<curso-clase>-<fecha>.html`, sin tildes ni identificadores.
 
@@ -413,15 +433,21 @@ Requisitos del documento:
 - **THEN** descarga `lista-comedor-1o-primaria-a-2026-12-14.html`, con «Comedor 2026-2027», «1º Primaria A», la fecha, «10 asistentes» y los 10 alumnos en el mismo orden con sus datos
 - **AND** el documento no tiene scripts, botones ni recursos externos
 
+#### Scenario: Tipo de comida con su color y sin beca
+- **GIVEN** una clase con Luis, con «Vegetariana» (verde) y beca, Eva sin tipo y Pablo añadido a mano
+- **WHEN** el administrador exporta la clase
+- **THEN** la fila de Luis lleva «Vegetariana» sobre el fondo verde de la paleta y sin «Beca», la celda de tipo de Eva está vacía y la de Pablo dice «Añadido» en «Marcas»
+- **AND** el documento no contiene «Beca»
+
 #### Scenario: Solo la clase exportada
 - **GIVEN** dos clases expandidas
 - **WHEN** el administrador exporta una
 - **THEN** el documento contiene solo los alumnos de esa clase
 
 #### Scenario: Texto escapado y observaciones largas
-- **GIVEN** un alumno con `<script>` en las observaciones y un texto de 2000 caracteres
+- **GIVEN** un alumno con `<script>` en las observaciones y un texto de 2000 caracteres, y un tipo de comida llamado «Sin <b>gluten</b> & lactosa»
 - **WHEN** se exporta su clase
-- **THEN** el documento muestra el texto escapado y lo parte en varias líneas dentro del A4
+- **THEN** el documento muestra los textos escapados y parte las observaciones en varias líneas dentro del A4
 
 ### Requirement: Días de comedor por meses en la pestaña «Calendario»
 En la pestaña «Calendario», «Días de comedor» MUST mostrar una fila por mes natural con algún día de comedor, en orden cronológico, calculada en el navegador con los días del informe, sin peticiones nuevas. Los meses sin días de comedor MUST NOT aparecer, y el primer y el último mes cuentan solo los días del periodo.
@@ -601,4 +627,17 @@ Los tests E2E MUST cubrir que un `ADMIN`, con alumnos de dos tipos de comida y o
 - **GIVEN** un día con asistentes de «Sin gluten», de «Vegetariana» y sin tipo
 - **WHEN** el administrador abre «Día», exporta y cambia a «Mes»
 - **THEN** ve y descarga los recuentos por tipo, que suman los asistentes, y en «Mes» la sección no está
+
+### Requirement: Lista de una clase con su tipo de comida de extremo a extremo
+Los tests E2E MUST cubrir que un `ADMIN`, con una clase con lista en la que asistieron un alumno con un tipo de comida y beca, otro sin tipo y otro añadido a mano:
+- despliega la clase en «Día» y ve el tipo sobre su color, sin «Beca», con «Añadido» en el añadido;
+- exporta la clase y el documento lleva el tipo con su color y no lleva «Beca»;
+- a 360 px la lista desplegada no se desplaza en horizontal.
+
+La ausencia de violaciones de `axe` con los 12 colores la cubren los tests de componente.
+
+#### Scenario: Recorrido del administrador
+- **GIVEN** una clase con lista con un alumno «Vegetariana» con beca, uno sin tipo y uno añadido
+- **WHEN** el administrador despliega la clase y la exporta
+- **THEN** ve y descarga el tipo con su color, sin beca, y con «Añadido» en el alumno añadido
 
