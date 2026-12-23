@@ -1,15 +1,15 @@
+import type { StudentMealType } from '../student/student.js';
 import type { IsoDate } from '../time/isoDate.js';
 
 /**
- * Los datos de la ficha de un alumno tal como constan hoy (sensibles: `foodType`, el nombre del tipo de
- * comida del catálogo, y `observations`).
+ * Los datos de la ficha de un alumno tal como constan hoy (sensibles: `mealType`, su tipo de comida del
+ * catálogo con el color, y `observations`). La beca no se lee (US-COMEDOR-12).
  */
 export interface ClassListStudentRecord {
   readonly lastName: string;
   readonly firstName: string;
-  readonly foodType: string | null;
+  readonly mealType: StudentMealType | null;
   readonly observations: string | null;
-  readonly scholarship: boolean | null;
 }
 
 /** Una asistencia de la lista, con la ficha del alumno o `null` si ya no existe. */
@@ -26,15 +26,14 @@ export interface ClassListData {
   readonly attendees: readonly ClassListAttendee[];
 }
 
-/** Un alumno de la lista; con `deleted` los cinco datos de la ficha son nulos. */
+/** Un alumno de la lista; con `deleted` los cuatro datos de la ficha son nulos. */
 export interface DiningClassListStudent {
   readonly studentId: string;
   readonly deleted: boolean;
   readonly lastName: string | null;
   readonly firstName: string | null;
-  readonly foodType: string | null;
+  readonly mealType: StudentMealType | null;
   readonly observations: string | null;
-  readonly scholarship: boolean | null;
   readonly added: boolean;
 }
 
@@ -58,9 +57,8 @@ function toStudent(attendee: ClassListAttendee): DiningClassListStudent {
       deleted: true,
       lastName: null,
       firstName: null,
-      foodType: null,
+      mealType: null,
       observations: null,
-      scholarship: null,
       added,
     };
   }

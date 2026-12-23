@@ -10,7 +10,7 @@ import { groupDaysByMonth, monthNotes } from './diningReportMonths';
 import { monthTitle } from './diningReportRanges';
 import { formatIsoDate } from './isoDates';
 import { escapeHtml, slugOf, type ExportedFile } from './scheduleExport';
-import { SUBJECT_COLOR_STYLES } from './subjectColors';
+import { mealTypeChipHtml } from './mealTypeChipHtml';
 
 export interface DiningReportFileOptions {
   /** La pestaña «Calendario» (US-COMEDOR-7): una tabla de meses en lugar de la de días. La indica la página. */
@@ -113,8 +113,7 @@ export function diningReportFile(
     if (mealType === null) {
       return cell(t('dining.report.mealTypes.none'));
     }
-    const { background, text, border } = SUBJECT_COLOR_STYLES[mealType.color];
-    return `<td><span class="meal-type" style="background-color: ${background}; color: ${text}; border-color: ${border};">${escapeHtml(mealType.name)}</span></td>`;
+    return `<td>${mealTypeChipHtml(mealType)}</td>`;
   };
   let perMealType = '';
   if (mealTypeRows !== null) {

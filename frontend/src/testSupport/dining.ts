@@ -67,6 +67,7 @@ export const CLASS_B_ID = '0192f5a0-0000-7000-8000-0000000000e2';
 export const ANA_ID = '0192f5a0-0000-7000-8000-0000000000b1';
 export const LUIS_ID = '0192f5a0-0000-7000-8000-0000000000b2';
 export const PABLO_ID = '0192f5a0-0000-7000-8000-0000000000b3';
+export const MEAL_TYPE_ID = '0192f5a0-0000-7000-8000-0000000000f1';
 
 const schoolClass = (id: string, name: string): Course['classes'][number] => ({
   id,
@@ -246,9 +247,8 @@ export function classListOf(overrides: Partial<DiningClassList> = {}): DiningCla
         deleted: false,
         lastName: 'Abad',
         firstName: 'Luis',
-        foodType: null,
+        mealType: null,
         observations: null,
-        scholarship: false,
         added: true,
       },
       {
@@ -256,9 +256,8 @@ export function classListOf(overrides: Partial<DiningClassList> = {}): DiningCla
         deleted: false,
         lastName: 'García López',
         firstName: 'Ana',
-        foodType: 'Sin gluten',
+        mealType: { id: MEAL_TYPE_ID, name: 'Sin gluten', color: 'orange' },
         observations: 'Alergia a las nueces',
-        scholarship: true,
         added: false,
       },
       {
@@ -266,9 +265,8 @@ export function classListOf(overrides: Partial<DiningClassList> = {}): DiningCla
         deleted: true,
         lastName: null,
         firstName: null,
-        foodType: null,
+        mealType: null,
         observations: null,
-        scholarship: null,
         added: false,
       },
     ],

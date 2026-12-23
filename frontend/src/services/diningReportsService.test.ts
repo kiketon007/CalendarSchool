@@ -196,8 +196,31 @@ describe('diningReportsService.getClassList', () => {
       'a student with a last name that is not text',
     ],
     [
-      { classList: { ...classList, students: [{ ...classList.students[0], foodType: 4 }] } },
-      'a food type that is not text',
+      { classList: { ...classList, students: [{ ...classList.students[0], mealType: 'x' }] } },
+      'a meal type that is not an object',
+    ],
+    [
+      {
+        classList: {
+          ...classList,
+          students: [
+            {
+              ...classList.students[0],
+              mealType: { id: 'mt-1', name: 'Sin gluten', color: 'fucsia' },
+            },
+          ],
+        },
+      },
+      'a meal type with a color outside the palette',
+    ],
+    [
+      {
+        classList: {
+          ...classList,
+          students: [{ ...classList.students[0], mealType: undefined }],
+        },
+      },
+      'a student without the meal type field',
     ],
     [{}, 'no list'],
   ])('does not accept %j (%s)', async (data) => {

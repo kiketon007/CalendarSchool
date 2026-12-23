@@ -2,6 +2,7 @@ import i18n from 'i18next';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import '../i18n/i18n';
 import { classListOf } from '../testSupport/dining';
+import { SUBJECT_COLOR_STYLES } from './subjectColors';
 import { diningClassListFile } from './diningClassListExport';
 
 const t = i18n.t.bind(i18n);
@@ -51,9 +52,28 @@ describe('diningClassListFile', () => {
     expect(deleted).toBeGreaterThan(ana);
     expect(content).toContain('Sin gluten');
     expect(content).toContain('Alergia a las nueces');
-    expect(content).toContain('Beca');
     expect(content).toContain('Añadido');
     expect(content).toContain('<caption>');
+  });
+
+  it('writes the meal type over the background of its color, also when printing, and never the scholarship', () => {
+    const { content } = diningClassListFile('2026-2027', classListOf(), t, 'es');
+
+    const { background, text, border } = SUBJECT_COLOR_STYLES.orange;
+    expect(content).toContain(
+      `<td><span class="meal-type" style="background-color: ${background}; color: ${text}; border-color: ${border};">Sin gluten</span></td>`,
+    );
+    expect(content).toMatch(/\.meal-type \{[^}]*border: 1px solid/u);
+    expect(content).toMatch(/print-color-adjust: exact/u);
+    expect(content).not.toContain('Beca');
+  });
+
+  it('leaves the meal type cell empty for a student without type and keeps «Añadido» as the only mark', () => {
+    const { content } = diningClassListFile('2026-2027', classListOf(), t, 'es');
+
+    expect(content).toContain(
+      '<tr><td>Abad, Luis</td><td></td><td class="obs"></td><td>Añadido</td></tr>',
+    );
   });
 
   it('shows a deleted student without any data of the record', () => {
@@ -65,9 +85,8 @@ describe('diningClassListFile', () => {
           deleted: true,
           lastName: null,
           firstName: null,
-          foodType: null,
+          mealType: null,
           observations: null,
-          scholarship: null,
           added: false,
         },
       ],
@@ -80,7 +99,7 @@ describe('diningClassListFile', () => {
     expect(content).not.toContain('null');
   });
 
-  it('marks nothing for a student without scholarship and not added, and leaves the empty fields empty', () => {
+  it('marks nothing for a student who was not added, and leaves the empty fields empty', () => {
     const plain = classListOf({
       attendees: 1,
       students: [
@@ -89,9 +108,8 @@ describe('diningClassListFile', () => {
           deleted: false,
           lastName: 'Mora',
           firstName: 'Pablo',
-          foodType: null,
+          mealType: null,
           observations: null,
-          scholarship: false,
           added: false,
         },
       ],
@@ -112,9 +130,8 @@ describe('diningClassListFile', () => {
           deleted: false,
           lastName: 'O"Brien <script>',
           firstName: 'Ana & Co',
-          foodType: '<i>vegana</i>',
+          mealType: { id: 'm1', name: '<i>vegana</i>', color: 'teal' },
           observations: '<script>alert(1)</script>'.concat('x'.repeat(2000)),
-          scholarship: true,
           added: false,
         },
       ],
@@ -127,6 +144,8 @@ describe('diningClassListFile', () => {
     expect(content).toContain('&lt;script&gt;');
     expect(content).toContain('&lt;Colegio&gt; &amp; &quot;Uno&quot;');
     expect(content).toContain('Ana &amp; Co');
+    expect(content).toContain('&lt;i&gt;vegana&lt;/i&gt;');
+    expect(content).not.toContain('<i>vegana</i>');
     expect(content).toMatch(/\.obs \{[^}]*white-space: pre-wrap[^}]*overflow-wrap: anywhere/u);
     expect(fileName).toBe('lista-comedor-1o-primaria-b-a-b-2026-11-09.html');
   });
@@ -139,7 +158,8 @@ describe('diningClassListFile', () => {
     expect(content).toContain('<html lang="en">');
     expect(content).toContain('Canteen list · 1º Primaria A');
     expect(content).toContain('Calendar: 2026-2027');
-    expect(content).toContain('Scholarship');
+    expect(content).toContain('Added');
+    expect(content).not.toContain('Scholarship');
     expect(content).toContain('Deleted student');
   });
 });

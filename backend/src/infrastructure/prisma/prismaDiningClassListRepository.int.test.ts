@@ -30,7 +30,12 @@ describe('PrismaDiningClassListRepository', () => {
     lastName: string,
     firstName: string,
     classId: string | null,
-    extra: { mealTypeId?: string | null; observations?: string | null; scholarship?: boolean } = {},
+    extra: {
+      mealTypeId?: string | null;
+      observations?: string | null;
+      scholarship?: boolean;
+      cafeteria?: boolean;
+    } = {},
   ) {
     const id = nextId();
     await testPrisma.student.create({
@@ -41,7 +46,7 @@ describe('PrismaDiningClassListRepository', () => {
         classId,
         firstName,
         lastName,
-        cafeteria: true,
+        cafeteria: extra.cafeteria ?? true,
         scholarship: extra.scholarship ?? false,
         mealTypeId: extra.mealTypeId ?? null,
         observations: extra.observations ?? null,
@@ -169,9 +174,8 @@ describe('PrismaDiningClassListRepository', () => {
           record: {
             lastName: 'García',
             firstName: 'Ana',
-            foodType: 'Sin gluten',
+            mealType: { id: MEAL_TYPE_ID, name: 'Sin gluten', color: 'blue' },
             observations: 'Alergia a las nueces',
-            scholarship: true,
           },
         },
         {
@@ -180,23 +184,61 @@ describe('PrismaDiningClassListRepository', () => {
           record: {
             lastName: 'Abad',
             firstName: 'Luis',
-            foodType: null,
+            mealType: null,
             observations: null,
-            scholarship: false,
           },
         },
       ]),
     );
   });
 
-  it('shows the current name of the meal type as the food type, and null without one', async () => {
+  it('shows the current name and color of the meal type, and null without one', async () => {
     const ana = await seedStudent('García', 'Ana', classA, { mealTypeId: MEAL_TYPE_ID });
     await seedList(classA, '2026-11-09', [{ studentId: ana, attended: true }]);
-    await testPrisma.mealType.update({ where: { id: MEAL_TYPE_ID }, data: { name: 'Celíaco' } });
+    await testPrisma.mealType.update({
+      where: { id: MEAL_TYPE_ID },
+      data: { name: 'Celíaco', color: 'orange' },
+    });
 
     const data = await repository.findAttendees(SCHOOL_ID, CALENDAR_ID, classA, '2026-11-09');
 
-    expect(data?.attendees[0]?.record?.foodType).toBe('Celíaco');
+    expect(data?.attendees[0]?.record?.mealType).toEqual({
+      id: MEAL_TYPE_ID,
+      name: 'Celíaco',
+      color: 'orange',
+    });
+  });
+
+  it('keeps the meal type of a student added by hand who has no cafeteria today', async () => {
+    const pablo = await seedStudent('Mora', 'Pablo', classA, {
+      mealTypeId: MEAL_TYPE_ID,
+      cafeteria: false,
+    });
+    await seedList(classA, '2026-11-09', [{ studentId: pablo, attended: true, added: true }]);
+
+    const data = await repository.findAttendees(SCHOOL_ID, CALENDAR_ID, classA, '2026-11-09');
+
+    expect(data?.attendees).toEqual([
+      {
+        studentId: pablo,
+        added: true,
+        record: {
+          lastName: 'Mora',
+          firstName: 'Pablo',
+          mealType: { id: MEAL_TYPE_ID, name: 'Sin gluten', color: 'blue' },
+          observations: null,
+        },
+      },
+    ]);
+  });
+
+  it('does not read the scholarship of the students', async () => {
+    const ana = await seedStudent('García', 'Ana', classA, { scholarship: true });
+    await seedList(classA, '2026-11-09', [{ studentId: ana, attended: true }]);
+
+    const data = await repository.findAttendees(SCHOOL_ID, CALENDAR_ID, classA, '2026-11-09');
+
+    expect(data?.attendees[0]?.record).not.toHaveProperty('scholarship');
   });
 
   it('shows a student whose record was deleted without a record', async () => {

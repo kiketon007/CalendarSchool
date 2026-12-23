@@ -2,6 +2,7 @@ import type { TFunction } from 'i18next';
 import type { DiningClassList, DiningClassListStudent } from '../services/diningReportsService';
 import { HTML_STYLES } from './diningReportExport';
 import { formatIsoDate } from './isoDates';
+import { mealTypeChipHtml } from './mealTypeChipHtml';
 import { escapeHtml, slugOf, type ExportedFile } from './scheduleExport';
 
 /** Las observaciones largas se parten en varias líneas dentro de la hoja A4. */
@@ -20,8 +21,8 @@ function head(label: string): string {
  * El documento HTML de la lista de una clase un día (US-COMEDOR-6): autónomo (un único `<style>`, sin scripts ni
  * recursos externos), preparado para una hoja A4 y construido como texto con todo escapado. Lleva el nombre del
  * calendario, el curso y la clase del día en que se pasó lista, la fecha, el total y los alumnos en el orden en
- * que llegan (el de la pantalla), con el tipo de comida, las observaciones y las marcas «Beca» y «Añadido». Un
- * alumno borrado sale como «Alumno borrado», sin más datos.
+ * que llegan (el de la pantalla), con el tipo de comida sobre el fondo de su color (US-COMEDOR-12), las observaciones
+ * y la marca «Añadido»; la beca no se muestra. Un alumno borrado sale como «Alumno borrado», sin más datos.
  */
 export function diningClassListFile(
   calendarName: string,
@@ -37,17 +38,14 @@ export function diningClassListFile(
   const date = formatIsoDate(classList.date, locale);
 
   const row = (student: DiningClassListStudent): string => {
-    const marks = [
-      student.scholarship === true ? t('dining.report.classList.scholarship') : null,
-      student.added ? t('dining.report.classList.added') : null,
-    ]
-      .filter((mark) => mark !== null)
-      .join(', ');
+    const marks = student.added ? t('dining.report.classList.added') : '';
     if (student.deleted) {
       return `<tr>${cell(t('dining.report.classList.deleted'))}${cell('')}${cell('', 'obs')}${cell(marks)}</tr>`;
     }
     const fullName = `${student.lastName ?? ''}, ${student.firstName ?? ''}`;
-    return `<tr>${cell(fullName)}${cell(student.foodType ?? '')}${cell(student.observations ?? '', 'obs')}${cell(marks)}</tr>`;
+    const mealType =
+      student.mealType === null ? cell('') : `<td>${mealTypeChipHtml(student.mealType)}</td>`;
+    return `<tr>${cell(fullName)}${mealType}${cell(student.observations ?? '', 'obs')}${cell(marks)}</tr>`;
   };
   const table = `<table><caption>${escapeHtml(t('dining.report.classList.listLabel', { name, interpolation: { escapeValue: false } }))}</caption><thead><tr>${head(t('dining.report.classList.student'))}${head(t('dining.report.classList.foodType'))}${head(t('dining.report.classList.observations'))}${head(t('dining.report.classList.marks'))}</tr></thead><tbody>${classList.students.map(row).join('')}</tbody></table>`;
 

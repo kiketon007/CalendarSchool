@@ -13,10 +13,7 @@ function attendee(studentId: string, lastName: string | null, firstName = 'X'): 
   return {
     studentId,
     added: false,
-    record:
-      lastName === null
-        ? null
-        : { lastName, firstName, foodType: null, observations: null, scholarship: null },
+    record: lastName === null ? null : { lastName, firstName, mealType: null, observations: null },
   };
 }
 
@@ -64,6 +61,34 @@ describe('GetDiningClassList', () => {
     });
     expect(classList.students.map((student) => student.studentId)).toEqual(['s1', 's2', 's9']);
     expect(classList.students[2]).toMatchObject({ deleted: true, lastName: null });
+  });
+
+  it('passes the meal type of each student through and never returns the scholarship', async () => {
+    findAttendees.mockResolvedValue({
+      className: 'A',
+      courseName: '1º Primaria',
+      attendees: [
+        {
+          studentId: 's1',
+          added: false,
+          record: {
+            lastName: 'Abad',
+            firstName: 'Eva',
+            mealType: { id: 'mt-1', name: 'Vegetariana', color: 'green' },
+            observations: null,
+          },
+        },
+      ],
+    });
+
+    const classList = await run();
+
+    expect(classList.students[0]?.mealType).toEqual({
+      id: 'mt-1',
+      name: 'Vegetariana',
+      color: 'green',
+    });
+    expect(classList.students[0]).not.toHaveProperty('scholarship');
   });
 
   it('returns an empty list for a list saved without attendees', async () => {

@@ -13,7 +13,7 @@ function attendee(
     record:
       lastName === null || firstName === null
         ? null
-        : { lastName, firstName, foodType: null, observations: null, scholarship: null },
+        : { lastName, firstName, mealType: null, observations: null },
   };
 }
 
@@ -50,9 +50,8 @@ describe('sortClassListStudents', () => {
       deleted: true,
       lastName: null,
       firstName: null,
-      foodType: null,
+      mealType: null,
       observations: null,
-      scholarship: null,
       added: true,
     });
   });
@@ -65,9 +64,8 @@ describe('sortClassListStudents', () => {
         record: {
           lastName: 'García López',
           firstName: 'Ana',
-          foodType: 'Sin gluten',
+          mealType: { id: 'mt-1', name: 'Sin gluten', color: 'orange' },
           observations: 'Alergia a las nueces',
-          scholarship: true,
         },
       },
     ]);
@@ -77,11 +75,22 @@ describe('sortClassListStudents', () => {
       deleted: false,
       lastName: 'García López',
       firstName: 'Ana',
-      foodType: 'Sin gluten',
+      mealType: { id: 'mt-1', name: 'Sin gluten', color: 'orange' },
       observations: 'Alergia a las nueces',
-      scholarship: true,
       added: false,
     });
+    expect(student).not.toHaveProperty('scholarship');
+    expect(student).not.toHaveProperty('foodType');
+  });
+
+  it('keeps a student without a meal type as null and a deleted one without any type', () => {
+    const [withoutType, deleted] = sortClassListStudents([
+      attendee('1', 'Abad', 'Eva'),
+      attendee('2', null, null),
+    ]);
+
+    expect(withoutType?.mealType).toBeNull();
+    expect(deleted?.mealType).toBeNull();
   });
 
   it('returns an empty list for an empty list and does not change its input', () => {

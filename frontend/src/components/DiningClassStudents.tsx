@@ -13,6 +13,7 @@ import {
 import { useSession } from '../session/SessionProvider';
 import { diningClassListFile } from '../utils/diningClassListExport';
 import { downloadFile } from '../utils/download';
+import { MealTypeChip } from './MealTypeChip';
 
 type Load =
   | { status: 'idle' }
@@ -38,20 +39,23 @@ function StudentItem({ student }: { student: DiningClassListStudent }) {
           ? t('dining.report.classList.deleted')
           : `${student.lastName ?? ''}, ${student.firstName ?? ''}`}
       </span>
-      {student.foodType !== null && <span className="text-break">{student.foodType}</span>}
+      {student.mealType !== null && (
+        <span>
+          <MealTypeChip
+            id={`${student.studentId}-meal-type`}
+            name={student.mealType.name}
+            color={student.mealType.color}
+          />
+        </span>
+      )}
       {student.observations !== null && (
         <span className="text-break" style={{ whiteSpace: 'pre-wrap' }}>
           {student.observations}
         </span>
       )}
-      {(student.scholarship === true || student.added) && (
+      {student.added && (
         <span className="d-flex flex-wrap gap-1">
-          {student.scholarship === true && (
-            <Badge bg="info" text="dark">
-              {t('dining.report.classList.scholarship')}
-            </Badge>
-          )}
-          {student.added && <Badge bg="secondary">{t('dining.report.classList.added')}</Badge>}
+          <Badge bg="secondary">{t('dining.report.classList.added')}</Badge>
         </span>
       )}
     </li>

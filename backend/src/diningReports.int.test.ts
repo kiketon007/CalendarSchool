@@ -467,9 +467,8 @@ interface ClassListBody {
     deleted: boolean;
     lastName: string | null;
     firstName: string | null;
-    foodType: string | null;
+    mealType: { id: string; name: string; color: string } | null;
     observations: string | null;
-    scholarship: boolean | null;
     added: boolean;
   }[];
 }
@@ -486,14 +485,27 @@ describe('dining class list API', () => {
         schoolId: admin.schoolId,
         name: 'Sin gluten',
         normalizedName: 'sin gluten',
-        color: 'blue',
+        color: 'orange',
+      },
+    });
+    const vegetariana = await testPrisma.mealType.create({
+      data: {
+        id: crypto.randomUUID(),
+        schoolId: admin.schoolId,
+        name: 'Vegetariana',
+        normalizedName: 'vegetariana',
+        color: 'green',
       },
     });
     await testPrisma.student.update({
       where: { id: world.ana },
       data: { mealTypeId: sinGluten.id, observations: 'Alergia a las nueces' },
     });
-    // Pablo no tiene comedor: consta como añadido a mano ese día.
+    // Pablo no tiene comedor, pero conserva su tipo: consta como añadido a mano ese día.
+    await testPrisma.student.update({
+      where: { id: world.pablo },
+      data: { mealTypeId: vegetariana.id },
+    });
     await adminHttp.save(world.classA, '2026-11-09', [world.ana, world.luis, world.pablo]);
     await testPrisma.student.delete({ where: { id: world.luis } });
 
@@ -504,22 +516,30 @@ describe('dining class list API', () => {
     const list = classListOf(response);
     expect(list).toMatchObject({ className: 'A', courseName: '1º Primaria', attendees: 3 });
     expect(list.students.map(({ lastName }) => lastName)).toEqual(['Mora', 'Zapata', null]);
-    expect(list.students[0]).toMatchObject({ firstName: 'Pablo', added: true, deleted: false });
+    expect(list.students[0]).toMatchObject({
+      firstName: 'Pablo',
+      added: true,
+      deleted: false,
+      mealType: { id: vegetariana.id, name: 'Vegetariana', color: 'green' },
+    });
     expect(list.students[1]).toMatchObject({
       firstName: 'Ana',
-      foodType: 'Sin gluten',
+      mealType: { id: sinGluten.id, name: 'Sin gluten', color: 'orange' },
       observations: 'Alergia a las nueces',
-      scholarship: true,
       added: false,
     });
     expect(list.students[2]).toMatchObject({
       studentId: world.luis,
       deleted: true,
       firstName: null,
-      foodType: null,
+      mealType: null,
       observations: null,
-      scholarship: null,
     });
+    // Ana tiene beca, pero la respuesta ya no la lleva ni conserva el texto antiguo del tipo.
+    for (const student of list.students) {
+      expect(student).not.toHaveProperty('scholarship');
+      expect(student).not.toHaveProperty('foodType');
+    }
   });
 
   it('answers 404 without a list that day, for another class of the school and for another school', async () => {

@@ -46,9 +46,8 @@ export class PrismaDiningClassListRepository implements DiningClassListRepositor
           id: true,
           lastName: true,
           firstName: true,
-          mealType: { select: { name: true } },
+          mealType: { select: { id: true, name: true, color: true } },
           observations: true,
-          scholarship: true,
         },
       });
       const byId = new Map(students.map((student) => [student.id, student]));
@@ -67,9 +66,8 @@ export class PrismaDiningClassListRepository implements DiningClassListRepositor
                 : {
                     lastName: student.lastName,
                     firstName: student.firstName,
-                    foodType: student.mealType?.name ?? null,
+                    mealType: student.mealType,
                     observations: student.observations,
-                    scholarship: student.scholarship,
                   },
           };
         }),

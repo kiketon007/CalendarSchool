@@ -7,9 +7,11 @@ import i18n from '../i18n/i18n';
 import { diningReportsService } from '../services/diningReportsService';
 import { sessionService } from '../services/sessionService';
 import { SessionProvider } from '../session/SessionProvider';
-import { ACTIVE_ID, CLASS_A_ID, classListOf, sessionOf } from '../testSupport/dining';
+import { ACTIVE_ID, CLASS_A_ID, classListOf, MEAL_TYPE_ID, sessionOf } from '../testSupport/dining';
 import { wcagViolations } from '../testSupport/wcag';
 import { downloadFile } from '../utils/download';
+import { SUBJECT_COLORS } from '../utils/subjectOptions';
+import { SUBJECT_COLOR_STYLES } from '../utils/subjectColors';
 import { DiningClassStudents } from './DiningClassStudents';
 
 vi.mock('../utils/download', () => ({ downloadFile: vi.fn() }));
@@ -99,11 +101,37 @@ describe('DiningClassStudents', () => {
     expect(within(items[1] as HTMLElement).getByText('García López, Ana')).toBeInTheDocument();
     expect(within(items[1] as HTMLElement).getByText('Sin gluten')).toBeInTheDocument();
     expect(within(items[1] as HTMLElement).getByText('Alergia a las nueces')).toBeInTheDocument();
-    expect(
-      within(items[1] as HTMLElement).getByText(texts.classList.scholarship),
-    ).toBeInTheDocument();
     expect(within(items[2] as HTMLElement).getByText(texts.classList.deleted)).toBeInTheDocument();
     expect(screen.getByText('3 asistentes')).toBeInTheDocument();
+  });
+
+  it('shows the meal type as a chip with the background of its color, and nothing without a type', async () => {
+    renderRow();
+
+    await userEvent.setup().click(await toggle());
+
+    const items = within(
+      await screen.findByRole('list', { name: `Alumnos de ${NAME}` }),
+    ).getAllByRole('listitem');
+    const chip = within(items[1] as HTMLElement).getByText('Sin gluten');
+    expect(chip).toHaveClass('cs-meal-type-chip');
+    expect(chip).toHaveStyle({
+      backgroundColor: SUBJECT_COLOR_STYLES.orange.background,
+      color: SUBJECT_COLOR_STYLES.orange.text,
+    });
+    expect((items[0] as HTMLElement).querySelector('.cs-meal-type-chip')).toBeNull();
+    expect((items[2] as HTMLElement).querySelector('.cs-meal-type-chip')).toBeNull();
+  });
+
+  it('never shows the scholarship mark, only «Añadido» and «Alumno borrado»', async () => {
+    renderRow();
+
+    await userEvent.setup().click(await toggle());
+
+    await screen.findByText('Abad, Luis');
+    expect(screen.queryByText('Beca')).not.toBeInTheDocument();
+    expect(screen.getAllByText(texts.classList.added)).toHaveLength(1);
+    expect(screen.getAllByText(texts.classList.deleted)).toHaveLength(1);
   });
 
   it('shows «Cargando…» as a status while the students are being asked for', async () => {
@@ -178,6 +206,32 @@ describe('DiningClassStudents', () => {
     expect(file?.fileName).toBe('lista-comedor-1o-primaria-a-2026-11-09.html');
     expect(file?.content).toContain('Calendario: 2026-2027');
     expect(file?.content).toContain('García López, Ana');
+  });
+
+  it('has no accessibility violations with the 12 colors of meal type', async () => {
+    getClassList.mockResolvedValue({
+      status: 'loaded',
+      classList: classListOf({
+        attendees: SUBJECT_COLORS.length,
+        students: SUBJECT_COLORS.map((color, index) => ({
+          studentId: `s${String(index)}`,
+          deleted: false,
+          lastName: `Apellido ${String(index)}`,
+          firstName: 'Ana',
+          mealType: { id: `${MEAL_TYPE_ID}-${String(index)}`, name: `Tipo ${color}`, color },
+          observations: null,
+          added: false,
+        })),
+      }),
+    });
+    const { container } = renderRow();
+
+    await userEvent.setup().click(await toggle());
+    await screen.findByText('Tipo gray');
+
+    await waitFor(async () => {
+      expect(await wcagViolations(container)).toEqual([]);
+    });
   });
 
   it('has no accessibility violations expanded', async () => {

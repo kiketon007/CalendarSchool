@@ -141,9 +141,8 @@ function isClassListStudent(value: unknown): value is DiningClassListStudent {
     typeof value.deleted === 'boolean' &&
     isNullableText(value.lastName) &&
     isNullableText(value.firstName) &&
-    isNullableText(value.foodType) &&
+    (value.mealType === null || isStudentMealType(value.mealType)) &&
     isNullableText(value.observations) &&
-    (value.scholarship === null || typeof value.scholarship === 'boolean') &&
     typeof value.added === 'boolean'
   );
 }
