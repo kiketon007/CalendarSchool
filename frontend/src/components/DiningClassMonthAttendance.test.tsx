@@ -9,9 +9,12 @@ import { sessionService } from '../services/sessionService';
 import { SessionProvider } from '../session/SessionProvider';
 import { ACTIVE_ID, CLASS_A_ID, classMonthOf, sessionOf } from '../testSupport/dining';
 import { wcagViolations } from '../testSupport/wcag';
+import { downloadFile } from '../utils/download';
 import { SUBJECT_COLOR_STYLES } from '../utils/subjectColors';
 import { SUBJECT_COLORS } from '../utils/subjectOptions';
 import { DiningClassMonthCard, DiningClassMonthRow } from './DiningClassMonthAttendance';
+
+vi.mock('../utils/download', () => ({ downloadFile: vi.fn() }));
 
 const texts = es.dining.report.classMonth;
 const NAME = '1º Primaria A';
@@ -35,6 +38,7 @@ describe('DiningClassMonthAttendance', () => {
     refresh.mockResolvedValue({ status: 'authenticated', data: sessionOf('ADMIN') });
     getClassMonth = vi.spyOn(diningReportsService, 'getClassMonth');
     getClassMonth.mockResolvedValue({ status: 'loaded', classMonth: classMonthOf() });
+    vi.mocked(downloadFile).mockReset();
   });
 
   afterEach(async () => {
@@ -165,7 +169,7 @@ describe('DiningClassMonthAttendance', () => {
     expect(names[2]).toContain(es.dining.report.classList.deleted);
   });
 
-  it('writes the meal type as text under the name and gives the whole row its color', async () => {
+  it('writes the meal type as text under the name and colors only the name and the marked days', async () => {
     renderRow();
 
     await userEvent.setup().click(await toggle());
@@ -173,15 +177,21 @@ describe('DiningClassMonthAttendance', () => {
     await screen.findByRole('table', { name: /asistencia de noviembre/u });
     const ana = gridRow('García López, Ana');
     expect(within(ana).getByText('Sin gluten')).toBeInTheDocument();
-    for (const cell of within(ana).getAllByRole('cell')) {
-      expect(cell).toHaveStyle({
-        backgroundColor: SUBJECT_COLOR_STYLES.orange.background,
-        color: SUBJECT_COLOR_STYLES.orange.text,
-      });
-    }
-    expect(within(ana).getByRole('rowheader')).toHaveStyle({
+    const colored = {
       backgroundColor: SUBJECT_COLOR_STYLES.orange.background,
-    });
+      color: SUBJECT_COLOR_STYLES.orange.text,
+    };
+    expect(within(ana).getByRole('rowheader')).toHaveStyle(colored);
+    // Días: 6, 9, 10, 11, 12 y 13 de noviembre y el total; Ana comió el 9 y el 10.
+    const cells = within(ana).getAllByRole('cell');
+    expect(cells).toHaveLength(7);
+    for (const index of [1, 2]) {
+      expect(cells[index]).toHaveStyle(colored);
+      expect(within(cells[index] as HTMLElement).getByText(texts.attended)).toBeInTheDocument();
+    }
+    for (const index of [0, 3, 4, 5, 6]) {
+      expect(cells[index]?.getAttribute('style')).toBeNull();
+    }
   });
 
   it('gives no color to a student without a meal type or to a deleted one', async () => {
@@ -239,6 +249,88 @@ describe('DiningClassMonthAttendance', () => {
       await screen.findByRole('table', { name: /asistencia de noviembre/u }),
     ).toBeInTheDocument();
     expect(getClassMonth).toHaveBeenCalledTimes(2);
+  });
+
+  describe('export to CSV', () => {
+    const csvButton = () =>
+      screen.getByRole('button', { name: `Exportar la asistencia de ${NAME} a CSV` });
+
+    it('offers the button with the loaded grid, with the name of the class and at least 44 px', async () => {
+      renderRow();
+      expect(screen.queryByRole('button', { name: /a CSV/u })).toBeNull();
+
+      await userEvent.setup().click(await toggle());
+      await screen.findByRole('table', { name: /asistencia de noviembre/u });
+
+      expect(csvButton()).toHaveTextContent(texts.exportCsv);
+      expect(csvButton()).toHaveStyle({ minHeight: '2.75rem' });
+    });
+
+    it('downloads the file of the month without asking the server again', async () => {
+      renderRow();
+      const user = userEvent.setup();
+      await user.click(await toggle());
+      await screen.findByRole('table', { name: /asistencia de noviembre/u });
+
+      await user.click(csvButton());
+
+      expect(downloadFile).toHaveBeenCalledTimes(1);
+      const file = vi.mocked(downloadFile).mock.calls[0]?.[0];
+      expect(file?.fileName).toBe('asistencia-comedor-1o-primaria-a-2026-11.csv');
+      expect(file?.mimeType).toBe('text/csv;charset=utf-8');
+      expect(file?.content).toContain('"García López, Ana";Sin gluten;');
+      expect(getClassMonth).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not offer the button while loading, with an error or without attendees', async () => {
+      getClassMonth.mockReturnValueOnce(new Promise(() => undefined));
+      const { unmount } = renderRow();
+      await userEvent.setup().click(await toggle());
+      await screen.findByRole('status');
+      expect(screen.queryByRole('button', { name: /a CSV/u })).toBeNull();
+      unmount();
+
+      getClassMonth.mockResolvedValueOnce({ status: 'unavailable' });
+      const failed = renderRow();
+      await userEvent.setup().click(await toggle());
+      await screen.findByRole('alert');
+      expect(screen.queryByRole('button', { name: /a CSV/u })).toBeNull();
+      failed.unmount();
+
+      getClassMonth.mockResolvedValueOnce({
+        status: 'loaded',
+        classMonth: classMonthOf({ attendees: 0, students: [] }),
+      });
+      renderRow();
+      await userEvent.setup().click(await toggle());
+      await screen.findByText(texts.empty);
+      expect(screen.queryByRole('button', { name: /a CSV/u })).toBeNull();
+    });
+
+    it('is in English in English', async () => {
+      await i18n.changeLanguage('en');
+      renderRow();
+
+      await userEvent
+        .setup()
+        .click(await screen.findByRole('button', { name: /View the attendance of/u }));
+      await screen.findByRole('table', { name: /attendance in November/u });
+
+      expect(
+        screen.getByRole('button', { name: `Export the attendance of ${NAME} to CSV` }),
+      ).toHaveTextContent('Export to CSV');
+    });
+
+    it('is also in the card variant', async () => {
+      renderCard();
+      const user = userEvent.setup();
+      await user.click(await toggle());
+      await screen.findByRole('table', { name: /asistencia de noviembre/u });
+
+      await user.click(csvButton());
+
+      expect(downloadFile).toHaveBeenCalledTimes(1);
+    });
   });
 
   it('shows the texts in English', async () => {

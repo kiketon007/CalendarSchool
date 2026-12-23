@@ -364,6 +364,151 @@ function ReportBody({
   const { totals } = report;
   const dayClasses = single ? (report.days[0]?.classes ?? []) : [];
 
+  // En «Mes», «Clases» va antes que «Días de comedor» (US-COMEDOR-18); en «Calendario», después.
+  const daysSection = (
+    <section aria-labelledby="dining-report-days-title" className="cs-card">
+      <h2 id="dining-report-days-title" className="h5">
+        {t('dining.report.tables.daysTitle')}
+      </h2>
+      {report.days.length === 0 ? (
+        <p className="mb-0">{t('dining.report.tables.noDays')}</p>
+      ) : byMonth ? (
+        <DiningReportMonths report={report} wide={wide} euros={euros} date={date} />
+      ) : wide ? (
+        <table className="table align-middle mb-0" aria-labelledby="dining-report-days-title">
+          <thead>
+            <tr>
+              <th scope="col">{t('dining.report.tables.date')}</th>
+              <th scope="col">{t('dining.report.tables.status')}</th>
+              <th scope="col" className="text-end">
+                {t('dining.report.tables.attendees')}
+              </th>
+              <th scope="col" className="text-end">
+                {t('dining.report.tables.price')}
+              </th>
+              <th scope="col" className="text-end">
+                {t('dining.report.tables.cost')}
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {report.days.map((day) => (
+              <tr key={day.date}>
+                <th scope="row">{date(day.date)}</th>
+                <td>
+                  <DiningDayStatus day={day} />
+                </td>
+                <td className="text-end">{day.attendees}</td>
+                <td className="text-end">{euros(day.priceCents)}</td>
+                <td className="text-end">{euros(day.costCents)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      ) : (
+        <ul className="list-unstyled d-grid gap-2 mb-0" aria-labelledby="dining-report-days-title">
+          {report.days.map((day) => (
+            <li key={day.date} className="border rounded p-2">
+              <h3 className="h6 mb-1">
+                {date(day.date)} <DiningDayStatus day={day} />
+              </h3>
+              <p className="mb-0">
+                {t('dining.report.tables.attendees')}: {day.attendees} ·{' '}
+                {t('dining.report.tables.price')}: {euros(day.priceCents)} ·{' '}
+                {t('dining.report.tables.cost')}: {euros(day.costCents)}
+              </p>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+  const classesSection = (
+    <section aria-labelledby="dining-report-classes-title" className="cs-card">
+      <h2 id="dining-report-classes-title" className="h5">
+        {t('dining.report.tables.classesTitle')}
+      </h2>
+      {report.classes.length === 0 ? (
+        <p className="mb-0">{t('dining.report.tables.noClasses')}</p>
+      ) : wide ? (
+        <table className="table align-middle mb-0" aria-labelledby="dining-report-classes-title">
+          <thead>
+            <tr>
+              <th scope="col">{t('dining.report.tables.class')}</th>
+              <th scope="col" className="text-end">
+                {t('dining.report.tables.attendees')}
+              </th>
+              <th scope="col" className="text-end">
+                {t('dining.report.tables.cost')}
+              </th>
+              {attendanceMonth !== undefined && (
+                <th scope="col" className="text-end">
+                  {t('dining.report.classMonth.column')}
+                </th>
+              )}
+            </tr>
+          </thead>
+          <tbody>
+            {report.classes.map((row) =>
+              attendanceMonth !== undefined ? (
+                <DiningClassMonthRow
+                  key={`${row.classId}|${attendanceMonth}`}
+                  calendarId={report.calendar.id}
+                  month={attendanceMonth}
+                  row={row}
+                  euros={euros}
+                />
+              ) : (
+                <tr key={row.classId}>
+                  <th scope="row" className="text-break">
+                    {t('dining.report.tables.classOption', {
+                      course: row.courseName,
+                      class: row.className,
+                      interpolation: { escapeValue: false },
+                    })}
+                  </th>
+                  <td className="text-end">{row.attendees}</td>
+                  <td className="text-end">{euros(row.costCents)}</td>
+                </tr>
+              ),
+            )}
+          </tbody>
+        </table>
+      ) : (
+        <ul
+          className="list-unstyled d-grid gap-2 mb-0"
+          aria-labelledby="dining-report-classes-title"
+        >
+          {report.classes.map((row) =>
+            attendanceMonth !== undefined ? (
+              <DiningClassMonthCard
+                key={`${row.classId}|${attendanceMonth}`}
+                calendarId={report.calendar.id}
+                month={attendanceMonth}
+                row={row}
+                euros={euros}
+              />
+            ) : (
+              <li key={row.classId} className="border rounded p-2">
+                <h3 className="h6 mb-1 text-break">
+                  {t('dining.report.tables.classOption', {
+                    course: row.courseName,
+                    class: row.className,
+                    interpolation: { escapeValue: false },
+                  })}
+                </h3>
+                <p className="mb-0">
+                  {t('dining.report.tables.attendees')}: {row.attendees} ·{' '}
+                  {t('dining.report.tables.cost')}: {euros(row.costCents)}
+                </p>
+              </li>
+            ),
+          )}
+        </ul>
+      )}
+    </section>
+  );
+
   return (
     <div className="d-grid gap-4">
       <section aria-labelledby="dining-report-totals" className="cs-card">
@@ -424,7 +569,7 @@ function ReportBody({
               {(report.days[0].mealTypes ?? []).map(({ mealType, attendees }) => (
                 <li
                   key={mealType?.id ?? 'none'}
-                  className="d-flex flex-wrap align-items-center justify-content-between gap-2"
+                  className="d-flex flex-wrap align-items-center gap-2"
                 >
                   {mealType === null ? (
                     <span>{t('dining.report.mealTypes.none')}</span>
@@ -468,152 +613,8 @@ function ReportBody({
         </section>
       ) : (
         <>
-          <section aria-labelledby="dining-report-days-title" className="cs-card">
-            <h2 id="dining-report-days-title" className="h5">
-              {t('dining.report.tables.daysTitle')}
-            </h2>
-            {report.days.length === 0 ? (
-              <p className="mb-0">{t('dining.report.tables.noDays')}</p>
-            ) : byMonth ? (
-              <DiningReportMonths report={report} wide={wide} euros={euros} date={date} />
-            ) : wide ? (
-              <table className="table align-middle mb-0" aria-labelledby="dining-report-days-title">
-                <thead>
-                  <tr>
-                    <th scope="col">{t('dining.report.tables.date')}</th>
-                    <th scope="col">{t('dining.report.tables.status')}</th>
-                    <th scope="col" className="text-end">
-                      {t('dining.report.tables.attendees')}
-                    </th>
-                    <th scope="col" className="text-end">
-                      {t('dining.report.tables.price')}
-                    </th>
-                    <th scope="col" className="text-end">
-                      {t('dining.report.tables.cost')}
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {report.days.map((day) => (
-                    <tr key={day.date}>
-                      <th scope="row">{date(day.date)}</th>
-                      <td>
-                        <DiningDayStatus day={day} />
-                      </td>
-                      <td className="text-end">{day.attendees}</td>
-                      <td className="text-end">{euros(day.priceCents)}</td>
-                      <td className="text-end">{euros(day.costCents)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            ) : (
-              <ul
-                className="list-unstyled d-grid gap-2 mb-0"
-                aria-labelledby="dining-report-days-title"
-              >
-                {report.days.map((day) => (
-                  <li key={day.date} className="border rounded p-2">
-                    <h3 className="h6 mb-1">
-                      {date(day.date)} <DiningDayStatus day={day} />
-                    </h3>
-                    <p className="mb-0">
-                      {t('dining.report.tables.attendees')}: {day.attendees} ·{' '}
-                      {t('dining.report.tables.price')}: {euros(day.priceCents)} ·{' '}
-                      {t('dining.report.tables.cost')}: {euros(day.costCents)}
-                    </p>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
-
-          <section aria-labelledby="dining-report-classes-title" className="cs-card">
-            <h2 id="dining-report-classes-title" className="h5">
-              {t('dining.report.tables.classesTitle')}
-            </h2>
-            {report.classes.length === 0 ? (
-              <p className="mb-0">{t('dining.report.tables.noClasses')}</p>
-            ) : wide ? (
-              <table
-                className="table align-middle mb-0"
-                aria-labelledby="dining-report-classes-title"
-              >
-                <thead>
-                  <tr>
-                    <th scope="col">{t('dining.report.tables.class')}</th>
-                    <th scope="col" className="text-end">
-                      {t('dining.report.tables.attendees')}
-                    </th>
-                    <th scope="col" className="text-end">
-                      {t('dining.report.tables.cost')}
-                    </th>
-                    {attendanceMonth !== undefined && (
-                      <th scope="col" className="text-end">
-                        {t('dining.report.classMonth.column')}
-                      </th>
-                    )}
-                  </tr>
-                </thead>
-                <tbody>
-                  {report.classes.map((row) =>
-                    attendanceMonth !== undefined ? (
-                      <DiningClassMonthRow
-                        key={`${row.classId}|${attendanceMonth}`}
-                        calendarId={report.calendar.id}
-                        month={attendanceMonth}
-                        row={row}
-                        euros={euros}
-                      />
-                    ) : (
-                      <tr key={row.classId}>
-                        <th scope="row" className="text-break">
-                          {t('dining.report.tables.classOption', {
-                            course: row.courseName,
-                            class: row.className,
-                            interpolation: { escapeValue: false },
-                          })}
-                        </th>
-                        <td className="text-end">{row.attendees}</td>
-                        <td className="text-end">{euros(row.costCents)}</td>
-                      </tr>
-                    ),
-                  )}
-                </tbody>
-              </table>
-            ) : (
-              <ul
-                className="list-unstyled d-grid gap-2 mb-0"
-                aria-labelledby="dining-report-classes-title"
-              >
-                {report.classes.map((row) =>
-                  attendanceMonth !== undefined ? (
-                    <DiningClassMonthCard
-                      key={`${row.classId}|${attendanceMonth}`}
-                      calendarId={report.calendar.id}
-                      month={attendanceMonth}
-                      row={row}
-                      euros={euros}
-                    />
-                  ) : (
-                    <li key={row.classId} className="border rounded p-2">
-                      <h3 className="h6 mb-1 text-break">
-                        {t('dining.report.tables.classOption', {
-                          course: row.courseName,
-                          class: row.className,
-                          interpolation: { escapeValue: false },
-                        })}
-                      </h3>
-                      <p className="mb-0">
-                        {t('dining.report.tables.attendees')}: {row.attendees} ·{' '}
-                        {t('dining.report.tables.cost')}: {euros(row.costCents)}
-                      </p>
-                    </li>
-                  ),
-                )}
-              </ul>
-            )}
-          </section>
+          {attendanceMonth !== undefined ? classesSection : daysSection}
+          {attendanceMonth !== undefined ? daysSection : classesSection}
         </>
       )}
     </div>

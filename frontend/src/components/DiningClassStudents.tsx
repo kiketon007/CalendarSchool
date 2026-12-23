@@ -34,20 +34,20 @@ function StudentItem({ student }: { student: DiningClassListStudent }) {
   const { t } = useTranslation();
   return (
     <li className="d-grid gap-1 border-top pt-2">
-      <span className="fw-semibold text-break">
-        {student.deleted
-          ? t('dining.report.classList.deleted')
-          : `${student.lastName ?? ''}, ${student.firstName ?? ''}`}
-      </span>
-      {student.mealType !== null && (
-        <span>
+      <div className="d-flex flex-wrap align-items-center gap-2">
+        <span className="fw-semibold text-break">
+          {student.deleted
+            ? t('dining.report.classList.deleted')
+            : `${student.lastName ?? ''}, ${student.firstName ?? ''}`}
+        </span>
+        {student.mealType !== null && (
           <MealTypeChip
             id={`${student.studentId}-meal-type`}
             name={student.mealType.name}
             color={student.mealType.color}
           />
-        </span>
-      )}
+        )}
+      </div>
       {student.observations !== null && (
         <span className="text-break" style={{ whiteSpace: 'pre-wrap' }}>
           {student.observations}

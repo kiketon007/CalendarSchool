@@ -123,6 +123,45 @@ describe('DiningClassStudents', () => {
     expect((items[2] as HTMLElement).querySelector('.cs-meal-type-chip')).toBeNull();
   });
 
+  it('puts the chip in the same line as the name, after it, and the observations and «Añadido» below', async () => {
+    renderRow();
+
+    await userEvent.setup().click(await toggle());
+
+    const items = within(
+      await screen.findByRole('list', { name: `Alumnos de ${NAME}` }),
+    ).getAllByRole('listitem');
+    const ana = items[1] as HTMLElement;
+    const name = within(ana).getByText('García López, Ana');
+    const chip = within(ana).getByText('Sin gluten');
+    // El nombre y el chip comparten un contenedor de una línea (que se parte solo si no caben).
+    expect(name.parentElement).toBe(chip.parentElement);
+    expect(name.parentElement).toHaveClass('d-flex', 'flex-wrap', 'align-items-center', 'gap-2');
+    expect(name.nextElementSibling).toBe(chip);
+    // Las observaciones van en su propia línea, fuera de ese contenedor.
+    const observations = within(ana).getByText('Alergia a las nueces');
+    expect(name.parentElement?.contains(observations)).toBe(false);
+    expect(ana.children[0]).toBe(name.parentElement);
+    expect(ana.children[1]).toBe(observations);
+    const added = within(items[0] as HTMLElement).getByText(texts.classList.added);
+    expect((items[0] as HTMLElement).children[0]?.contains(added)).toBe(false);
+  });
+
+  it('shows only the name, with no chip or empty gap, for a student without a type or a deleted one', async () => {
+    renderRow();
+
+    await userEvent.setup().click(await toggle());
+
+    const items = within(
+      await screen.findByRole('list', { name: `Alumnos de ${NAME}` }),
+    ).getAllByRole('listitem');
+    for (const index of [0, 2]) {
+      const line = (items[index] as HTMLElement).children[0] as HTMLElement;
+      expect(line.querySelector('.cs-meal-type-chip')).toBeNull();
+      expect(line.children).toHaveLength(1);
+    }
+  });
+
   it('never shows the scholarship mark, only «Añadido» and «Alumno borrado»', async () => {
     renderRow();
 

@@ -7515,6 +7515,306 @@ Como administrador del colegio, quiero abrir cada clase del informe del mes en u
 
 ---
 
+### US-COMEDOR-14: Totales por tipo de comida con la cifra junto a su tipo
+
+#### Historia de usuario
+
+Como administrador del colegio, quiero que la sección «Por tipo de comida» del informe de un día se titule «Totales por tipo de comida» y que cada total aparezca pegado a su tipo de comida, para leer cada cifra junto al tipo al que pertenece sin recorrer la fila con la vista.
+
+#### Criterios de aceptación
+
+1. **Nuevo título en pantalla**
+   - Dado que estoy en la pestaña «Día» del informe de un calendario,
+   - Cuando miro la sección que hoy se titula «Por tipo de comida»,
+   - Entonces su encabezado dice «Totales por tipo de comida» y el texto «Por tipo de comida» no aparece en ningún sitio de la pantalla.
+
+2. **Título en inglés**
+   - Dado que la interfaz está en inglés,
+   - Cuando miro esa sección,
+   - Entonces su encabezado dice «Totals by meal type». `[Asumido]` (traducción de la clave i18n; el enunciado solo da el texto en castellano)
+
+3. **Cifra pegada al tipo**
+   - Dado que el día tiene 12 asistentes con «Vegetariana» y 3 con «Sin gluten»,
+   - Cuando miro la lista de la sección,
+   - Entonces cada fila muestra el tipo de comida (el chip con su color) y, a continuación en la misma línea y separada por un espacio pequeño, su total; el total no queda alineado al borde derecho de la tarjeta.
+
+4. **Sin reparto del espacio entre tipo y cifra**
+   - Dado que la fila usa hoy un reparto del espacio entre sus dos elementos (`justify-content: space-between`),
+   - Cuando miro cualquier fila a 1280 px de ancho,
+   - Entonces la distancia entre el final del chip y la cifra es la misma en todas las filas, sin depender del ancho de la pantalla.
+
+5. **Fila «Sin tipo de comida»**
+   - Dado que hay asistentes sin tipo de comida,
+   - Cuando miro la última fila,
+   - Entonces el texto «Sin tipo de comida» lleva su cifra pegada igual que los demás tipos.
+
+6. **Pantalla estrecha y nombres largos**
+   - Dado que la pantalla mide 360 px y un tipo tiene un nombre de 60 caracteres,
+   - Cuando miro su fila,
+   - Entonces el nombre se parte en varias líneas, la cifra queda a continuación de la última línea del nombre y la página no tiene desplazamiento horizontal. `[Asumido]` (la cifra sigue al chip también cuando este ocupa varias líneas)
+
+7. **Accesibilidad**
+   - Dado que uso un lector de pantalla,
+   - Cuando recorro la sección,
+   - Entonces el encabezado nuevo da nombre a la sección, cada fila se lee «tipo, cifra» en ese orden y no hay violaciones de `axe` con los 12 colores.
+
+8. **Documento exportado**
+   - Dado que exporto el informe del día a HTML,
+   - Cuando abro el documento,
+   - Entonces el título de la tabla de totales por tipo es «Totales por tipo de comida» («Totals by meal type» en inglés) y el texto antiguo no aparece. `[Asumido]` (el documento repite el título de la pantalla; su tabla de dos columnas no cambia de disposición)
+
+9. **Resto de la pestaña**
+   - Dado que cambio el título y la disposición de la sección,
+   - Cuando miro la pestaña «Día»,
+   - Entonces las cifras, el orden de los tipos, los colores, el mensaje «Ningún asistente este día» y el resto de secciones son los de hoy.
+
+**Requisitos no funcionales:** solo cambia el frontend (la clave de i18n `dining.report.mealTypes.title` en `es.json` y `en.json`, la disposición de la fila en `DiningReportPage` y el título del documento exportado en `diningReportExport`): sin cambios de API ni de modelo de datos; se actualizan los requisitos «Sección "Por tipo de comida" en la pestaña "Día"» y «Tipos de comida en el documento exportado de un día» de `dining-reports`; sin violaciones de `axe`.
+
+---
+
+### US-COMEDOR-15: Tipo de comida en la misma línea que el nombre en la lista de alumnos de una clase
+
+#### Historia de usuario
+
+Como administrador del colegio, quiero que en la lista desplegable de alumnos de una clase del informe del día el tipo de comida de cada alumno aparezca en la misma línea que su nombre y no debajo, para leer cada alumno en una sola línea y ver más alumnos sin desplazarme.
+
+#### Criterios de aceptación
+
+1. **Nombre y tipo en la misma línea**
+   - Dado que en la pestaña «Día» despliego los alumnos de una clase y Ana tiene «Sin gluten»,
+   - Cuando miro su fila,
+   - Entonces «García López, Ana» y el chip «Sin gluten» están en la misma línea, el chip a continuación del nombre.
+
+2. **Orden dentro de la línea**
+   - Dado que un alumno tiene tipo de comida,
+   - Cuando miro su línea,
+   - Entonces el nombre va primero y el chip después, separados por un espacio pequeño.
+
+3. **Alumno sin tipo de comida**
+   - Dado que Luis no tiene tipo de comida,
+   - Cuando miro su fila,
+   - Entonces solo muestra su nombre, sin chip ni hueco vacío.
+
+4. **Alumno borrado**
+   - Dado que la ficha de un alumno se borró,
+   - Cuando miro su fila,
+   - Entonces sigue saliendo al final como «Alumno borrado», sin chip.
+
+5. **Observaciones y «Añadido»**
+   - Dado que un alumno tiene observaciones o se añadió a mano ese día,
+   - Cuando miro su fila,
+   - Entonces las observaciones y la marca «Añadido» siguen en líneas propias debajo de la línea del nombre y del tipo. `[Asumido]` (solo el tipo de comida sube a la línea del nombre)
+
+6. **Pantalla estrecha**
+   - Dado que la pantalla mide 360 px y el nombre del alumno o el del tipo son largos,
+   - Cuando miro su fila,
+   - Entonces el chip pasa a la línea siguiente solo si no cabe, ningún texto se corta y la lista no tiene desplazamiento horizontal. `[Asumido]` (el chip sigue pasando a la línea siguiente cuando no cabe)
+
+7. **Lista exportada**
+   - Dado que exporto la lista de una clase a HTML,
+   - Cuando abro el documento,
+   - Entonces su tabla no cambia: el tipo sigue en su propia columna. `[Asumido]` (el cambio es de la lista en pantalla)
+
+8. **Color y accesibilidad**
+   - Dado que cada tipo usa un color de la paleta,
+   - Cuando miro la lista con los 12 colores,
+   - Entonces el tipo sigue leyéndose como texto sobre su fondo con contraste AA, el lector de pantalla lee primero el nombre y después el tipo y no hay violaciones de `axe`.
+
+9. **Sin cambios de comportamiento**
+   - Dado que cambio solo la disposición,
+   - Cuando despliego, pliego o reintento la carga de una clase,
+   - Entonces el botón, el estado de carga, el orden de los alumnos y la exportación funcionan como hoy.
+
+**Requisitos no funcionales:** solo cambia el frontend (`StudentItem` de `DiningClassStudents`): sin cambios de API ni de modelo de datos; se actualiza el requisito «Expandir una clase en "Clases del día"» de `dining-reports`; sin violaciones de `axe`.
+
+---
+
+### US-COMEDOR-16: Cuadrícula de asistencia con todos sus bordes y el color en el nombre y en las celdas marcadas
+
+#### Historia de usuario
+
+Como administrador del colegio, quiero que la cuadrícula de asistencia de una clase en el informe del mes tenga todos sus bordes visibles y que el color del tipo de comida rellene el nombre del alumno y solo las celdas marcadas con la «x», para distinguir cada celda de un vistazo y ver qué días comió cada alumno sin que el color de la fila entera lo oculte.
+
+#### Criterios de aceptación
+
+1. **Todos los bordes**
+   - Dado que en la pestaña «Mes» despliego la cuadrícula de una clase,
+   - Cuando la miro,
+   - Entonces cada celda (la cabecera, el nombre de cada alumno, cada día, la columna «Días» y la fila «Asistentes») tiene sus cuatro bordes de 1 px visibles y no quedan lados sin línea.
+
+2. **Bordes sin duplicar**
+   - Dado que dos celdas son contiguas,
+   - Cuando miro el borde entre ellas,
+   - Entonces se ve una sola línea de 1 px y no una de 2 px. `[Asumido]` (bordes colapsados)
+
+3. **Color en el nombre y en las celdas con «x»**
+   - Dado que Marcos tiene «Sin gluten», que es naranja, y comió el 3 y el 5,
+   - Cuando miro su fila,
+   - Entonces la celda de su nombre y las celdas del 3 y del 5 tienen el fondo naranja, con el texto y la «x» en el color de texto de la paleta; los demás días de su fila no tienen color.
+
+4. **Total sin color**
+   - Dado que Marcos tiene un tipo de comida,
+   - Cuando miro su celda de total en «Días»,
+   - Entonces no tiene fondo de color. `[Asumido]` (el enunciado pide el color en el nombre y en las marcas; el tipo sigue escrito como texto bajo el nombre)
+
+5. **Alumno sin tipo o borrado**
+   - Dado que Luis no tiene tipo de comida y un alumno está borrado,
+   - Cuando miro la celda de su nombre y sus celdas con «x»,
+   - Entonces no tienen color de fondo.
+
+6. **Celdas vacías**
+   - Dado que un alumno no comió un día,
+   - Cuando miro esa celda,
+   - Entonces está vacía, sin color de fondo y con sus bordes.
+
+7. **Columna fija de los alumnos**
+   - Dado que la pantalla mide 360 px y desplazo la cuadrícula en horizontal,
+   - Cuando miro la columna del alumno,
+   - Entonces sigue fija, con su fondo opaco (el color del tipo o el neutro de la página) y sus bordes se ven también al desplazarse. `[Asumido]` (los bordes de la columna fija no se pierden con el desplazamiento)
+
+8. **Contraste y accesibilidad**
+   - Dado que cada tipo usa un color de la paleta,
+   - Cuando miro la cuadrícula con los 12 colores,
+   - Entonces el nombre y la «x» cumplen el contraste AA sobre su fondo, el lector de pantalla sigue leyendo «Asistió» en las celdas marcadas y no hay violaciones de `axe`.
+
+9. **Pantalla estrecha**
+   - Dado que la pantalla mide 360 px,
+   - Cuando despliego una cuadrícula de 23 días,
+   - Entonces se desplaza dentro de su contenedor y la página no tiene desplazamiento horizontal.
+
+**Requisitos no funcionales:** solo cambia el frontend (la cuadrícula `.cs-month-grid` y su estilo en `_dining.scss`, y el color del nombre y de las celdas marcadas en `DiningClassMonthAttendance`): sin cambios de API ni de modelo de datos; sustituye el criterio 5 de US-COMEDOR-13 («el color de la fila»); se actualiza el requisito «Cuadrícula de asistencia de una clase en la pestaña "Mes"» de `dining-reports`; sin violaciones de `axe`.
+
+---
+
+### US-COMEDOR-17: Exportar a CSV la cuadrícula de asistencia de una clase
+
+#### Historia de usuario
+
+Como administrador del colegio, quiero exportar a un fichero .csv la cuadrícula de asistencia de una clase en el informe del mes, para abrirla en una hoja de cálculo, filtrarla y archivarla.
+
+#### Criterios de aceptación
+
+1. **Botón de exportar**
+   - Dado que en la pestaña «Mes» he desplegado la cuadrícula de una clase con asistentes,
+   - Cuando miro su panel,
+   - Entonces hay un botón «Exportar a CSV» con el nombre accesible «Exportar la asistencia de 1º Primaria A a CSV» y al menos 44 px de alto.
+
+2. **Sin cuadrícula, sin botón**
+   - Dado que la clase está plegada, cargando, con error o sin asistentes en el mes,
+   - Cuando miro su fila,
+   - Entonces no hay botón de exportar.
+
+3. **Descarga**
+   - Dado que pulso «Exportar a CSV»,
+   - Cuando termina,
+   - Entonces el navegador descarga un fichero `asistencia-comedor-1o-primaria-a-2026-12.csv` (curso, clase y mes `AAAA-MM`) sin hacer ninguna petición nueva al servidor. `[Asumido]` (nombre del fichero como el de la lista de una clase, con el mes; se genera en el navegador con los datos ya cargados)
+
+4. **Cabecera**
+   - Dado que abro el fichero,
+   - Cuando leo la primera línea,
+   - Entonces tiene las columnas «Alumno», «Tipo de comida», una por cada día de comedor del mes con su fecha `AAAA-MM-DD` y «Días», en el mismo orden que la pantalla. `[Asumido]` (el tipo de comida va en su propia columna porque el color no se exporta)
+
+5. **Una fila por alumno**
+   - Dado que 14 alumnos comieron algún día del mes,
+   - Cuando leo las filas,
+   - Entonces hay una por alumno en el orden de la pantalla (apellidos y nombre en castellano, los borrados al final como «Alumno borrado»), con «Apellidos, Nombre», su tipo de comida (vacío si no tiene), una «x» en los días que comió, la celda vacía en los demás y el total de días.
+
+6. **Estado de los días**
+   - Dado que hay un día pasado sin lista, un día pendiente y un día anterior a la creación de la clase,
+   - Cuando leo la fila «Estado» que sigue a la cabecera,
+   - Entonces esos días dicen «Sin lista», «Pendiente» y «La clase no existía», y los días con lista, nada. `[Asumido]` (el texto completo de la leyenda de la pantalla, porque en el fichero no hay espacio que ahorrar)
+
+7. **Fila de totales**
+   - Dado que la cuadrícula tiene una fila «Asistentes»,
+   - Cuando leo la última línea,
+   - Entonces tiene «Asistentes», una celda vacía para el tipo, los asistentes de cada día con lista y, en «Días», el total, que coincide con el de la clase en la tabla «Clases».
+
+8. **Formato del fichero**
+   - Dado que abro el fichero en Excel en castellano,
+   - Cuando lo importo,
+   - Entonces está en UTF-8 con marca BOM, separa las columnas con punto y coma, termina cada línea con CRLF y entrecomilla (duplicando las comillas) las celdas que contienen punto y coma, comillas, comas o saltos de línea, de modo que «García López, Ana» y las tildes se ven bien. `[Asumido]` (punto y coma y BOM, que Excel en castellano abre sin asistente)
+
+9. **Protección frente a fórmulas**
+   - Dado que un nombre o un tipo de comida empieza por `=`, `+`, `-` o `@`,
+   - Cuando exporto,
+   - Entonces la celda del fichero empieza por un apóstrofo para que la hoja de cálculo no la ejecute como fórmula. `[Asumido]` (los nombres y tipos los escribe la persona usuaria)
+
+10. **Textos en inglés**
+    - Dado que la interfaz está en inglés,
+    - Cuando exporto,
+    - Entonces las cabeceras y los estados del fichero y el nombre del botón salen en inglés. `[Asumido]`
+
+11. **Datos sensibles**
+    - Dado que el fichero contiene nombres y tipos de comida de menores,
+    - Cuando exporto,
+    - Entonces el fichero se genera en el navegador, no se guarda ni se envía a ningún sitio y ningún log ni evento incluye sus datos.
+
+12. **Accesible**
+    - Dado que uso un lector de pantalla,
+    - Cuando recorro el panel,
+    - Entonces el botón se anuncia con su nombre completo, se alcanza con el teclado y no hay violaciones de `axe`.
+
+13. **Informe exportado a HTML**
+    - Dado que exporto a HTML el informe del mes,
+    - Cuando abro el documento,
+    - Entonces sigue sin incluir las cuadrículas. `[Asumido]` (esta historia solo añade el CSV de cada clase)
+
+**Requisitos no funcionales:** solo cambia el frontend (un `utils/diningClassMonthCsv` puro, que escapa las celdas y protege frente a fórmulas, el botón de `DiningClassMonthAttendance` y `downloadFile` con `text/csv;charset=utf-8`): sin cambios de API ni de modelo de datos; textos por i18n; se actualiza el requisito «Cuadrícula de asistencia de una clase en la pestaña "Mes"» de `dining-reports`; sin violaciones de `axe`.
+
+---
+
+### US-COMEDOR-18: «Clases» antes que «Días de comedor» en la pestaña «Mes»
+
+#### Historia de usuario
+
+Como administrador del colegio, quiero que en la pestaña «Mes» del informe aparezca primero la sección «Clases» y después «Días de comedor», para llegar antes a las clases y sus cuadrículas, que es lo que más consulto.
+
+#### Criterios de aceptación
+
+1. **Orden en «Mes»**
+   - Dado que estoy en la pestaña «Mes» del informe de un calendario,
+   - Cuando recorro la página de arriba abajo,
+   - Entonces las secciones salen en este orden: las tarjetas de totales, «Clases» y «Días de comedor».
+
+2. **Orden en pantalla estrecha**
+   - Dado que la pantalla mide 360 px y las dos secciones son listas de tarjetas,
+   - Cuando recorro la página,
+   - Entonces «Clases» sigue saliendo antes que «Días de comedor».
+
+3. **Orden de lectura y foco**
+   - Dado que navego con el teclado o con un lector de pantalla,
+   - Cuando recorro la página,
+   - Entonces el orden del DOM es el visual: «Clases» (con sus botones «Asistencia») antes que «Días de comedor».
+
+4. **Sin cambios en el contenido**
+   - Dado que solo cambia el orden,
+   - Cuando miro cada sección,
+   - Entonces la tabla de días, la tabla de clases, las cuadrículas desplegables, las cifras y los encabezados son los de hoy.
+
+5. **Pestaña «Calendario»**
+   - Dado que estoy en la pestaña «Calendario»,
+   - Cuando miro sus secciones,
+   - Entonces conservan su orden actual («Días de comedor» por meses y después «Clases»). `[Asumido]` (el enunciado solo pide el cambio en «Mes»)
+
+6. **Pestaña «Día»**
+   - Dado que estoy en la pestaña «Día»,
+   - Cuando miro sus secciones,
+   - Entonces no cambian.
+
+7. **Documento exportado**
+   - Dado que exporto a HTML el informe del mes,
+   - Cuando abro el documento,
+   - Entonces el orden de sus tablas es el de hoy. `[Asumido]` (el cambio es de la pantalla; si se quiere el mismo orden en el documento, es una historia aparte)
+
+8. **Cambio de pestaña y de mes**
+   - Dado que cambio de pestaña o de mes,
+   - Cuando vuelvo a «Mes»,
+   - Entonces el orden es el nuevo y las clases aparecen plegadas, como hoy.
+
+**Requisitos no funcionales:** solo cambia el frontend (el orden de las dos secciones en `ReportBody` de `DiningReportPage`): sin cambios de API ni de modelo de datos; se actualiza el requisito «Página del informe» de `dining-reports`; sin violaciones de `axe`.
+
+---
+
 ## Resumen de Historias por Módulo
 
 | Módulo | Historias | CAs | Status |
@@ -7529,7 +7829,7 @@ Como administrador del colegio, quiero abrir cada clase del informe del mes en u
 | **Generación de Horarios (Fase 2)** | US-ALGO-CHECK, US-ALGO-RUN, US-ALGO-VIEW, US-ALGO-VIEW_b, US-ALGO-RUN_b, US-ALGO-CONFIRM, US-ALGO-CONFIRM_b, US-ALGO-ORTOOLS (mejora) | 25+ | Especificadas (8 US); implementadas 7: US-ALGO-CHECK, US-ALGO-RUN (motor y ejecución), US-ALGO-VIEW, US-ALGO-VIEW_b, US-ALGO-CONFIRM, US-ALGO-CONFIRM_b (horarios anteriores) y US-ALGO-RUN_b (mejora con las preferencias). US-ALGO-ORTOOLS está implementada en dos cambios (`us-algo-ortools-motor` y `us-algo-ortools-despliegue`, integrados y desplegados): un segundo motor con OR-Tools, que cada despliegue elige con la variable `SCHEDULE_ENGINE` del entorno `prod` de GitHub; por defecto, el motor actual. El motor por defecto es de TypeScript, en segundo plano con la base de datos (exploración del 2026-11-02) |
 | **Gestión del comedor** | US-COMEDOR-1 (calendario del comedor), US-COMEDOR-2, US-COMEDOR-3, US-COMEDOR-4 a 8 | 97 | US-COMEDOR-1, 2 y 3 implementadas (`us-comedor-calendario`, `us-comedor-asistencia` y `us-comedor-informes`); US-COMEDOR-4 (enlace a «Recuentos y coste» en `/comedor`) implementada (`us-comedor-enlace-informe`); 5 (sin tabla «Clases» en el HTML del día) implementada (`us-comedor-exportar-dia`); 6 (alumnos de cada clase del día, con exportación) implementada (`us-comedor-alumnos-clase`); 7 (días agrupados por meses en «Calendario», con exportación por meses) implementada (`us-comedor-meses-calendario`); 8 (clase por defecto de cada usuario) implementada (`us-comedor-clase-por-defecto`) |
 | **Administración y mejoras de navegación** | US-USERS-MODAL, US-CONFIG-MEALS, US-UI-EDIT_a a e, US-UI-MENU | 68 | Especificadas el 2026-12-18 y validadas por el responsable de producto; US-USERS-MODAL implementada y desplegada (2026-12-19), US-CONFIG-MEALS implementada y desplegada (2026-12-19), US-UI-EDIT_a a e implementadas y desplegadas (2026-12-20), US-UI-MENU implementada y desplegada (2026-12-20) |
-| **Comedor: tipos de comida e informes** | US-CONFIG-MEALS_b, US-CONFIG-MEALS_c, US-COMEDOR-9 a 13 | 70 | Validadas el 2026-12-21 (con colores únicos por colegio). US-CONFIG-MEALS_b implementada (`us-config-meals-color`) y US-CONFIG-MEALS_c implementada (`us-config-meals-catalog-student`; con comedor «No» el tipo se conserva y la migración se cancela si las observaciones superasen los 5000 caracteres); US-COMEDOR-9 implementada (`us-comedor-9-pasar-lista-tipo-comida`: el panel de pasar lista muestra el tipo de comida como chip y ya no la beca); US-COMEDOR-10 implementada (`us-comedor-10-informes`: «Recuentos y coste» pasa a «Informes», y el documento exportado, a «Informe del comedor»); US-COMEDOR-11 implementada (`us-comedor-11-asistentes-tipo-comida`: el informe de un día suma los asistentes por tipo de comida, en pantalla y en el documento); US-COMEDOR-12 implementada (`us-comedor-12-lista-clase-tipo-comida`: la lista de alumnos de una clase en «Día» y su documento muestran el tipo de comida sobre su color y ya no la beca); US-COMEDOR-13 implementada (`us-comedor-13-cuadricula-mes`: en «Mes», cada clase se despliega en una cuadrícula con los días en columnas, los alumnos en filas del color de su tipo y los totales) |
+| **Comedor: tipos de comida e informes** | US-CONFIG-MEALS_b, US-CONFIG-MEALS_c, US-COMEDOR-9 a 18 | 70 | Validadas el 2026-12-21 (con colores únicos por colegio). US-CONFIG-MEALS_b implementada (`us-config-meals-color`) y US-CONFIG-MEALS_c implementada (`us-config-meals-catalog-student`; con comedor «No» el tipo se conserva y la migración se cancela si las observaciones superasen los 5000 caracteres); US-COMEDOR-9 implementada (`us-comedor-9-pasar-lista-tipo-comida`: el panel de pasar lista muestra el tipo de comida como chip y ya no la beca); US-COMEDOR-10 implementada (`us-comedor-10-informes`: «Recuentos y coste» pasa a «Informes», y el documento exportado, a «Informe del comedor»); US-COMEDOR-11 implementada (`us-comedor-11-asistentes-tipo-comida`: el informe de un día suma los asistentes por tipo de comida, en pantalla y en el documento); US-COMEDOR-12 implementada (`us-comedor-12-lista-clase-tipo-comida`: la lista de alumnos de una clase en «Día» y su documento muestran el tipo de comida sobre su color y ya no la beca); US-COMEDOR-13 implementada (`us-comedor-13-cuadricula-mes`: en «Mes», cada clase se despliega en una cuadrícula con los días en columnas, los alumnos en filas del color de su tipo y los totales); US-COMEDOR-14 a 18 implementadas (`us-comedor-14-18-retoques-informe`: «Totales por tipo de comida» con la cifra pegada al tipo, el tipo en la línea del nombre, la cuadrícula con todos sus bordes y el color en el nombre y en las «x», su exportación a CSV y «Clases» antes que «Días de comedor» en «Mes») |
 | **Interfaz de usuario** | US-UI-THEME, US-UI-SHELL, US-UI-LISTS_a, US-UI-LISTS_b, US-UI-LISTS_c, US-UI-HOME, US-UI-REST | 35+ | Historias técnicas para integrar el diseño de la maqueta (Bootstrap con tema); enriquecidas el 2026-11-06; implementadas 7: US-UI-THEME (tema en Sass, `PageHeader` y clases `cs-`), US-UI-SHELL (barra lateral, cabecera y menú de usuario), US-UI-LISTS_a (`/cursos` y `/calendarios`, con `ListSection`), US-UI-LISTS_b (`/profesores`, `/profesores/resumen` y `/alumnos`) US-UI-LISTS_c (`/asignaturas` y `/reglas`) US-UI-HOME (la portada, con banner y siete secciones enlazadas; con US-UI-MENU, ocho y «Comedor» primero) y US-UI-REST_a (`/horarios`, con insignia de estado y tarjetas de cifras). Orden: THEME → SHELL → LISTS → HOME → REST |
 
 **Total Criterios de Aceptación (MVP):** 281+ CAs  

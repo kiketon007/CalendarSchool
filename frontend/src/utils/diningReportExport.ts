@@ -55,7 +55,7 @@ function head(label: string, number = false): string {
 /**
  * El documento HTML del informe: autónomo (un único `<style>`, sin scripts ni recursos externos), con las mismas
  * cifras que la pantalla y preparado para imprimir en una hoja A4. Se construye como texto, con todo escapado. Un
- * informe de un solo día (`from` igual a `to`) lleva los asistentes «Por tipo de comida» (US-COMEDOR-11) y el
+ * informe de un solo día (`from` igual a `to`) lleva los «Totales por tipo de comida» (US-COMEDOR-11) y el
  * desglose «Clases del día», y no la tabla «Clases» (la repetiría), y sin días de comedor solo dice que no los hay; los demás rangos llevan días y clases. Con `byMonth`
  * (la pestaña «Calendario», US-COMEDOR-7) la tabla de días se sustituye por una de meses con sus cifras y avisos.
  */

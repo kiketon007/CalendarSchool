@@ -2176,7 +2176,7 @@
         "notListed": "No list"
       },
       "mealTypes": {
-        "title": "By meal type",
+        "title": "Totals by meal type",
         "none": "No meal type",
         "empty": "No attendees this day",
         "type": "Meal type"
@@ -2220,7 +2220,11 @@
         "pendingFull": "Pending",
         "notExpectedMark": "—",
         "notExpectedFull": "The class did not exist yet",
-        "legend": "n/l: no list · p: pending · —: the class did not exist yet"
+        "legend": "n/l: no list · p: pending · —: the class did not exist yet",
+        "exportCsv": "Export to CSV",
+        "exportCsvNamed": "Export the attendance of {{name}} to CSV",
+        "csvMealType": "Meal type",
+        "csvStatus": "Status"
       },
       "months": {
         "title": "Months",

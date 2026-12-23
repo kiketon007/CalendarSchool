@@ -159,7 +159,7 @@ describe('diningReportFile', () => {
     });
 
     describe('attendees by meal type', () => {
-      const MEAL_TYPES_TABLE = '<caption>Por tipo de comida</caption>';
+      const MEAL_TYPES_TABLE = '<caption>Totales por tipo de comida</caption>';
       const rows = [
         { mealType: { id: 'a', name: 'Sin gluten', color: 'blue' as const }, attendees: 4 },
         { mealType: { id: 'b', name: 'Vegetariana', color: 'green' as const }, attendees: 3 },
@@ -229,7 +229,8 @@ describe('diningReportFile', () => {
           'en',
         );
 
-        expect(content).toContain('<caption>By meal type</caption>');
+        expect(content).toContain('<caption>Totals by meal type</caption>');
+        expect(content).not.toContain('By meal type</caption>');
         expect(content).toContain('<th scope="col">Meal type</th>');
         expect(content).toContain('No meal type');
       });
@@ -244,7 +245,7 @@ describe('diningReportFile', () => {
         ).content;
 
         for (const content of [month, calendar, withoutCanteen]) {
-          expect(content).not.toContain('Por tipo de comida');
+          expect(content).not.toContain('Totales por tipo de comida');
           expect(content).not.toContain('Ningún asistente este día');
         }
       });

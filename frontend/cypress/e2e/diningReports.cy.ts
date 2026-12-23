@@ -765,11 +765,23 @@ describe('dining reports', () => {
             .filter(`:contains("${report.classMonth.attended}")`)
             .should('have.length', 1);
 
-          // La fila de Marta lleva el color de su tipo, también la celda del nombre; la de Luis, ninguno.
+          // De Marta, el color de su tipo solo está en la celda del nombre y en la de su «x»; la de Luis, ninguno.
           studentRow('Beltrán, Marta')
-            .find('th, td')
-            .each(($cell) => {
-              expect(getComputedStyle($cell[0]).backgroundColor).to.not.equal('rgba(0, 0, 0, 0)');
+            .find('th[scope="row"]')
+            .should('not.have.css', 'background-color', 'rgba(0, 0, 0, 0)');
+          studentRow('Beltrán, Marta')
+            .find('td')
+            .each(($cell, index, $cells) => {
+              const marked = $cell.find('.visually-hidden').length > 0;
+              const color = getComputedStyle($cell[0]).backgroundColor;
+              if (marked) {
+                expect(color).to.not.equal('rgba(0, 0, 0, 0)');
+              } else {
+                // Los días sin «x» y el total no llevan color.
+                expect(color, `celda ${String(index)} de ${String($cells.length)}`).to.equal(
+                  'rgba(0, 0, 0, 0)',
+                );
+              }
             });
           studentRow('Abad, Luis')
             .find('td')
@@ -832,6 +844,150 @@ describe('dining reports', () => {
             .first()
             .should('have.css', 'position', 'sticky');
           toggle('1º Primaria A').should('have.css', 'min-height');
+        });
+      });
+    });
+  });
+
+  describe('the retouches of the report (US-COMEDOR-14 to 18)', () => {
+    /** El borde derecho de la celda que se pasa y el de la fija, para comprobar la cuadrícula completa. */
+    const borderWidth = ($cell: JQuery<HTMLElement>, side: 'Top' | 'Right' | 'Bottom' | 'Left') =>
+      getComputedStyle($cell[0]).getPropertyValue(`border-${side.toLowerCase()}-width`);
+
+    it('shows the totals by meal type next to their type and the type in the line of the name', () => {
+      const admin = uniqueAdmin();
+      registerViaApi(admin);
+      seedSchool(admin, (world) => {
+        const { calendarId, listed } = world;
+        seedMartaAndPablo(world, 'Vegetariana', () => {
+          cy.visit(`/comedor/calendarios/${calendarId}/informe?vista=dia&fecha=${listed}`);
+
+          cy.contains('h2', report.mealTypes.title).should('be.visible');
+          cy.contains(report.mealTypes.title).should('contain', 'Totales por tipo de comida');
+          cy.contains('Por tipo de comida').should('not.exist');
+          // La cifra queda pegada al chip: a menos de un espacio pequeño y lejos del borde derecho de la tarjeta.
+          cy.contains('[data-testid="dining-report-meal-types"] li', 'Vegetariana').then(($row) => {
+            const chip = $row.find('.cs-meal-type-chip')[0];
+            const figure = $row.find('.fw-semibold')[0];
+            const gap = figure.getBoundingClientRect().left - chip.getBoundingClientRect().right;
+            expect(gap).to.be.within(0, 24);
+            const card = $row.closest('section')[0];
+            expect(
+              card.getBoundingClientRect().right - figure.getBoundingClientRect().right,
+            ).to.be.greaterThan(100);
+          });
+
+          // El tipo de cada alumno, en la misma línea que su nombre.
+          cy.get('button[aria-label="Ver alumnos de 1º Primaria A"]').click();
+          cy.contains('ul[aria-label="Alumnos de 1º Primaria A"] li', 'Beltrán, Marta').then(
+            ($item) => {
+              const name = $item.find('span.fw-semibold')[0];
+              const chip = $item.find('.cs-meal-type-chip')[0];
+              const nameBox = name.getBoundingClientRect();
+              const chipBox = chip.getBoundingClientRect();
+              expect(Math.abs(nameBox.top - chipBox.top)).to.be.lessThan(12);
+              expect(chipBox.left).to.be.greaterThan(nameBox.right - 1);
+            },
+          );
+          // Las observaciones siguen debajo.
+          cy.contains('ul[aria-label="Alumnos de 1º Primaria A"] li', 'Beltrán, Marta')
+            .find('.text-break')
+            .contains('Sin cerdo')
+            .then(($observations) => {
+              cy.contains('ul[aria-label="Alumnos de 1º Primaria A"] li', 'Beltrán, Marta')
+                .find('.cs-meal-type-chip')
+                .then(($chip) => {
+                  expect($observations[0]?.getBoundingClientRect().top).to.be.greaterThan(
+                    $chip[0].getBoundingClientRect().bottom - 1,
+                  );
+                });
+            });
+        });
+      });
+    });
+
+    it('puts «Clases» first in «Mes», draws every border of the grid and exports it to CSV', () => {
+      const admin = uniqueAdmin();
+      registerViaApi(admin);
+      seedSchool(admin, (world) => {
+        const { calendarId, listed } = world;
+        const month = listed.slice(0, 7);
+        seedMartaAndPablo(world, 'Vegetariana', () => {
+          cy.visit(`/comedor/calendarios/${calendarId}/informe?vista=mes&mes=${month}`);
+
+          // «Clases» antes que «Días de comedor».
+          cy.contains('h2', report.tables.classesTitle).then(($classes) => {
+            cy.contains('h2', report.tables.daysTitle).then(($days) => {
+              expect($classes[0]?.getBoundingClientRect().top).to.be.lessThan(
+                ($days[0] as HTMLElement).getBoundingClientRect().top,
+              );
+            });
+          });
+
+          cy.get('button[aria-label="Ver la asistencia de 1º Primaria A"]').click();
+          cy.get('.cs-month-grid caption').should('contain', 'asistencia de');
+
+          // Todos los bordes: cada celda lleva los cuatro (el izquierdo y el superior, en la primera columna y la cabecera).
+          cy.get('.cs-month-grid td').each(($cell) => {
+            expect(borderWidth($cell, 'Right')).to.equal('1px');
+            expect(borderWidth($cell, 'Bottom')).to.equal('1px');
+          });
+          cy.get('.cs-month-grid thead th').each(($cell) => {
+            expect(borderWidth($cell, 'Top')).to.equal('1px');
+            expect(borderWidth($cell, 'Right')).to.equal('1px');
+            expect(borderWidth($cell, 'Bottom')).to.equal('1px');
+          });
+          cy.get('.cs-month-grid .cs-month-grid-student').each(($cell) => {
+            expect(borderWidth($cell, 'Left')).to.equal('1px');
+          });
+
+          // El CSV de la clase.
+          cy.task('deleteDownloads');
+          cy.get('button[aria-label="Exportar la asistencia de 1º Primaria A a CSV"]').click();
+          cy.readFile(
+            `${Cypress.config('downloadsFolder')}/asistencia-comedor-1o-primaria-a-${month}.csv`,
+          ).then((csv: string) => {
+            expect(csv.startsWith('\uFEFF')).to.equal(true);
+            const lines = csv.replace('\uFEFF', '').split('\r\n');
+            expect(lines[0]).to.match(/^Alumno;Tipo de comida;\d{4}-\d{2}-\d{2};/u);
+            expect(lines[0]?.endsWith(';Días')).to.equal(true);
+            expect(lines[1]).to.match(/^Estado;;/u);
+            expect(lines.some((line) => line.startsWith('"Beltrán, Marta";Vegetariana;'))).to.equal(
+              true,
+            );
+            expect(lines.some((line) => line.startsWith('"Mora, Pablo";;'))).to.equal(true);
+            const marta = lines.find((line) => line.startsWith('"Beltrán, Marta"')) ?? '';
+            expect(marta.split(';').filter((cell) => cell === 'x')).to.have.length(1);
+            expect(lines.some((line) => line.startsWith('Asistentes;;'))).to.equal(true);
+            expect(lines.at(-1)).to.equal('');
+          });
+        });
+      });
+    });
+
+    it('keeps the page without horizontal scroll at 360 px in «Día» and in «Mes», with the fixed column bordered', () => {
+      cy.viewport(360, 740);
+      const admin = uniqueAdmin();
+      registerViaApi(admin);
+      seedSchool(admin, (world) => {
+        const { calendarId, listed } = world;
+        seedMartaAndPablo(world, `Dieta${'a'.repeat(60)}`, () => {
+          cy.visit(`/comedor/calendarios/${calendarId}/informe?vista=dia&fecha=${listed}`);
+          cy.contains('h2', report.mealTypes.title).should('be.visible');
+          cy.get('button[aria-label="Ver alumnos de 1º Primaria A"]').click();
+          cy.contains('Beltrán, Marta').should('be.visible');
+          expectNoHorizontalScroll();
+
+          cy.visit(
+            `/comedor/calendarios/${calendarId}/informe?vista=mes&mes=${listed.slice(0, 7)}`,
+          );
+          cy.get('button[aria-label="Ver la asistencia de 1º Primaria A"]').click();
+          cy.contains('.cs-month-grid th[scope="row"]', 'Beltrán, Marta').should('be.visible');
+          expectNoHorizontalScroll();
+          cy.get('.cs-month-grid tbody th[scope="row"]')
+            .first()
+            .should('have.css', 'position', 'sticky')
+            .and('have.css', 'border-left-width', '1px');
         });
       });
     });

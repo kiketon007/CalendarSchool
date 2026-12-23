@@ -11,7 +11,9 @@ import {
   type DiningReportClass,
 } from '../services/diningReportsService';
 import { useSession } from '../session/SessionProvider';
+import { diningClassMonthCsvFile } from '../utils/diningClassMonthCsv';
 import { monthLabel } from '../utils/diningReportRanges';
+import { downloadFile } from '../utils/download';
 import { SUBJECT_COLOR_STYLES } from '../utils/subjectColors';
 
 type Load =
@@ -74,7 +76,10 @@ function useClassMonth({ calendarId, month, row }: ClassMonthProps) {
   return { expanded, load, request, toggle };
 }
 
-/** El estilo de una celda de un alumno con tipo de comida: el fondo y el texto de la paleta, que cumplen AA. */
+/**
+ * El estilo de las celdas de un alumno con tipo de comida que llevan color (su nombre y los días que comió): el
+ * fondo y el texto de la paleta, que cumplen AA.
+ */
 function colorOf(student: DiningClassMonthStudent): CSSProperties | undefined {
   if (student.mealType === null) {
     return undefined;
@@ -150,9 +155,26 @@ function ClassMonthGrid({
   const captionId = useId();
   const language = i18n.language;
   const marks = classMonth.days.map((day) => day.date);
+  const plainName = `${classMonth.courseName} ${classMonth.className}`;
 
   return (
     <>
+      <div className="d-flex justify-content-end mb-2">
+        <Button
+          variant="outline-primary"
+          size="sm"
+          style={{ minHeight: '2.75rem' }}
+          aria-label={t('dining.report.classMonth.exportCsvNamed', {
+            name: plainName,
+            interpolation: { escapeValue: false },
+          })}
+          onClick={() => {
+            downloadFile(diningClassMonthCsvFile(classMonth, t));
+          }}
+        >
+          {t('dining.report.classMonth.exportCsv')}
+        </Button>
+      </div>
       {/* Región desplazable con el teclado, nombrada por el título de la tabla. */}
       <div className="cs-month-grid" role="region" tabIndex={0} aria-labelledby={captionId}>
         <table className="mb-0">
@@ -189,7 +211,7 @@ function ClassMonthGrid({
                     )}
                   </th>
                   {marks.map((date) => (
-                    <td key={date} style={style}>
+                    <td key={date} style={attended.has(date) ? style : undefined}>
                       {attended.has(date) && (
                         <>
                           <span aria-hidden="true">x</span>
@@ -200,9 +222,7 @@ function ClassMonthGrid({
                       )}
                     </td>
                   ))}
-                  <td className="fw-semibold" style={style}>
-                    {student.attendedDates.length}
-                  </td>
+                  <td className="fw-semibold">{student.attendedDates.length}</td>
                 </tr>
               );
             })}
