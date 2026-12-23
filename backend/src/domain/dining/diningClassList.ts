@@ -65,23 +65,37 @@ function toStudent(attendee: ClassListAttendee): DiningClassListStudent {
   return { studentId, deleted: false, ...record, added };
 }
 
+/** Lo mínimo para ordenar alumnos: su identificador y, si existe, su ficha con el nombre. */
+export interface SortableStudent {
+  readonly studentId: string;
+  readonly record: { readonly lastName: string; readonly firstName: string } | null;
+}
+
 /**
- * Ordena los asistentes de una lista para mostrarlos: por apellidos y después por nombre con la comparación
- * del castellano, y los alumnos cuya ficha ya no existe al final, por identificador para que el orden sea
- * estable. No modifica la entrada.
+ * Ordena alumnos por apellidos y después por nombre con la comparación del castellano, y los cuya ficha ya no
+ * existe al final, por identificador para que el orden sea estable. Lo comparten la lista de una clase en un
+ * día y la asistencia de una clase en un mes. No modifica la entrada.
  */
-export function sortClassListStudents(
-  attendees: readonly ClassListAttendee[],
-): DiningClassListStudent[] {
-  const existing = attendees
-    .filter((attendee) => attendee.record !== null)
+export function sortStudentsByName<T extends SortableStudent>(students: readonly T[]): T[] {
+  const existing = students
+    .filter((student) => student.record !== null)
     .sort(
       (a, b) =>
         collator.compare(a.record?.lastName ?? '', b.record?.lastName ?? '') ||
         collator.compare(a.record?.firstName ?? '', b.record?.firstName ?? ''),
     );
-  const deleted = attendees
-    .filter((attendee) => attendee.record === null)
+  const deleted = students
+    .filter((student) => student.record === null)
     .sort((a, b) => (a.studentId < b.studentId ? -1 : a.studentId > b.studentId ? 1 : 0));
-  return [...existing, ...deleted].map(toStudent);
+  return [...existing, ...deleted];
+}
+
+/**
+ * Ordena los asistentes de una lista para mostrarlos (`sortStudentsByName`) y los pasa a su forma de respuesta.
+ * No modifica la entrada.
+ */
+export function sortClassListStudents(
+  attendees: readonly ClassListAttendee[],
+): DiningClassListStudent[] {
+  return sortStudentsByName(attendees).map(toStudent);
 }

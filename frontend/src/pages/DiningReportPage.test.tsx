@@ -8,7 +8,15 @@ import i18n from '../i18n/i18n';
 import { diningReportsService, type DiningReport } from '../services/diningReportsService';
 import { sessionService } from '../services/sessionService';
 import { SessionProvider } from '../session/SessionProvider';
-import { ACTIVE_ID, CLASS_A_ID, classListOf, reportOf, sessionOf } from '../testSupport/dining';
+import {
+  ACTIVE_ID,
+  CLASS_A_ID,
+  CLASS_B_ID,
+  classListOf,
+  classMonthOf,
+  reportOf,
+  sessionOf,
+} from '../testSupport/dining';
 import { installMatchMedia, type MatchMediaControl } from '../testSupport/matchMedia';
 import { wcagViolations } from '../testSupport/wcag';
 import { downloadFile } from '../utils/download';
@@ -68,6 +76,7 @@ describe('DiningReportPage', () => {
   let refresh: MockInstance<typeof sessionService.refresh>;
   let get: MockInstance<typeof diningReportsService.get>;
   let getClassList: MockInstance<typeof diningReportsService.getClassList>;
+  let getClassMonth: MockInstance<typeof diningReportsService.getClassMonth>;
   let media: MatchMediaControl;
 
   beforeEach(() => {
@@ -86,6 +95,8 @@ describe('DiningReportPage', () => {
     );
     getClassList = vi.spyOn(diningReportsService, 'getClassList');
     getClassList.mockResolvedValue({ status: 'loaded', classList: classListOf() });
+    getClassMonth = vi.spyOn(diningReportsService, 'getClassMonth');
+    getClassMonth.mockResolvedValue({ status: 'loaded', classMonth: classMonthOf() });
     vi.mocked(downloadFile).mockReset();
   });
 
@@ -94,6 +105,7 @@ describe('DiningReportPage', () => {
     refresh.mockRestore();
     get.mockRestore();
     getClassList.mockRestore();
+    getClassMonth.mockRestore();
     await i18n.changeLanguage('es');
   });
 
@@ -310,6 +322,126 @@ describe('DiningReportPage', () => {
       await screen.findByTestId('dining-report-attendees');
 
       expect(screen.queryByRole('button', { name: /Ver alumnos de/u })).toBeNull();
+    });
+  });
+
+  describe('the attendance grid of a class in the month tab', () => {
+    const toggleOf = (name: string) => screen.findByRole('button', { name });
+
+    it('offers a button on each class, folded at first and without asking for anything', async () => {
+      renderPage('?vista=mes&mes=2026-11');
+
+      const first = await toggleOf('Ver la asistencia de 1º Primaria A');
+      const second = await toggleOf('Ver la asistencia de 1º Primaria B');
+
+      expect(first).toHaveAttribute('aria-expanded', 'false');
+      expect(second).toHaveAttribute('aria-expanded', 'false');
+      expect(getClassMonth).not.toHaveBeenCalled();
+    });
+
+    it('asks for the class and the month when it is expanded, once, and shows the grid under its row', async () => {
+      renderPage('?vista=mes&mes=2026-11');
+      const user = userEvent.setup();
+
+      await user.click(await toggleOf('Ver la asistencia de 1º Primaria A'));
+
+      expect(getClassMonth).toHaveBeenCalledWith(
+        expect.any(Function),
+        ACTIVE_ID,
+        CLASS_A_ID,
+        '2026-11',
+      );
+      expect(
+        await screen.findByRole('table', {
+          name: '1º Primaria · A: asistencia de noviembre de 2026',
+        }),
+      ).toBeInTheDocument();
+      await user.click(await toggleOf('Ver la asistencia de 1º Primaria A'));
+      await user.click(await toggleOf('Ver la asistencia de 1º Primaria A'));
+      expect(getClassMonth).toHaveBeenCalledTimes(1);
+    });
+
+    it('lets several classes be open at once', async () => {
+      renderPage('?vista=mes&mes=2026-11');
+      const user = userEvent.setup();
+
+      await user.click(await toggleOf('Ver la asistencia de 1º Primaria A'));
+      await user.click(await toggleOf('Ver la asistencia de 1º Primaria B'));
+
+      expect(
+        await screen.findAllByRole('table', { name: /asistencia de noviembre/u }),
+      ).toHaveLength(2);
+      expect(getClassMonth).toHaveBeenCalledWith(
+        expect.any(Function),
+        ACTIVE_ID,
+        CLASS_B_ID,
+        '2026-11',
+      );
+    });
+
+    it('folds every class and asks again when the month changes', async () => {
+      renderPage('?vista=mes&mes=2026-11');
+      const user = userEvent.setup();
+      await user.click(await toggleOf('Ver la asistencia de 1º Primaria A'));
+      await screen.findByRole('table', { name: /asistencia de noviembre/u });
+
+      await user.selectOptions(screen.getByLabelText(texts.monthLabel), '2026-10');
+
+      await waitFor(() => {
+        expect(where()).toContain('mes=2026-10');
+      });
+      const button = await toggleOf('Ver la asistencia de 1º Primaria A');
+      expect(button).toHaveAttribute('aria-expanded', 'false');
+      await user.click(button);
+      expect(getClassMonth).toHaveBeenLastCalledWith(
+        expect.any(Function),
+        ACTIVE_ID,
+        CLASS_A_ID,
+        '2026-10',
+      );
+    });
+
+    it('keeps the rest of the report when the attendance fails to load', async () => {
+      getClassMonth.mockResolvedValue({ status: 'unavailable' });
+      renderPage('?vista=mes&mes=2026-11');
+
+      await userEvent.setup().click(await toggleOf('Ver la asistencia de 1º Primaria A'));
+
+      expect(await screen.findByText(texts.classMonth.loadError)).toBeInTheDocument();
+      expect(screen.getByTestId('dining-report-attendees')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: texts.export.button })).toBeInTheDocument();
+    });
+
+    it('does not offer it in the calendar or the day tab', async () => {
+      renderPage('?vista=calendario');
+      await screen.findByTestId('dining-report-attendees');
+      expect(screen.queryByRole('button', { name: /Ver la asistencia de/u })).toBeNull();
+    });
+
+    it('does not put the grids in the exported document of the month', async () => {
+      renderPage('?vista=mes&mes=2026-11');
+      const user = userEvent.setup();
+      await user.click(await toggleOf('Ver la asistencia de 1º Primaria A'));
+      await screen.findByRole('table', { name: /asistencia de noviembre/u });
+
+      await user.click(screen.getByRole('button', { name: texts.export.button }));
+
+      const content = vi.mocked(downloadFile).mock.calls[0]?.[0].content ?? '';
+      expect(content).not.toContain('asistencia de noviembre');
+      expect(content).not.toContain('Sin gluten');
+    });
+
+    it('offers it as a card at 360 px', async () => {
+      media.setWidth(360);
+      renderPage('?vista=mes&mes=2026-11');
+      const user = userEvent.setup();
+
+      await user.click(await toggleOf('Ver la asistencia de 1º Primaria A'));
+
+      expect(
+        await screen.findByRole('table', { name: /asistencia de noviembre/u }),
+      ).toBeInTheDocument();
+      expect(getClassMonth).toHaveBeenCalledTimes(1);
     });
   });
 

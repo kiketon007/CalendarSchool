@@ -6,6 +6,10 @@ import Form from 'react-bootstrap/Form';
 import Spinner from 'react-bootstrap/Spinner';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams, useSearchParams } from 'react-router';
+import {
+  DiningClassMonthCard,
+  DiningClassMonthRow,
+} from '../components/DiningClassMonthAttendance';
 import { DiningClassStudents } from '../components/DiningClassStudents';
 import { DiningDayStatus } from '../components/DiningDayStatus';
 import { DiningReportMonths } from '../components/DiningReportMonths';
@@ -64,8 +68,9 @@ function failureOf(outcome: DiningReportOutcome): FailureKind | null {
  * la pestaña «Calendario») y, para el día o el mes, uno por cambio de rango. Muestra el «coste registrado» con el
  * aviso de los días sin lista, el desglose por clase del día (cada clase con lista se despliega para ver sus
  * alumnos y exportarlos, US-COMEDOR-6), las tablas de días y de clases (tarjetas por debajo de 768 px; en
- * «Calendario» los días se agrupan por meses, US-COMEDOR-7) y «Exportar a HTML», que descarga las mismas cifras de la
- * vista abierta (en «Calendario», por meses).
+ * «Calendario» los días se agrupan por meses, US-COMEDOR-7; en «Mes», cada clase se despliega en su cuadrícula de
+ * asistencia, US-COMEDOR-13) y «Exportar a HTML», que descarga las mismas cifras de la vista abierta (en
+ * «Calendario», por meses, y sin las cuadrículas).
  */
 export function DiningReportPage() {
   const { t, i18n } = useTranslation();
@@ -318,6 +323,7 @@ export function DiningReportPage() {
               report={report}
               single={view === 'dia'}
               byMonth={view === 'calendario'}
+              attendanceMonth={view === 'mes' ? month : undefined}
               wide={wide}
               euros={euros}
               date={date}
@@ -336,13 +342,24 @@ interface ReportBodyProps {
   single: boolean;
   /** La pestaña «Calendario»: los días agrupados por meses (US-COMEDOR-7). */
   byMonth: boolean;
+  /** El mes (`AAAA-MM`) de la pestaña «Mes», en la que cada clase se despliega en su cuadrícula (US-COMEDOR-13). */
+  attendanceMonth: string | undefined;
   wide: boolean;
   euros: (cents: number) => string;
   date: (value: string) => string;
   onExport: () => void;
 }
 
-function ReportBody({ report, single, byMonth, wide, euros, date, onExport }: ReportBodyProps) {
+function ReportBody({
+  report,
+  single,
+  byMonth,
+  attendanceMonth,
+  wide,
+  euros,
+  date,
+  onExport,
+}: ReportBodyProps) {
   const { t } = useTranslation();
   const { totals } = report;
   const dayClasses = single ? (report.days[0]?.classes ?? []) : [];
@@ -531,22 +548,37 @@ function ReportBody({ report, single, byMonth, wide, euros, date, onExport }: Re
                     <th scope="col" className="text-end">
                       {t('dining.report.tables.cost')}
                     </th>
+                    {attendanceMonth !== undefined && (
+                      <th scope="col" className="text-end">
+                        {t('dining.report.classMonth.column')}
+                      </th>
+                    )}
                   </tr>
                 </thead>
                 <tbody>
-                  {report.classes.map((row) => (
-                    <tr key={row.classId}>
-                      <th scope="row" className="text-break">
-                        {t('dining.report.tables.classOption', {
-                          course: row.courseName,
-                          class: row.className,
-                          interpolation: { escapeValue: false },
-                        })}
-                      </th>
-                      <td className="text-end">{row.attendees}</td>
-                      <td className="text-end">{euros(row.costCents)}</td>
-                    </tr>
-                  ))}
+                  {report.classes.map((row) =>
+                    attendanceMonth !== undefined ? (
+                      <DiningClassMonthRow
+                        key={`${row.classId}|${attendanceMonth}`}
+                        calendarId={report.calendar.id}
+                        month={attendanceMonth}
+                        row={row}
+                        euros={euros}
+                      />
+                    ) : (
+                      <tr key={row.classId}>
+                        <th scope="row" className="text-break">
+                          {t('dining.report.tables.classOption', {
+                            course: row.courseName,
+                            class: row.className,
+                            interpolation: { escapeValue: false },
+                          })}
+                        </th>
+                        <td className="text-end">{row.attendees}</td>
+                        <td className="text-end">{euros(row.costCents)}</td>
+                      </tr>
+                    ),
+                  )}
                 </tbody>
               </table>
             ) : (
@@ -554,21 +586,31 @@ function ReportBody({ report, single, byMonth, wide, euros, date, onExport }: Re
                 className="list-unstyled d-grid gap-2 mb-0"
                 aria-labelledby="dining-report-classes-title"
               >
-                {report.classes.map((row) => (
-                  <li key={row.classId} className="border rounded p-2">
-                    <h3 className="h6 mb-1 text-break">
-                      {t('dining.report.tables.classOption', {
-                        course: row.courseName,
-                        class: row.className,
-                        interpolation: { escapeValue: false },
-                      })}
-                    </h3>
-                    <p className="mb-0">
-                      {t('dining.report.tables.attendees')}: {row.attendees} ·{' '}
-                      {t('dining.report.tables.cost')}: {euros(row.costCents)}
-                    </p>
-                  </li>
-                ))}
+                {report.classes.map((row) =>
+                  attendanceMonth !== undefined ? (
+                    <DiningClassMonthCard
+                      key={`${row.classId}|${attendanceMonth}`}
+                      calendarId={report.calendar.id}
+                      month={attendanceMonth}
+                      row={row}
+                      euros={euros}
+                    />
+                  ) : (
+                    <li key={row.classId} className="border rounded p-2">
+                      <h3 className="h6 mb-1 text-break">
+                        {t('dining.report.tables.classOption', {
+                          course: row.courseName,
+                          class: row.className,
+                          interpolation: { escapeValue: false },
+                        })}
+                      </h3>
+                      <p className="mb-0">
+                        {t('dining.report.tables.attendees')}: {row.attendees} ·{' '}
+                        {t('dining.report.tables.cost')}: {euros(row.costCents)}
+                      </p>
+                    </li>
+                  ),
+                )}
               </ul>
             )}
           </section>

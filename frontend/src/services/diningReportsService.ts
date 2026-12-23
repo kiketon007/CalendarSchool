@@ -11,6 +11,10 @@ export type DiningReportClass = components['schemas']['DiningReportClass'];
 export type DiningReportDayStatus = components['schemas']['DiningReportDayStatus'];
 export type DiningClassList = components['schemas']['DiningClassList'];
 export type DiningClassListStudent = components['schemas']['DiningClassListStudent'];
+export type DiningClassMonth = components['schemas']['DiningClassMonth'];
+export type DiningClassMonthDay = components['schemas']['DiningClassMonthDay'];
+export type DiningClassMonthDayStatus = components['schemas']['DiningClassMonthDayStatus'];
+export type DiningClassMonthStudent = components['schemas']['DiningClassMonthStudent'];
 type FieldError = components['schemas']['FieldError'];
 
 /** Resultado de pedir el informe de un calendario del comedor, ya interpretado. */
@@ -36,6 +40,17 @@ export type DiningClassListOutcome =
   | { status: 'unauthenticated' }
   | { status: 'unavailable' };
 
+/**
+ * Resultado de pedir la asistencia de una clase en un mes del informe (US-COMEDOR-13), ya interpretado. El
+ * `404` no distingue calendario ni clase inexistentes (como el servidor).
+ */
+export type DiningClassMonthOutcome =
+  | { status: 'loaded'; classMonth: DiningClassMonth }
+  | { status: 'notFound' }
+  | { status: 'forbidden' }
+  | { status: 'unauthenticated' }
+  | { status: 'unavailable' };
+
 /** Un rango `AAAA-MM-DD` del informe; sin él, el periodo completo del calendario. */
 export interface DiningReportRange {
   from: string;
@@ -44,6 +59,7 @@ export interface DiningReportRange {
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/u;
 const STATUSES: readonly string[] = ['PENDING', 'NO_LIST', 'INCOMPLETE', 'COMPLETE'];
+const MONTH_DAY_STATUSES: readonly string[] = ['LISTED', 'NO_LIST', 'PENDING', 'NOT_EXPECTED'];
 
 function isIsoDate(value: unknown): value is string {
   return typeof value === 'string' && ISO_DATE.test(value);
@@ -161,6 +177,65 @@ function isClassList(value: unknown): value is DiningClassList {
   );
 }
 
+function isMonthDay(value: unknown): value is DiningClassMonthDay {
+  return (
+    isRecord(value) &&
+    isIsoDate(value.date) &&
+    typeof value.status === 'string' &&
+    MONTH_DAY_STATUSES.includes(value.status) &&
+    isCount(value.attendees)
+  );
+}
+
+function isMonthStudent(value: unknown): value is DiningClassMonthStudent {
+  return (
+    isRecord(value) &&
+    typeof value.studentId === 'string' &&
+    typeof value.deleted === 'boolean' &&
+    isNullableText(value.lastName) &&
+    isNullableText(value.firstName) &&
+    (value.mealType === null || isStudentMealType(value.mealType)) &&
+    Array.isArray(value.attendedDates) &&
+    value.attendedDates.every(isIsoDate)
+  );
+}
+
+function isClassMonth(value: unknown): value is DiningClassMonth {
+  return (
+    isRecord(value) &&
+    typeof value.calendarId === 'string' &&
+    typeof value.month === 'string' &&
+    isIsoDate(value.from) &&
+    isIsoDate(value.to) &&
+    typeof value.classId === 'string' &&
+    typeof value.className === 'string' &&
+    typeof value.courseName === 'string' &&
+    isCount(value.attendees) &&
+    Array.isArray(value.days) &&
+    value.days.every(isMonthDay) &&
+    Array.isArray(value.students) &&
+    value.students.every(isMonthStudent)
+  );
+}
+
+async function interpretClassMonth(response: Response): Promise<DiningClassMonthOutcome> {
+  const body = await readJson(response);
+  if (response.status === 200) {
+    const classMonth = isRecord(body) && isRecord(body.data) ? body.data.classMonth : undefined;
+    return isClassMonth(classMonth) ? { status: 'loaded', classMonth } : { status: 'unavailable' };
+  }
+  if (response.status === 404) {
+    return { status: 'notFound' };
+  }
+  if (response.status === 401) {
+    return { status: 'unauthenticated' };
+  }
+  if (response.status === 403 && errorCodeOf(body) === 'FORBIDDEN') {
+    return { status: 'forbidden' };
+  }
+  return { status: 'unavailable' };
+}
+
 async function interpretClassList(response: Response): Promise<DiningClassListOutcome> {
   const body = await readJson(response);
   if (response.status === 200) {
@@ -241,6 +316,29 @@ export const diningReportsService = {
       return await interpretClassList(
         await authorizedFetch(
           `/api/dining/calendars/${encodeURIComponent(calendarId)}/report/classes/${encodeURIComponent(classId)}/days/${encodeURIComponent(date)}/students`,
+        ),
+      );
+    } catch {
+      return { status: 'unavailable' };
+    }
+  },
+
+  /**
+   * Pide la asistencia de una clase en un mes con
+   * `GET /api/dining/calendars/{id}/report/classes/{classId}/months/{month}` (solo `ADMIN`, `month` en
+   * `AAAA-MM`; datos de menores, que el servidor no cachea ni registra). Los identificadores se codifican.
+   * Nunca rechaza.
+   */
+  async getClassMonth(
+    authorizedFetch: AuthorizedFetch,
+    calendarId: string,
+    classId: string,
+    month: string,
+  ): Promise<DiningClassMonthOutcome> {
+    try {
+      return await interpretClassMonth(
+        await authorizedFetch(
+          `/api/dining/calendars/${encodeURIComponent(calendarId)}/report/classes/${encodeURIComponent(classId)}/months/${encodeURIComponent(month)}`,
         ),
       );
     } catch {

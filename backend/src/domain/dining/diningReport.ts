@@ -96,6 +96,27 @@ export interface DiningReport {
 
 const collator = new Intl.Collator('es', { numeric: true });
 
+/**
+ * Los días de comedor de un rango: los laborables del periodo del calendario que no están marcados sin comedor,
+ * en orden. El rango se recorta al periodo. Los comparten el informe y la asistencia de una clase en un mes.
+ */
+export function diningDaysBetween(
+  calendar: Pick<DiningCalendar, 'startDate' | 'endDate' | 'closedDays'>,
+  from: IsoDate,
+  to: IsoDate,
+): IsoDate[] {
+  const closed = new Set(calendar.closedDays);
+  const first = from < calendar.startDate ? calendar.startDate : from;
+  const last = to > calendar.endDate ? calendar.endDate : to;
+  const days: IsoDate[] = [];
+  for (let date = first; date <= last; date = addDays(date, 1)) {
+    if (!isWeekend(date) && !closed.has(date)) {
+      days.push(date);
+    }
+  }
+  return days;
+}
+
 function byCourseAndClass(
   a: { courseName: string; className: string },
   b: { courseName: string; className: string },
@@ -146,10 +167,7 @@ export function buildDiningReport({
   classes,
   mealTypes,
 }: BuildDiningReportInput): DiningReport {
-  const closed = new Set(calendar.closedDays);
   const singleDay = from === to;
-  const first = from < calendar.startDate ? calendar.startDate : from;
-  const last = to > calendar.endDate ? calendar.endDate : to;
 
   const listsByDay = new Map<IsoDate, ReportList[]>();
   for (const entry of lists) {
@@ -182,10 +200,7 @@ export function buildDiningReport({
     }
   };
 
-  for (let date = first; date <= last; date = addDays(date, 1)) {
-    if (isWeekend(date) || closed.has(date)) {
-      continue;
-    }
+  for (const date of diningDaysBetween(calendar, from, to)) {
     const dayLists = listsByDay.get(date) ?? [];
     const priceCents = priceOn(calendar.prices, date) ?? 0;
 

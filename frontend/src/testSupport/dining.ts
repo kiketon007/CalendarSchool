@@ -1,7 +1,11 @@
 import type { Course } from '../services/coursesService';
 import type { DiningAttendance } from '../services/diningAttendanceService';
 import type { DiningCalendar, DiningCalendarSummary } from '../services/diningCalendarsService';
-import type { DiningClassList, DiningReport } from '../services/diningReportsService';
+import type {
+  DiningClassList,
+  DiningClassMonth,
+  DiningReport,
+} from '../services/diningReportsService';
 import type { SessionData } from '../services/sessionService';
 
 /**
@@ -268,6 +272,58 @@ export function classListOf(overrides: Partial<DiningClassList> = {}): DiningCla
         mealType: null,
         observations: null,
         added: false,
+      },
+    ],
+    ...overrides,
+  };
+}
+
+/**
+ * La asistencia de «1º Primaria · A» en noviembre de 2026 (hoy es el 12): un día anterior a la creación de la
+ * clase, dos con lista, uno sin lista y dos pendientes; Luis (sin tipo), Ana («Sin gluten») y uno borrado.
+ */
+export function classMonthOf(overrides: Partial<DiningClassMonth> = {}): DiningClassMonth {
+  return {
+    calendarId: ACTIVE_ID,
+    month: '2026-11',
+    from: '2026-11-01',
+    to: '2026-11-30',
+    classId: CLASS_A_ID,
+    className: 'A',
+    courseName: '1º Primaria',
+    attendees: 5,
+    days: [
+      { date: '2026-11-06', status: 'NOT_EXPECTED', attendees: 0 },
+      { date: '2026-11-09', status: 'LISTED', attendees: 3 },
+      { date: '2026-11-10', status: 'LISTED', attendees: 2 },
+      { date: '2026-11-11', status: 'NO_LIST', attendees: 0 },
+      { date: '2026-11-12', status: 'PENDING', attendees: 0 },
+      { date: '2026-11-13', status: 'PENDING', attendees: 0 },
+    ],
+    students: [
+      {
+        studentId: LUIS_ID,
+        deleted: false,
+        lastName: 'Abad',
+        firstName: 'Luis',
+        mealType: null,
+        attendedDates: ['2026-11-09', '2026-11-10'],
+      },
+      {
+        studentId: ANA_ID,
+        deleted: false,
+        lastName: 'García López',
+        firstName: 'Ana',
+        mealType: { id: MEAL_TYPE_ID, name: 'Sin gluten', color: 'orange' },
+        attendedDates: ['2026-11-09', '2026-11-10'],
+      },
+      {
+        studentId: '0192f5a0-0000-7000-8000-0000000000b9',
+        deleted: true,
+        lastName: null,
+        firstName: null,
+        mealType: null,
+        attendedDates: ['2026-11-09'],
       },
     ],
     ...overrides,

@@ -7443,13 +7443,13 @@ Como administrador del colegio, quiero abrir cada clase del informe del mes en u
 
 1. **Abrir una clase**
    - Dado que estoy en la pestaña «Mes» del informe,
-   - Cuando pulso una clase de la tabla «Clases»,
-   - Entonces se despliega debajo de su fila su cuadrícula del mes; al pulsarla otra vez se pliega. `[Asumido]` (desplegar en la propia tabla, como «Alumnos» en «Día»)
+   - Cuando pulso el botón «Asistencia» de una clase de la tabla «Clases» (o de su tarjeta en pantallas estrechas),
+   - Entonces se despliega debajo de su fila su cuadrícula del mes; al pulsarlo otra vez se pliega. Varias clases pueden estar abiertas a la vez, y al cambiar de mes todas aparecen plegadas. La pestaña «Calendario» no tiene cuadrículas.
 
 2. **Columnas: los días**
    - Dado que el mes tiene 21 días de comedor,
    - Cuando miro la cuadrícula,
-   - Entonces tiene una columna por día de comedor del mes (laborables que no están marcados sin comedor), en orden, con el número del día y la inicial del día de la semana en la cabecera. `[Asumido]` (solo los días de comedor, no los fines de semana ni los días sin comedor)
+   - Entonces tiene una columna por día de comedor del mes recortado al periodo del calendario (laborables que no están marcados sin comedor), en orden, también hoy y los días futuros, con el número del día y la inicial del día de la semana en la cabecera; los fines de semana y los días sin comedor no tienen columna. La cabecera marca «p» (pendiente) en hoy y los días futuros sin lista, y «—» en los días en que la clase aún no existía (antes de su creación), cada uno con su texto completo para el lector de pantalla y en una leyenda bajo la tabla.
 
 3. **Filas: los alumnos**
    - Dado que 14 alumnos de la clase comieron algún día del mes,
@@ -7464,42 +7464,42 @@ Como administrador del colegio, quiero abrir cada clase del informe del mes en u
 5. **El color de la fila**
    - Dado que Marcos tiene «Sin gluten», que es naranja,
    - Cuando miro su fila,
-   - Entonces las celdas de su fila tienen el fondo naranja; las filas de alumnos sin tipo de comida no tienen color. `[Asumido]` (el color se aplica a toda la fila del alumno)
+   - Entonces todas las celdas de su fila, también la del nombre y la del total, tienen el fondo naranja de la paleta, con la «x» en su color de texto (contraste AA); las filas de alumnos sin tipo de comida y las de «Alumno borrado» no tienen color.
 
 6. **Qué datos usa**
    - Dado que un alumno cambió de clase o de tipo de comida durante el mes,
    - Cuando miro la cuadrícula de una clase,
-   - Entonces salen los alumnos que constan en las listas de esa clase cada día (también los añadidos a mano), con el tipo de comida de hoy; si su ficha se borró, sale al final como «Alumno borrado», sin nombre ni color. `[Asumido]`
+   - Entonces salen los alumnos que constan en las listas de esa clase cada día (también los añadidos a mano), con el tipo de comida de hoy; si su ficha se borró, sale al final como «Alumno borrado», sin nombre ni color. El título usa los nombres de la clase y del curso guardados en la última lista del mes (o los actuales si no tiene ninguna), y una clase borrada con listas en el mes también se despliega.
 
 7. **Días sin lista**
-   - Dado que la clase no pasó lista un día de comedor ya pasado,
+   - Dado que la clase no pasó lista un día de comedor ya pasado en que ya existía,
    - Cuando miro su columna,
-   - Entonces la cabecera marca «Sin lista» (como texto, no solo con estilo) y sus celdas están vacías. `[Asumido]`
+   - Entonces la cabecera marca «s/l» con el texto completo «Sin lista» para el lector de pantalla y en la leyenda bajo la tabla (como texto, no solo con estilo), y sus celdas están vacías.
 
 8. **Totales**
    - Dado que miro la cuadrícula,
    - Cuando llego al final de cada fila y de cada columna,
-   - Entonces veo los días que comió cada alumno y los asistentes de cada día, que coinciden con los del informe. `[Asumido]`
+   - Entonces veo una columna «Días» con los días que comió cada alumno y una fila «Asistentes» con los de cada día; el total general coincide con los asistentes de esa clase en la tabla «Clases» del informe del mes.
 
 9. **Clase sin asistentes**
    - Dado que una clase no tuvo ningún asistente en el mes,
    - Cuando la despliego,
-   - Entonces se muestra «Ningún alumno de esta clase comió en el comedor este mes» en lugar de la cuadrícula. `[Asumido]`
+   - Entonces se muestra «Ningún alumno de esta clase comió en el comedor este mes» en lugar de la cuadrícula (la clase también tiene su botón «Asistencia»).
 
 10. **Carga y errores**
     - Dado que despliego una clase,
     - Cuando se piden sus datos,
-    - Entonces se hace una sola petición por clase y mes, con un estado de carga, y si falla un error con «Reintentar» dentro de la fila, sin perder el resto del informe. `[Asumido]`
+    - Entonces se hace una sola petición por clase y mes, con un estado de carga, y si falla un error con «Reintentar» dentro de la fila, sin perder el resto del informe; plegarla y volver a desplegarla no repite la petición.
 
 11. **Móvil y anchura**
     - Dado que la pantalla mide 360 px,
     - Cuando despliego una cuadrícula de 23 días,
-    - Entonces la cuadrícula se desplaza en horizontal dentro de su contenedor con la columna de los alumnos fija, y la página no tiene desplazamiento horizontal. `[Asumido]`
+    - Entonces la cuadrícula se desplaza en horizontal dentro de su contenedor con la columna de los alumnos fija (con fondo opaco), y la página no tiene desplazamiento horizontal.
 
 12. **Accesible**
     - Dado que uso un lector de pantalla,
     - Cuando recorro la cuadrícula,
-    - Entonces es una tabla con su título («{curso} · {clase}: asistencia de {mes}»), cabeceras de fila (alumno) y de columna (día) y celdas que se leen «Asistió» o vacías; el tipo de comida se lee como texto, el color es un apoyo con contraste AA, y el botón de la clase indica si está desplegada (`aria-expanded`). `[Asumido]`
+    - Entonces es una tabla con su título («{curso} · {clase}: asistencia de {mes}»), cabeceras de fila (alumno) y de columna (día) y celdas que se leen «Asistió» o vacías; el tipo de comida se lee como texto, el color es un apoyo con contraste AA, y el botón de la clase («Ver la asistencia de {curso} {clase}», de al menos 44 px de alto) indica si está desplegada (`aria-expanded`, `aria-controls`).
 
 13. **Solo administradores**
     - Dado que soy `MEMBER`, o pido una clase o un calendario de otro colegio,
@@ -7509,9 +7509,9 @@ Como administrador del colegio, quiero abrir cada clase del informe del mes en u
 14. **Sin exportación por ahora**
     - Dado que exporto a HTML el informe del mes,
     - Cuando abro el documento,
-    - Entonces no incluye las cuadrículas: exportarlas sería otra historia. `[Asumido]`
+    - Entonces no incluye las cuadrículas: exportarlas sería otra historia.
 
-**Requisitos no funcionales:** un endpoint nuevo solo `ADMIN` para la asistencia de una clase en un mes de un calendario (días de comedor del mes con su estado, y alumnos con sus días, su tipo de comida y si su ficha se borró), con `Cache-Control: no-store` y en solo lectura `[Asumido]`; se resuelve con consultas agregadas, sin una consulta por alumno ni por día; los nombres y tipos de comida no se escriben en logs ni eventos; textos por i18n; sin violaciones de `axe`.
+**Requisitos no funcionales:** un endpoint nuevo solo `ADMIN`, `GET /api/dining/calendars/{id}/report/classes/{classId}/months/{month}` (`month` en `AAAA-MM`, recortado al periodo; un mes fuera del periodo es un `400`), con la asistencia de una clase en un mes de un calendario: los nombres de la clase y del curso; los días de comedor del mes con su estado para esa clase (`LISTED`, `NO_LIST`, `PENDING` o `NOT_EXPECTED`) y sus asistentes; y los alumnos con sus fechas de asistencia, su tipo de comida de hoy (`StudentMealType` o `null`) y si su ficha se borró. Con `Cache-Control: no-store` y en solo lectura; se resuelve con consultas agregadas, sin una consulta por alumno ni por día; sin migración; los nombres y tipos de comida no se escriben en logs ni eventos; textos por i18n; sin violaciones de `axe` con los 12 colores.
 
 ---
 
@@ -7529,7 +7529,7 @@ Como administrador del colegio, quiero abrir cada clase del informe del mes en u
 | **Generación de Horarios (Fase 2)** | US-ALGO-CHECK, US-ALGO-RUN, US-ALGO-VIEW, US-ALGO-VIEW_b, US-ALGO-RUN_b, US-ALGO-CONFIRM, US-ALGO-CONFIRM_b, US-ALGO-ORTOOLS (mejora) | 25+ | Especificadas (8 US); implementadas 7: US-ALGO-CHECK, US-ALGO-RUN (motor y ejecución), US-ALGO-VIEW, US-ALGO-VIEW_b, US-ALGO-CONFIRM, US-ALGO-CONFIRM_b (horarios anteriores) y US-ALGO-RUN_b (mejora con las preferencias). US-ALGO-ORTOOLS está implementada en dos cambios (`us-algo-ortools-motor` y `us-algo-ortools-despliegue`, integrados y desplegados): un segundo motor con OR-Tools, que cada despliegue elige con la variable `SCHEDULE_ENGINE` del entorno `prod` de GitHub; por defecto, el motor actual. El motor por defecto es de TypeScript, en segundo plano con la base de datos (exploración del 2026-11-02) |
 | **Gestión del comedor** | US-COMEDOR-1 (calendario del comedor), US-COMEDOR-2, US-COMEDOR-3, US-COMEDOR-4 a 8 | 97 | US-COMEDOR-1, 2 y 3 implementadas (`us-comedor-calendario`, `us-comedor-asistencia` y `us-comedor-informes`); US-COMEDOR-4 (enlace a «Recuentos y coste» en `/comedor`) implementada (`us-comedor-enlace-informe`); 5 (sin tabla «Clases» en el HTML del día) implementada (`us-comedor-exportar-dia`); 6 (alumnos de cada clase del día, con exportación) implementada (`us-comedor-alumnos-clase`); 7 (días agrupados por meses en «Calendario», con exportación por meses) implementada (`us-comedor-meses-calendario`); 8 (clase por defecto de cada usuario) implementada (`us-comedor-clase-por-defecto`) |
 | **Administración y mejoras de navegación** | US-USERS-MODAL, US-CONFIG-MEALS, US-UI-EDIT_a a e, US-UI-MENU | 68 | Especificadas el 2026-12-18 y validadas por el responsable de producto; US-USERS-MODAL implementada y desplegada (2026-12-19), US-CONFIG-MEALS implementada y desplegada (2026-12-19), US-UI-EDIT_a a e implementadas y desplegadas (2026-12-20), US-UI-MENU implementada y desplegada (2026-12-20) |
-| **Comedor: tipos de comida e informes** | US-CONFIG-MEALS_b, US-CONFIG-MEALS_c, US-COMEDOR-9 a 13 | 70 | Validadas el 2026-12-21 (con colores únicos por colegio). US-CONFIG-MEALS_b implementada (`us-config-meals-color`) y US-CONFIG-MEALS_c implementada (`us-config-meals-catalog-student`; con comedor «No» el tipo se conserva y la migración se cancela si las observaciones superasen los 5000 caracteres); US-COMEDOR-9 implementada (`us-comedor-9-pasar-lista-tipo-comida`: el panel de pasar lista muestra el tipo de comida como chip y ya no la beca); US-COMEDOR-10 implementada (`us-comedor-10-informes`: «Recuentos y coste» pasa a «Informes», y el documento exportado, a «Informe del comedor»); US-COMEDOR-11 implementada (`us-comedor-11-asistentes-tipo-comida`: el informe de un día suma los asistentes por tipo de comida, en pantalla y en el documento); US-COMEDOR-12 implementada (`us-comedor-12-lista-clase-tipo-comida`: la lista de alumnos de una clase en «Día» y su documento muestran el tipo de comida sobre su color y ya no la beca); el resto, sin implementar |
+| **Comedor: tipos de comida e informes** | US-CONFIG-MEALS_b, US-CONFIG-MEALS_c, US-COMEDOR-9 a 13 | 70 | Validadas el 2026-12-21 (con colores únicos por colegio). US-CONFIG-MEALS_b implementada (`us-config-meals-color`) y US-CONFIG-MEALS_c implementada (`us-config-meals-catalog-student`; con comedor «No» el tipo se conserva y la migración se cancela si las observaciones superasen los 5000 caracteres); US-COMEDOR-9 implementada (`us-comedor-9-pasar-lista-tipo-comida`: el panel de pasar lista muestra el tipo de comida como chip y ya no la beca); US-COMEDOR-10 implementada (`us-comedor-10-informes`: «Recuentos y coste» pasa a «Informes», y el documento exportado, a «Informe del comedor»); US-COMEDOR-11 implementada (`us-comedor-11-asistentes-tipo-comida`: el informe de un día suma los asistentes por tipo de comida, en pantalla y en el documento); US-COMEDOR-12 implementada (`us-comedor-12-lista-clase-tipo-comida`: la lista de alumnos de una clase en «Día» y su documento muestran el tipo de comida sobre su color y ya no la beca); US-COMEDOR-13 implementada (`us-comedor-13-cuadricula-mes`: en «Mes», cada clase se despliega en una cuadrícula con los días en columnas, los alumnos en filas del color de su tipo y los totales) |
 | **Interfaz de usuario** | US-UI-THEME, US-UI-SHELL, US-UI-LISTS_a, US-UI-LISTS_b, US-UI-LISTS_c, US-UI-HOME, US-UI-REST | 35+ | Historias técnicas para integrar el diseño de la maqueta (Bootstrap con tema); enriquecidas el 2026-11-06; implementadas 7: US-UI-THEME (tema en Sass, `PageHeader` y clases `cs-`), US-UI-SHELL (barra lateral, cabecera y menú de usuario), US-UI-LISTS_a (`/cursos` y `/calendarios`, con `ListSection`), US-UI-LISTS_b (`/profesores`, `/profesores/resumen` y `/alumnos`) US-UI-LISTS_c (`/asignaturas` y `/reglas`) US-UI-HOME (la portada, con banner y siete secciones enlazadas; con US-UI-MENU, ocho y «Comedor» primero) y US-UI-REST_a (`/horarios`, con insignia de estado y tarjetas de cifras). Orden: THEME → SHELL → LISTS → HOME → REST |
 
 **Total Criterios de Aceptación (MVP):** 281+ CAs  

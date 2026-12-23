@@ -5568,6 +5568,99 @@ paths:
           $ref: '#/components/responses/InternalError'
         '503':
           $ref: '#/components/responses/ServiceUnavailable'
+  /api/dining/calendars/{id}/report/classes/{classId}/months/{month}:
+    parameters:
+      - $ref: '#/components/parameters/DiningCalendarId'
+      - $ref: '#/components/parameters/DiningAttendanceClassId'
+      - $ref: '#/components/parameters/DiningReportMonth'
+    get:
+      tags: [Dining]
+      operationId: getDiningClassMonth
+      summary: Asistencia de una clase en un mes del informe
+      security:
+        - bearerAuth: []
+      description: |
+        Devuelve la asistencia de una clase en un mes de un calendario del colegio, vigente o archivado, en solo
+        lectura (US-COMEDOR-13). **Solo el rol `ADMIN`**: un `MEMBER` recibe `403` antes de leer los parámetros.
+        Son datos de menores y pueden ser de salud: la respuesta lleva `no-store` y el servidor no los escribe en
+        el log.
+
+        El rango es el mes natural recortado al periodo del calendario. `days` tiene un elemento por día de
+        comedor del rango (laborable y no marcado sin comedor), con su estado para esa clase: `LISTED` (tiene
+        lista, también hoy y con 0 asistentes), `NO_LIST` (día pasado en que la clase se esperaba y no tiene
+        lista), `PENDING` (hoy o futuro sin lista, con la clase esperada) y `NOT_EXPECTED` (sin lista y la clase
+        aún no existía o ya no existe). `students` son los alumnos con asistencia (`attended`, también los
+        añadidos a mano) en alguna lista de la clase en el rango, con sus fechas y los datos que constan hoy en su
+        ficha (`lastName`, `firstName` y `mealType`); si la ficha ya no existe, el alumno viene con
+        `deleted: true` y esos tres campos a `null`. El orden es por apellidos y nombre con la comparación del
+        castellano y los borrados, al final. `attendees` coincide con el de esa clase en el informe del mismo
+        rango. Los nombres de la clase y del curso son los de la última lista del rango, o los actuales si no hay
+        ninguna.
+
+        `404` (sin distinguir el motivo): el calendario no es del colegio o no existe, un identificador no es un
+        UUID, o la clase no es del colegio y no tiene ninguna lista en el rango (una clase borrada con listas sí
+        responde `200`). Un mes que no es `AAAA-MM` es un `400` con `INVALID_FORMAT` en `month` y un mes sin
+        ningún día del periodo, `OUT_OF_RANGE`.
+      responses:
+        '200':
+          description: La asistencia de la clase en el mes (`students` vacío si nadie comió)
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NoStore'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DiningClassMonthResponse'
+              example:
+                success: true
+                data:
+                  classMonth:
+                    calendarId: 0192f5a0-0000-7000-8000-000000000d01
+                    month: '2026-12'
+                    from: '2026-12-01'
+                    to: '2026-12-31'
+                    classId: 0192f5a0-0000-7000-8000-0000000000e1
+                    className: A
+                    courseName: 1º Primaria
+                    attendees: 3
+                    days:
+                      - date: '2026-12-03'
+                        status: LISTED
+                        attendees: 2
+                      - date: '2026-12-04'
+                        status: NO_LIST
+                        attendees: 0
+                      - date: '2026-12-18'
+                        status: PENDING
+                        attendees: 0
+                    students:
+                      - studentId: 0192f5a0-0000-7000-8000-0000000000a1
+                        deleted: false
+                        lastName: García López
+                        firstName: Ana
+                        mealType:
+                          id: 0192f5a0-0000-7000-8000-0000000000f1
+                          name: Sin gluten
+                          color: orange
+                        attendedDates: ['2026-12-03']
+                      - studentId: 0192f5a0-0000-7000-8000-0000000000a9
+                        deleted: true
+                        lastName: null
+                        firstName: null
+                        mealType: null
+                        attendedDates: ['2026-12-03']
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/DiningClassMonthNotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
   /api/dining/today:
     get:
       tags: [Dining]
@@ -5900,6 +5993,15 @@ components:
       description: Día de la lista, `AAAA-MM-DD`. Una fecha que no existe es un `400` con `INVALID_FORMAT` en `date`.
       schema:
         $ref: '#/components/schemas/IsoDate'
+    DiningReportMonth:
+      name: month
+      in: path
+      required: true
+      description: Mes del informe, `AAAA-MM`. Un valor que no es un mes real es un `400` con `INVALID_FORMAT` en `month`.
+      schema:
+        type: string
+        pattern: '^\d{4}-(0[1-9]|1[0-2])$'
+        examples: ['2026-12']
   securitySchemes:
     bearerAuth:
       type: http
@@ -9104,6 +9206,103 @@ components:
           properties:
             classList:
               $ref: '#/components/schemas/DiningClassList'
+    DiningClassMonthDayStatus:
+      type: string
+      enum: [LISTED, NO_LIST, PENDING, NOT_EXPECTED]
+      description: |
+        Estado de un día de comedor para una clase: `LISTED` (tiene lista), `NO_LIST` (día pasado esperado sin
+        lista), `PENDING` (hoy o futuro sin lista) y `NOT_EXPECTED` (sin lista y la clase no existía o ya no existe)
+    DiningClassMonthDay:
+      type: object
+      required: [date, status, attendees]
+      additionalProperties: false
+      properties:
+        date:
+          $ref: '#/components/schemas/IsoDate'
+        status:
+          $ref: '#/components/schemas/DiningClassMonthDayStatus'
+        attendees:
+          type: integer
+          minimum: 0
+          description: Los asistentes de la clase ese día; 0 sin lista
+    DiningClassMonthStudent:
+      type: object
+      required: [studentId, deleted, lastName, firstName, mealType, attendedDates]
+      additionalProperties: false
+      properties:
+        studentId:
+          type: string
+          format: uuid
+        deleted:
+          type: boolean
+          description: Cierto si la ficha del alumno ya no existe; entonces `lastName`, `firstName` y `mealType` son `null`
+        lastName:
+          type: [string, 'null']
+        firstName:
+          type: [string, 'null']
+        mealType:
+          description: |
+            Dato sensible: el tipo de comida del catálogo que consta hoy en la ficha (con su color), o `null`
+            si no tiene o la ficha no existe
+          anyOf:
+            - type: 'null'
+            - $ref: '#/components/schemas/StudentMealType'
+        attendedDates:
+          type: array
+          description: Los días del rango en que el alumno asistió a la clase, en orden
+          items:
+            $ref: '#/components/schemas/IsoDate'
+    DiningClassMonth:
+      type: object
+      required: [calendarId, month, from, to, classId, className, courseName, attendees, days, students]
+      additionalProperties: false
+      properties:
+        calendarId:
+          type: string
+          format: uuid
+        month:
+          type: string
+          pattern: '^\d{4}-(0[1-9]|1[0-2])$'
+        from:
+          $ref: '#/components/schemas/IsoDate'
+        to:
+          $ref: '#/components/schemas/IsoDate'
+        classId:
+          type: string
+          format: uuid
+        className:
+          type: string
+          description: El nombre de la clase guardado en su última lista del rango, o el actual si no tiene ninguna
+        courseName:
+          type: string
+          description: El nombre del curso guardado en su última lista del rango, o el actual si no tiene ninguna
+        attendees:
+          type: integer
+          minimum: 0
+          description: La suma de los asistentes de `days`; coincide con el de la clase en el informe del mismo rango
+        days:
+          type: array
+          items:
+            $ref: '#/components/schemas/DiningClassMonthDay'
+        students:
+          type: array
+          items:
+            $ref: '#/components/schemas/DiningClassMonthStudent'
+    DiningClassMonthResponse:
+      type: object
+      required: [success, data]
+      additionalProperties: false
+      properties:
+        success:
+          type: boolean
+          const: true
+        data:
+          type: object
+          required: [classMonth]
+          additionalProperties: false
+          properties:
+            classMonth:
+              $ref: '#/components/schemas/DiningClassMonth'
     DiningToday:
       type: object
       required: [date, status, attendees]
@@ -9897,6 +10096,20 @@ components:
             error:
               code: NOT_FOUND
               message: El calendario del comedor no existe
+    DiningClassMonthNotFound:
+      description: |
+        No hay asistencia que mostrar: el calendario o la clase no existen en el colegio de la persona que hace
+        la petición, un identificador no es un UUID, o la clase no tiene ninguna lista en el rango y no es del
+        colegio. No se distingue el caso.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            success: false
+            error:
+              code: NOT_FOUND
+              message: La clase no existe
     DiningClassListNotFound:
       description: |
         No hay lista que mostrar: el calendario o la clase no existen en el colegio de la persona que hace la

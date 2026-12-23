@@ -2203,6 +2203,25 @@
         "dayOf": "Día: {{date}}",
         "note": "El tipo de comida, las observaciones y la beca son los de la ficha de cada alumno a fecha de hoy."
       },
+      "classMonth": {
+        "column": "Asistencia",
+        "toggle": "Ver la asistencia de {{name}}",
+        "loading": "Cargando…",
+        "loadError": "No se ha podido cargar la asistencia. Inténtalo de nuevo.",
+        "caption": "{{name}}: asistencia de {{month}}",
+        "empty": "Ningún alumno de esta clase comió en el comedor este mes",
+        "student": "Alumno",
+        "daysColumn": "Días",
+        "attendeesRow": "Asistentes",
+        "attended": "Asistió",
+        "noListMark": "s/l",
+        "noListFull": "Sin lista",
+        "pendingMark": "p",
+        "pendingFull": "Pendiente",
+        "notExpectedMark": "—",
+        "notExpectedFull": "La clase no existía",
+        "legend": "s/l: sin lista · p: pendiente · —: la clase aún no existía"
+      },
       "months": {
         "title": "Meses",
         "month": "Mes",

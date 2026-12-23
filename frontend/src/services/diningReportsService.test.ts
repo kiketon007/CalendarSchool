@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { CLASS_A_ID, classListOf, reportOf } from '../testSupport/dining';
+import { CLASS_A_ID, classListOf, classMonthOf, reportOf } from '../testSupport/dining';
 import { diningReportsService } from './diningReportsService';
 
 const ID = '0192f5a0-0000-7000-8000-000000000d01';
@@ -264,5 +264,133 @@ describe('diningReportsService.getClassList', () => {
         '2026-11-09',
       ),
     ).resolves.toEqual({ status: 'unavailable' });
+  });
+});
+
+describe('diningReportsService.getClassMonth', () => {
+  const classMonth = classMonthOf();
+  const okMonth = (data: unknown = { classMonth }) => ok(data);
+  const call = (client: ReturnType<typeof clientReturning>) =>
+    diningReportsService.getClassMonth(client, ID, CLASS_A_ID, '2026-11');
+
+  it('asks for the attendance of a class in a month, encoding the identifiers', async () => {
+    const client = clientReturning(okMonth());
+
+    await expect(call(client)).resolves.toEqual({ status: 'loaded', classMonth });
+    expect(client.mock.calls[0]?.[0]).toBe(
+      `/api/dining/calendars/${ID}/report/classes/${CLASS_A_ID}/months/2026-11`,
+    );
+    await diningReportsService.getClassMonth(client, 'a b', 'c/d', '2026-11');
+    expect(client.mock.calls[1]?.[0]).toBe(
+      '/api/dining/calendars/a%20b/report/classes/c%2Fd/months/2026-11',
+    );
+  });
+
+  it('accepts a month without students', async () => {
+    const empty = classMonthOf({ attendees: 0, students: [] });
+
+    await expect(call(clientReturning(okMonth({ classMonth: empty })))).resolves.toEqual({
+      status: 'loaded',
+      classMonth: empty,
+    });
+  });
+
+  it.each<[unknown, string]>([
+    [{ classMonth: { ...classMonth, from: 'ayer' } }, 'a date that is not a date'],
+    [{ classMonth: { ...classMonth, attendees: -1 } }, 'a negative count'],
+    [{ classMonth: { ...classMonth, days: 'x' } }, 'days that are not a list'],
+    [
+      {
+        classMonth: {
+          ...classMonth,
+          days: [{ date: '2026-11-09', status: 'CLOSED', attendees: 0 }],
+        },
+      },
+      'a status that does not exist',
+    ],
+    [
+      {
+        classMonth: {
+          ...classMonth,
+          days: [{ date: '2026-11-09', status: 'LISTED', attendees: -2 }],
+        },
+      },
+      'a day with a negative count',
+    ],
+    [{ classMonth: { ...classMonth, students: 'x' } }, 'students that are not a list'],
+    [
+      {
+        classMonth: {
+          ...classMonth,
+          students: [{ ...classMonth.students[0], attendedDates: undefined }],
+        },
+      },
+      'a student without dates',
+    ],
+    [
+      {
+        classMonth: {
+          ...classMonth,
+          students: [{ ...classMonth.students[0], attendedDates: ['hoy'] }],
+        },
+      },
+      'a student with a date that is not a date',
+    ],
+    [
+      { classMonth: { ...classMonth, students: [{ ...classMonth.students[0], deleted: 'no' }] } },
+      'a student with a mark that is not a boolean',
+    ],
+    [
+      { classMonth: { ...classMonth, students: [{ ...classMonth.students[0], lastName: 4 }] } },
+      'a student with a last name that is not text',
+    ],
+    [
+      {
+        classMonth: {
+          ...classMonth,
+          students: [
+            {
+              ...classMonth.students[0],
+              mealType: { id: 'mt-1', name: 'Sin gluten', color: 'fucsia' },
+            },
+          ],
+        },
+      },
+      'a meal type with a color outside the palette',
+    ],
+    [
+      {
+        classMonth: {
+          ...classMonth,
+          students: [{ ...classMonth.students[0], mealType: undefined }],
+        },
+      },
+      'a student without meal type',
+    ],
+    [{}, 'no month'],
+  ])('does not accept %j (%s)', async (data) => {
+    await expect(call(clientReturning(okMonth(data)))).resolves.toEqual({
+      status: 'unavailable',
+    });
+  });
+
+  it.each([
+    [404, errorBody('NOT_FOUND'), { status: 'notFound' }],
+    [403, errorBody('FORBIDDEN'), { status: 'forbidden' }],
+    [401, errorBody('INVALID_SESSION'), { status: 'unauthenticated' }],
+    [
+      400,
+      errorBody('VALIDATION_ERROR', [{ field: 'month', code: 'OUT_OF_RANGE' }]),
+      { status: 'unavailable' },
+    ],
+    [500, errorBody('INTERNAL_ERROR'), { status: 'unavailable' }],
+  ])('maps %i', async (status, body, expected) => {
+    await expect(call(clientReturning(jsonResponse(status, body)))).resolves.toEqual(expected);
+  });
+
+  it('never throws', async () => {
+    await expect(call(clientReturning(new Error('network')))).resolves.toEqual({
+      status: 'unavailable',
+    });
   });
 });

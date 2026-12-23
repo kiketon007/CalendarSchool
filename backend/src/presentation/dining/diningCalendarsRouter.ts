@@ -6,6 +6,7 @@ import type { ChangeDiningPrice } from '../../application/dining/changeDiningPri
 import type { CreateDiningCalendar } from '../../application/dining/createDiningCalendar.js';
 import type { GetDiningCalendar } from '../../application/dining/getDiningCalendar.js';
 import type { GetDiningClassList } from '../../application/dining/getDiningClassList.js';
+import type { GetDiningClassMonth } from '../../application/dining/getDiningClassMonth.js';
 import type { GetDiningReport } from '../../application/dining/getDiningReport.js';
 import type { ListDiningCalendars } from '../../application/dining/listDiningCalendars.js';
 import type { ReplaceDiningClosedDays } from '../../application/dining/replaceDiningClosedDays.js';
@@ -47,6 +48,7 @@ export interface DiningCalendarsRouterDependencies {
   getDiningCalendar: Pick<GetDiningCalendar, 'execute'>;
   getDiningReport: Pick<GetDiningReport, 'execute'>;
   getDiningClassList: Pick<GetDiningClassList, 'execute'>;
+  getDiningClassMonth: Pick<GetDiningClassMonth, 'execute'>;
   updateDiningCalendar: Pick<UpdateDiningCalendar, 'execute'>;
   replaceDiningClosedDays: Pick<ReplaceDiningClosedDays, 'execute'>;
   changeDiningPrice: Pick<ChangeDiningPrice, 'execute'>;
@@ -69,6 +71,7 @@ export function diningCalendarsRouter({
   getDiningCalendar,
   getDiningReport,
   getDiningClassList,
+  getDiningClassMonth,
   updateDiningCalendar,
   replaceDiningClosedDays,
   changeDiningPrice,
@@ -123,6 +126,19 @@ export function diningCalendarsRouter({
       date: req.params.date,
     });
     sendSuccess(res, { classList });
+  });
+
+  // La asistencia de una clase en un mes del informe (US-COMEDOR-13): datos de menores, nunca al log. Los
+  // identificadores se validan antes que el mes, que valida el caso de uso.
+  router.get('/:id/report/classes/:classId/months/:month', async (req, res) => {
+    const { schoolId } = getAuthenticatedUser(res);
+    const classMonth = await getDiningClassMonth.execute({
+      schoolId,
+      calendarId: parseCalendarId(req.params.id),
+      classId: parseClassId(req.params.classId),
+      month: req.params.month,
+    });
+    sendSuccess(res, { classMonth });
   });
 
   router.patch('/:id', async (req, res) => {

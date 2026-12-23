@@ -2203,6 +2203,25 @@
         "dayOf": "Day: {{date}}",
         "note": "The food type, the observations and the scholarship are those of each student's record as of today."
       },
+      "classMonth": {
+        "column": "Attendance",
+        "toggle": "View the attendance of {{name}}",
+        "loading": "Loading…",
+        "loadError": "The attendance could not be loaded. Try again.",
+        "caption": "{{name}}: attendance in {{month}}",
+        "empty": "No student of this class ate in the canteen this month",
+        "student": "Student",
+        "daysColumn": "Days",
+        "attendeesRow": "Attendees",
+        "attended": "Attended",
+        "noListMark": "n/l",
+        "noListFull": "No list",
+        "pendingMark": "p",
+        "pendingFull": "Pending",
+        "notExpectedMark": "—",
+        "notExpectedFull": "The class did not exist yet",
+        "legend": "n/l: no list · p: pending · —: the class did not exist yet"
+      },
       "months": {
         "title": "Months",
         "month": "Month",
