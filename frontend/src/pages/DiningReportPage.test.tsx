@@ -325,6 +325,70 @@ describe('DiningReportPage', () => {
     });
   });
 
+  describe('the order of the sections', () => {
+    const heading = (name: string) => screen.findByRole('heading', { level: 2, name });
+    const before = (first: HTMLElement, second: HTMLElement) =>
+      Boolean(first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING);
+
+    it('puts «Clases» before «Días de comedor» in the month tab, as a table and at 360 px', async () => {
+      const { unmount } = renderPage('?vista=mes&mes=2026-11');
+      const classes = await heading(texts.tables.classesTitle);
+      const days = await heading(texts.tables.daysTitle);
+      expect(before(classes, days)).toBe(true);
+      unmount();
+
+      media.setWidth(360);
+      renderPage('?vista=mes&mes=2026-11');
+      expect(
+        before(await heading(texts.tables.classesTitle), await heading(texts.tables.daysTitle)),
+      ).toBe(true);
+    });
+
+    it('keeps «Días de comedor» before «Clases» in the calendar tab', async () => {
+      renderPage('?vista=calendario');
+
+      const days = await heading(texts.tables.daysTitle);
+      const classes = await heading(texts.tables.classesTitle);
+
+      expect(before(days, classes)).toBe(true);
+    });
+
+    it('keeps the order of the tables in the exported document of the month', async () => {
+      renderPage('?vista=mes&mes=2026-11');
+      const user = userEvent.setup();
+      await heading(texts.tables.classesTitle);
+
+      await user.click(screen.getByRole('button', { name: texts.export.button }));
+
+      const content = vi.mocked(downloadFile).mock.calls[0]?.[0].content ?? '';
+      expect(content.indexOf(`<caption>${texts.tables.daysTitle}</caption>`)).toBeGreaterThan(-1);
+      expect(content.indexOf(`<caption>${texts.tables.daysTitle}</caption>`)).toBeLessThan(
+        content.indexOf(`<caption>${texts.tables.classesTitle}</caption>`),
+      );
+    });
+
+    it('folds every class again when the month changes, with the new order', async () => {
+      renderPage('?vista=mes&mes=2026-11');
+      const user = userEvent.setup();
+      await user.click(
+        await screen.findByRole('button', { name: 'Ver la asistencia de 1º Primaria A' }),
+      );
+      await screen.findByRole('table', { name: /asistencia de noviembre/u });
+
+      await user.selectOptions(screen.getByLabelText(texts.monthLabel), '2026-10');
+
+      await waitFor(() => {
+        expect(where()).toContain('mes=2026-10');
+      });
+      expect(
+        await screen.findByRole('button', { name: 'Ver la asistencia de 1º Primaria A' }),
+      ).toHaveAttribute('aria-expanded', 'false');
+      expect(
+        before(await heading(texts.tables.classesTitle), await heading(texts.tables.daysTitle)),
+      ).toBe(true);
+    });
+  });
+
   describe('the attendance grid of a class in the month tab', () => {
     const toggleOf = (name: string) => screen.findByRole('button', { name });
 
@@ -632,8 +696,39 @@ describe('DiningReportPage', () => {
         dayWith(MEAL_TYPES);
         renderPage('?vista=dia&fecha=2026-11-09');
 
-        expect(await screen.findByRole('heading', { name: 'By meal type' })).toBeInTheDocument();
+        expect(
+          await screen.findByRole('heading', { name: 'Totals by meal type' }),
+        ).toBeInTheDocument();
         expect(screen.getByText('No meal type')).toBeInTheDocument();
+      });
+
+      it('is titled «Totales por tipo de comida» and the old title is nowhere', async () => {
+        dayWith(MEAL_TYPES);
+        renderPage('?vista=dia&fecha=2026-11-09');
+
+        expect(
+          await screen.findByRole('heading', { name: 'Totales por tipo de comida' }),
+        ).toBeInTheDocument();
+        expect(screen.queryByText('Por tipo de comida')).toBeNull();
+      });
+
+      it('puts each figure right after its type, not spread to the other edge of the row', async () => {
+        dayWith(MEAL_TYPES);
+        renderPage('?vista=dia&fecha=2026-11-09');
+
+        await screen.findByRole('heading', { name: texts.mealTypes.title });
+        const rows = within(section()).getAllByRole('listitem');
+
+        expect(rows).toHaveLength(3);
+        for (const row of rows) {
+          expect(row).not.toHaveClass('justify-content-between');
+          expect(row).toHaveClass('d-flex', 'align-items-center', 'gap-2');
+          // El tipo y la cifra son hermanos consecutivos de la misma fila.
+          expect(row.children).toHaveLength(2);
+          expect(row.children[1]).toHaveClass('fw-semibold');
+        }
+        expect(rows[0]?.children[0]).toHaveClass('cs-meal-type-chip');
+        expect(rows[2]?.children[0]).toHaveTextContent(texts.mealTypes.none);
       });
 
       it('has no accessibility violations with the 12 colors, also at 360 px', async () => {

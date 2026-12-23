@@ -2176,7 +2176,7 @@
         "notListed": "Sin lista"
       },
       "mealTypes": {
-        "title": "Por tipo de comida",
+        "title": "Totales por tipo de comida",
         "none": "Sin tipo de comida",
         "empty": "Ningún asistente este día",
         "type": "Tipo de comida"
@@ -2220,7 +2220,11 @@
         "pendingFull": "Pendiente",
         "notExpectedMark": "—",
         "notExpectedFull": "La clase no existía",
-        "legend": "s/l: sin lista · p: pendiente · —: la clase aún no existía"
+        "legend": "s/l: sin lista · p: pendiente · —: la clase aún no existía",
+        "exportCsv": "Exportar a CSV",
+        "exportCsvNamed": "Exportar la asistencia de {{name}} a CSV",
+        "csvMealType": "Tipo de comida",
+        "csvStatus": "Estado"
       },
       "months": {
         "title": "Meses",

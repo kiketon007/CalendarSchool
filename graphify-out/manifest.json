@@ -1,7 +1,7 @@
 {
   ".claude/settings.json": {
-    "mtime": 1798021898.294308,
-    "seen": 1798033822.7664464,
+    "mtime": 1798042388.296432,
+    "seen": 1798044826.232612,
     "ast_hash": "3d1f7f007b4d41af8bc3fd54a81c0f07",
     "semantic_hash": ""
   },
@@ -222,8 +222,8 @@
     "semantic_hash": "d7facc7f3dde6d97bbee9dbb96319fb4"
   },
   "backend/src/app.ts": {
-    "mtime": 1798031948.3434997,
-    "seen": 1798033822.7808948,
+    "mtime": 1798036542.8450007,
+    "seen": 1798044826.2465787,
     "ast_hash": "7c807af503ec317027f6d8aaa7db5ac4",
     "semantic_hash": ""
   },
@@ -1512,8 +1512,8 @@
     "semantic_hash": "c2dad9d0981a6600dbbd9a222146425b"
   },
   "backend/src/composeApp.ts": {
-    "mtime": 1798031948.3450673,
-    "seen": 1798033822.8502886,
+    "mtime": 1798036542.8489094,
+    "seen": 1798044826.3070006,
     "ast_hash": "ed9ca8f2ecb3161d11caf8fd788e4ccc",
     "semantic_hash": ""
   },
@@ -3348,8 +3348,8 @@
     "semantic_hash": "5c286fe972509bf9e226c5bae2cd7677"
   },
   "backend/test/support/appDoubles.ts": {
-    "mtime": 1798031948.346013,
-    "seen": 1798033822.935865,
+    "mtime": 1798036542.8576257,
+    "seen": 1798044826.3981888,
     "ast_hash": "8853f7de146af3993cd50c12511957c0",
     "semantic_hash": ""
   },
@@ -3504,8 +3504,8 @@
     "semantic_hash": "a33a5ad5514d069642c4a74a9ef4c14d"
   },
   "docs/api-spec.yml": {
-    "mtime": 1798031730.9054346,
-    "seen": 1798033822.9415555,
+    "mtime": 1798036542.8674262,
+    "seen": 1798044826.4036982,
     "ast_hash": "256820080657a453214c36b0941b336e",
     "semantic_hash": ""
   },
@@ -3774,8 +3774,8 @@
     "semantic_hash": ""
   },
   "frontend/src/api/generated/schema.ts": {
-    "mtime": 1798031736.242855,
-    "seen": 1798033822.953793,
+    "mtime": 1798036542.874916,
+    "seen": 1798044826.4143505,
     "ast_hash": "da808f37689c8f51b35b0303ff183edd",
     "semantic_hash": ""
   },
@@ -4446,15 +4446,15 @@
     "semantic_hash": "13d40c302066fe394fc5a0c4e2395b39"
   },
   "frontend/src/i18n/en.json": {
-    "mtime": 1798032328.0154047,
-    "seen": 1798033822.986977,
-    "ast_hash": "8a018c1ef485cc975aa33d71bed76fc4",
+    "mtime": 1798042666.3154974,
+    "seen": 1798044826.4722571,
+    "ast_hash": "09f16e36afd7ddfbdd99801f441485be",
     "semantic_hash": ""
   },
   "frontend/src/i18n/es.json": {
-    "mtime": 1798032328.0126767,
-    "seen": 1798033822.986977,
-    "ast_hash": "6569246687759c14c295f1e1355acb28",
+    "mtime": 1798042666.3134978,
+    "seen": 1798044826.4722571,
+    "ast_hash": "7b3f7254fc385105d2e7f4f9438eac6f",
     "semantic_hash": ""
   },
   "frontend/src/i18n/i18n.ts": {
@@ -6612,9 +6612,9 @@
     "semantic_hash": "e5f2569594847a4f97536f903f023e4e"
   },
   "CLAUDE.md": {
-    "mtime": 1798033734.7004936,
-    "seen": 1798033823.1101282,
-    "ast_hash": "2f27a07b94f1ca252762673e20aeb87b",
+    "mtime": 1798043620.5673547,
+    "seen": 1798044826.6488757,
+    "ast_hash": "25f3f792fe11826479ee831297817f5d",
     "semantic_hash": ""
   },
   "GEMINI.md": {
@@ -6774,8 +6774,8 @@
     "semantic_hash": "3af88e2d5f99b5321c2ed95978e7bab3"
   },
   "backend/CLAUDE.md": {
-    "mtime": 1798033734.692009,
-    "seen": 1798033823.1181588,
+    "mtime": 1798036542.844021,
+    "seen": 1798044826.6533937,
     "ast_hash": "89860c99c523494443807fd19a0c7059",
     "semantic_hash": ""
   },
@@ -6894,9 +6894,9 @@
     "semantic_hash": ""
   },
   "frontend/CLAUDE.md": {
-    "mtime": 1798033734.6975794,
-    "seen": 1798033823.1217303,
-    "ast_hash": "1d822754bb7c779a89d17030bc75cdf2",
+    "mtime": 1798043620.6168087,
+    "seen": 1798044826.6633658,
+    "ast_hash": "708d8a91acb6908e824e66a50483fd08",
     "semantic_hash": ""
   },
   "frontend/index.html": {
@@ -11058,9 +11058,9 @@
     "semantic_hash": "ed6142d0439d566f382ef0ce655cb556"
   },
   "docs/User_Stories_MVP.md": {
-    "mtime": 1798033734.7158704,
-    "seen": 1798033823.119707,
-    "ast_hash": "7e50eb9c7868ddba0dcd03eb3e4437d1",
+    "mtime": 1798044798.2717655,
+    "seen": 1798044826.6533937,
+    "ast_hash": "5c4d0d488326e8952b4c762a67582f5f",
     "semantic_hash": ""
   },
   "docs/base-standards-castellano.md": {
@@ -11262,14 +11262,14 @@
     "semantic_hash": ""
   },
   "backend/src/presentation/dining/diningCalendarsRoute.test.ts": {
-    "mtime": 1798032040.4292512,
-    "seen": 1798033822.9182975,
+    "mtime": 1798036542.8546078,
+    "seen": 1798044826.3790133,
     "ast_hash": "33e30d33a936443342d8674172a067ae",
     "semantic_hash": ""
   },
   "backend/src/presentation/dining/diningCalendarsRouter.ts": {
-    "mtime": 1798031948.347012,
-    "seen": 1798033822.9182975,
+    "mtime": 1798036542.8556938,
+    "seen": 1798044826.3790133,
     "ast_hash": "705fa5cb3058db73958de29b2834840f",
     "semantic_hash": ""
   },
@@ -11370,8 +11370,8 @@
     "semantic_hash": ""
   },
   "frontend/src/testSupport/dining.ts": {
-    "mtime": 1798032192.4837122,
-    "seen": 1798033823.032784,
+    "mtime": 1798036542.886027,
+    "seen": 1798044826.5294907,
     "ast_hash": "ded972ebdb6b29421f9c5aa787a323fc",
     "semantic_hash": ""
   },
@@ -11790,8 +11790,8 @@
     "semantic_hash": ""
   },
   "backend/src/diningReports.int.test.ts": {
-    "mtime": 1798032127.7588274,
-    "seen": 1798033822.8512855,
+    "mtime": 1798036542.8499043,
+    "seen": 1798044826.3075094,
     "ast_hash": "74b8c7a9a44a190304b908f119f9a09e",
     "semantic_hash": ""
   },
@@ -11802,8 +11802,8 @@
     "semantic_hash": ""
   },
   "backend/src/domain/dining/diningReport.ts": {
-    "mtime": 1798031761.0539358,
-    "seen": 1798033822.8599954,
+    "mtime": 1798036542.8524096,
+    "seen": 1798044826.3196776,
     "ast_hash": "32f4bf3b742d25f2570fef567a878c28",
     "semantic_hash": ""
   },
@@ -11826,45 +11826,45 @@
     "semantic_hash": ""
   },
   "frontend/cypress/e2e/diningReports.cy.ts": {
-    "mtime": 1798033395.142179,
-    "seen": 1798033822.945706,
-    "ast_hash": "df3a24da446b7f758293b2c7efb71ca1",
+    "mtime": 1798043947.7270064,
+    "seen": 1798044826.4036982,
+    "ast_hash": "c7185421c09f29ad1c29bab91f13b819",
     "semantic_hash": ""
   },
   "frontend/src/pages/DiningReportPage.test.tsx": {
-    "mtime": 1798032377.3984516,
-    "seen": 1798033822.9972882,
-    "ast_hash": "2df1ad3d4f7a5896e3768a691c8e9214",
+    "mtime": 1798042785.8331625,
+    "seen": 1798044826.4823594,
+    "ast_hash": "12f16f8099105c32939d57f29aa9dc50",
     "semantic_hash": ""
   },
   "frontend/src/pages/DiningReportPage.tsx": {
-    "mtime": 1798032405.7074895,
-    "seen": 1798033822.9972882,
-    "ast_hash": "7e76c55a08c7d8201c34430d85d96bea",
+    "mtime": 1798042816.8854802,
+    "seen": 1798044826.4823594,
+    "ast_hash": "6df4c3af2ef8cc547ca9be13f4659fc0",
     "semantic_hash": ""
   },
   "frontend/src/services/diningReportsService.test.ts": {
-    "mtime": 1798032192.4855862,
-    "seen": 1798033823.0172393,
+    "mtime": 1798036542.8824484,
+    "seen": 1798044826.513279,
     "ast_hash": "d5bd50d5335f52587dc13e2af71653d5",
     "semantic_hash": ""
   },
   "frontend/src/services/diningReportsService.ts": {
-    "mtime": 1798032205.0837362,
-    "seen": 1798033823.0172393,
+    "mtime": 1798036542.8834598,
+    "seen": 1798044826.513279,
     "ast_hash": "a0cbd10c11d9ad311fb1cfdcf0d71bac",
     "semantic_hash": ""
   },
   "frontend/src/utils/diningReportExport.test.ts": {
-    "mtime": 1798010270.5677216,
-    "seen": 1798013766.7736402,
-    "ast_hash": "42c58cd358a43e9cb4e93cd5b8c17b54",
+    "mtime": 1798042504.1596203,
+    "seen": 1798044826.5468602,
+    "ast_hash": "92b5bfddfb4655502410fcc9330584dd",
     "semantic_hash": ""
   },
   "frontend/src/utils/diningReportExport.ts": {
-    "mtime": 1798016704.0334525,
-    "seen": 1798033823.038783,
-    "ast_hash": "d8f91e8883a522bb6f1e39dcba803f1c",
+    "mtime": 1798042533.63944,
+    "seen": 1798044826.5468602,
+    "ast_hash": "3d60626fea4d2c16b68bd11bb7d850a4",
     "semantic_hash": ""
   },
   "frontend/src/utils/diningReportRanges.test.ts": {
@@ -12000,9 +12000,9 @@
     "semantic_hash": ""
   },
   "openspec/specs/dining-reports/spec.md": {
-    "mtime": 1798017763.6775486,
-    "seen": 1798033823.3569436,
-    "ast_hash": "682b7af744a1f6079f287e6060800dec",
+    "mtime": 1798039157.367941,
+    "seen": 1798044826.894046,
+    "ast_hash": "c023131206bf9b2b692b7baf7d45b003",
     "semantic_hash": ""
   },
   "reports/2026-12-16-step-14-production.md": {
@@ -12102,8 +12102,8 @@
     "semantic_hash": ""
   },
   "backend/src/domain/dining/diningClassList.ts": {
-    "mtime": 1798031761.055041,
-    "seen": 1798033822.8589964,
+    "mtime": 1798036542.850904,
+    "seen": 1798044826.318674,
     "ast_hash": "48c0e69a9703adb8060985e75571535b",
     "semantic_hash": ""
   },
@@ -12126,15 +12126,15 @@
     "semantic_hash": ""
   },
   "frontend/src/components/DiningClassStudents.test.tsx": {
-    "mtime": 1798016704.0169942,
-    "seen": 1798033822.96298,
-    "ast_hash": "81609136b49e14d9c469215711c590e9",
+    "mtime": 1798042561.8470385,
+    "seen": 1798044826.4193594,
+    "ast_hash": "f880fbc617ac2c5b01ce6165f3d1ae52",
     "semantic_hash": ""
   },
   "frontend/src/components/DiningClassStudents.tsx": {
-    "mtime": 1798016704.0190618,
-    "seen": 1798033822.96298,
-    "ast_hash": "c1381530e90ac0457319e29cde28dd3d",
+    "mtime": 1798042575.7445624,
+    "seen": 1798044826.4193594,
+    "ast_hash": "a8865e2d42c98ff4fee0d7c0c5020eb4",
     "semantic_hash": ""
   },
   "frontend/src/utils/diningClassListExport.test.ts": {
@@ -13368,67 +13368,61 @@
     "semantic_hash": ""
   },
   "backend/src/application/dining/getDiningClassMonth.test.ts": {
-    "mtime": 1798031860.9407918,
-    "seen": 1798033822.8004262,
+    "mtime": 1798036542.8469045,
+    "seen": 1798044826.2633755,
     "ast_hash": "96fdd644912b8271e48dfe1bdb1a02d0",
     "semantic_hash": ""
   },
   "backend/src/application/dining/getDiningClassMonth.ts": {
-    "mtime": 1798031844.2301786,
-    "seen": 1798033822.8004262,
+    "mtime": 1798036542.8479087,
+    "seen": 1798044826.2633755,
     "ast_hash": "73a4f7022448665d1978432d1cb7dd52",
     "semantic_hash": ""
   },
   "backend/src/domain/dining/diningClassMonth.test.ts": {
-    "mtime": 1798031849.1657045,
-    "seen": 1798033822.8589964,
+    "mtime": 1798036542.850904,
+    "seen": 1798044826.318674,
     "ast_hash": "590882dc95d369ef0f3e6d1e64739a81",
     "semantic_hash": ""
   },
   "backend/src/domain/dining/diningClassMonth.ts": {
-    "mtime": 1798031812.5879354,
-    "seen": 1798033822.8589964,
+    "mtime": 1798036542.8519042,
+    "seen": 1798044826.318674,
     "ast_hash": "65259d028719172f629543d7346109a4",
     "semantic_hash": ""
   },
   "backend/src/domain/dining/diningClassMonthRepository.ts": {
-    "mtime": 1798031808.9824038,
-    "seen": 1798033822.8589964,
+    "mtime": 1798036542.8524096,
+    "seen": 1798044826.318674,
     "ast_hash": "55c07b4d6e4084b3ffc39f973bd50890",
     "semantic_hash": ""
   },
   "backend/src/infrastructure/prisma/prismaDiningClassMonthRepository.int.test.ts": {
-    "mtime": 1798031999.9029274,
-    "seen": 1798033822.897364,
+    "mtime": 1798036542.8534167,
+    "seen": 1798044826.3615932,
     "ast_hash": "bbbbfeab7297a91a57219a0db24ba928",
     "semantic_hash": ""
   },
   "backend/src/infrastructure/prisma/prismaDiningClassMonthRepository.ts": {
-    "mtime": 1798031935.2465198,
-    "seen": 1798033822.897364,
+    "mtime": 1798036542.8534167,
+    "seen": 1798044826.3615932,
     "ast_hash": "256373960bcaa7a90ff06bf275cbc847",
     "semantic_hash": ""
   },
   "frontend/src/components/DiningClassMonthAttendance.test.tsx": {
-    "mtime": 1798032340.822794,
-    "seen": 1798033822.96298,
-    "ast_hash": "5e15e38e56e2273771c92b9c70c3bc4b",
+    "mtime": 1798042738.2771618,
+    "seen": 1798044826.4193594,
+    "ast_hash": "efdeadadd2a8931771278c70fa244fb9",
     "semantic_hash": ""
   },
   "frontend/src/components/DiningClassMonthAttendance.tsx": {
-    "mtime": 1798032340.7629006,
-    "seen": 1798033822.96298,
-    "ast_hash": "67be70a798b12d169e2788b83a02d5d1",
+    "mtime": 1798042757.0666523,
+    "seen": 1798044826.4193594,
+    "ast_hash": "fcc3fb8d210187cc3271cd0d72631dd7",
     "semantic_hash": ""
   },
   "openspec/changes/archive/2026-12-23-us-comedor-12-lista-clase-tipo-comida/.openspec.yaml": {
     "mtime": 1798017763.6745422,
-    "seen": 1798033823.0867958,
-    "ast_hash": "5e33464bd465efbe9c77ce4de808fb52",
-    "semantic_hash": ""
-  },
-  "openspec/changes/us-comedor-13-cuadricula-mes/.openspec.yaml": {
-    "mtime": 1798021671.0541322,
     "seen": 1798033823.0867958,
     "ast_hash": "5e33464bd465efbe9c77ce4de808fb52",
     "semantic_hash": ""
@@ -13457,33 +13451,9 @@
     "ast_hash": "b621dec9b4f1ac087b6a88842dea4423",
     "semantic_hash": ""
   },
-  "openspec/changes/us-comedor-13-cuadricula-mes/design.md": {
-    "mtime": 1798033746.6982234,
-    "seen": 1798033823.3529408,
-    "ast_hash": "2a42cdc5990a078716ea00d8d70f6882",
-    "semantic_hash": ""
-  },
-  "openspec/changes/us-comedor-13-cuadricula-mes/proposal.md": {
-    "mtime": 1798021745.3235075,
-    "seen": 1798033823.3529408,
-    "ast_hash": "ae51d5e32282f0ce6fa65d84a81735e4",
-    "semantic_hash": ""
-  },
-  "openspec/changes/us-comedor-13-cuadricula-mes/specs/dining-reports/spec.md": {
-    "mtime": 1798021797.5789888,
-    "seen": 1798033823.3529408,
-    "ast_hash": "7d11c028051ddb5b924c4abc07d77027",
-    "semantic_hash": ""
-  },
-  "openspec/changes/us-comedor-13-cuadricula-mes/tasks.md": {
-    "mtime": 1798033245.6569643,
-    "seen": 1798033823.3529408,
-    "ast_hash": "faabb9d5feac0e78d3935dafa26b9242",
-    "semantic_hash": ""
-  },
   "reports/2026-12-23-step-10-curl-manual-testing-comedor-13.md": {
-    "mtime": 1798033245.595169,
-    "seen": 1798033823.4489741,
+    "mtime": 1798036542.9354975,
+    "seen": 1798044826.9220045,
     "ast_hash": "04882afd692662e20416686127fa6ac6",
     "semantic_hash": ""
   },
@@ -13506,9 +13476,111 @@
     "semantic_hash": ""
   },
   "reports/2026-12-23-step-9-unit-test-and-db-verification-comedor-13.md": {
-    "mtime": 1798033164.1372335,
-    "seen": 1798033823.4499848,
+    "mtime": 1798036542.9366353,
+    "seen": 1798044826.9220045,
     "ast_hash": "39848aa8b400652082bb332e37bf51f0",
+    "semantic_hash": ""
+  },
+  "frontend/src/utils/diningClassMonthCsv.test.ts": {
+    "mtime": 1798042714.6786635,
+    "seen": 1798044826.5432224,
+    "ast_hash": "c4784dc6706fb3824516e72e28a91c8d",
+    "semantic_hash": ""
+  },
+  "frontend/src/utils/diningClassMonthCsv.ts": {
+    "mtime": 1798042708.1668463,
+    "seen": 1798044826.5432224,
+    "ast_hash": "46ca20760ab880edee62be0318485916",
+    "semantic_hash": ""
+  },
+  "openspec/changes/archive/2026-12-23-us-comedor-13-cuadricula-mes/.openspec.yaml": {
+    "mtime": 1798039157.3619404,
+    "seen": 1798044826.6306608,
+    "ast_hash": "5e33464bd465efbe9c77ce4de808fb52",
+    "semantic_hash": ""
+  },
+  "openspec/changes/us-comedor-14-18-retoques-informe/.openspec.yaml": {
+    "mtime": 1798042306.0447335,
+    "seen": 1798044826.6306608,
+    "ast_hash": "5e33464bd465efbe9c77ce4de808fb52",
+    "semantic_hash": ""
+  },
+  "openspec/changes/archive/2026-12-23-us-comedor-13-cuadricula-mes/design.md": {
+    "mtime": 1798039157.3629372,
+    "seen": 1798044826.891048,
+    "ast_hash": "2a42cdc5990a078716ea00d8d70f6882",
+    "semantic_hash": ""
+  },
+  "openspec/changes/archive/2026-12-23-us-comedor-13-cuadricula-mes/proposal.md": {
+    "mtime": 1798039157.3629372,
+    "seen": 1798044826.891048,
+    "ast_hash": "ae51d5e32282f0ce6fa65d84a81735e4",
+    "semantic_hash": ""
+  },
+  "openspec/changes/archive/2026-12-23-us-comedor-13-cuadricula-mes/specs/dining-reports/spec.md": {
+    "mtime": 1798039157.3649435,
+    "seen": 1798044826.891048,
+    "ast_hash": "7d11c028051ddb5b924c4abc07d77027",
+    "semantic_hash": ""
+  },
+  "openspec/changes/archive/2026-12-23-us-comedor-13-cuadricula-mes/tasks.md": {
+    "mtime": 1798039157.3659415,
+    "seen": 1798044826.891048,
+    "ast_hash": "5fa1b552bf913f8741949d150f814c2f",
+    "semantic_hash": ""
+  },
+  "openspec/changes/us-comedor-14-18-retoques-informe/design.md": {
+    "mtime": 1798042647.0818732,
+    "seen": 1798044826.891048,
+    "ast_hash": "a9bf573bb4f74ade30f5bbf811227c14",
+    "semantic_hash": ""
+  },
+  "openspec/changes/us-comedor-14-18-retoques-informe/proposal.md": {
+    "mtime": 1798042342.8024454,
+    "seen": 1798044826.891048,
+    "ast_hash": "7917854b4a53f0ed6144b4f7f5ae5171",
+    "semantic_hash": ""
+  },
+  "openspec/changes/us-comedor-14-18-retoques-informe/specs/dining-reports/spec.md": {
+    "mtime": 1798042966.529626,
+    "seen": 1798044826.891048,
+    "ast_hash": "bf6cb157f67a5f273fe6e31846001586",
+    "semantic_hash": ""
+  },
+  "openspec/changes/us-comedor-14-18-retoques-informe/tasks.md": {
+    "mtime": 1798044798.2645545,
+    "seen": 1798044826.891048,
+    "ast_hash": "95afa62a44a69d68f4ab0c0a2ab280a6",
+    "semantic_hash": ""
+  },
+  "reports/2026-12-23-step-10-curl-manual-testing-comedor-14-18.md": {
+    "mtime": 1798043785.1183414,
+    "seen": 1798044826.9220045,
+    "ast_hash": "f92294d2a2aa9513dec3029c6b9a3a9a",
+    "semantic_hash": ""
+  },
+  "reports/2026-12-23-step-11-e2e-cypress-comedor-13.md": {
+    "mtime": 1798036542.936061,
+    "seen": 1798044826.9220045,
+    "ast_hash": "899f2ada1974cd3517974351079c15e9",
+    "semantic_hash": ""
+  },
+  "reports/2026-12-23-step-11-e2e-cypress-comedor-14-18.md": {
+    "mtime": 1798044764.8538647,
+    "seen": 1798044826.9220045,
+    "ast_hash": "b4a519a68882636d4a5f601f506e3029",
+    "semantic_hash": ""
+  },
+  "reports/2026-12-23-step-13-production-comedor-13.md": {
+    "mtime": 1798039157.367941,
+    "seen": 1798044826.9220045,
+    "ast_hash": "d45a6692c07df4443e68beb51877dae5",
+    "semantic_hash": ""
+  },
+  "reports/2026-12-23-step-9-unit-test-and-db-verification-comedor-14-18.md": {
+    "mtime": 1798043785.0812497,
+    "seen": 1798044826.9220045,
+    "ast_hash": "ff27a4b54832e6d708421200418b6c5c",
     "semantic_hash": ""
   },
   "package-lock.json": {
