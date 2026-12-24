@@ -15,7 +15,8 @@ const EMPTY_VALUES: StudentFormValues = {
   lastName: '',
   courseId: '',
   classId: '',
-  cafeteria: '',
+  // US-CONFIG-MEALS_g: el alta empieza sin comedor; «Sí» es una decisión consciente.
+  cafeteria: 'no',
   scholarship: false,
   mealTypeId: '',
   observations: '',

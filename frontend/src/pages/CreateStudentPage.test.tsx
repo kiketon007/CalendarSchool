@@ -131,7 +131,6 @@ describe('CreateStudentPage', () => {
       expect(courseSelect()).toBeEnabled();
     });
     await userEvent.selectOptions(courseSelect(), COURSE_1);
-    await userEvent.click(screen.getByRole('radio', { name: form.cafeteriaNo }));
   }
 
   it('shows the title and asks for the courses once, also in strict mode', async () => {
@@ -161,6 +160,32 @@ describe('CreateStudentPage', () => {
     await waitFor(() => {
       expect(courseSelect()).toBeEnabled();
     });
+  });
+
+  it('starts with "No" in the cafeteria, without scholarship and without a meal type, even with a default one', async () => {
+    renderPage();
+
+    expect(await screen.findByRole('radio', { name: form.cafeteriaNo })).toBeChecked();
+    expect(screen.getByRole('radio', { name: form.cafeteriaYes })).not.toBeChecked();
+    expect(screen.queryByLabelText(form.scholarship)).not.toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.getByLabelText(form.mealType)).toBeEnabled();
+    });
+    expect(screen.getByLabelText(form.mealType)).toHaveValue('');
+  });
+
+  it('shows no cafeteria error when saving an empty form', async () => {
+    renderPage();
+    await firstName();
+    await waitFor(() => {
+      expect(courseSelect()).toBeEnabled();
+    });
+
+    await userEvent.click(save());
+
+    expect(create).not.toHaveBeenCalled();
+    expect(screen.getByText(form.errors.firstName.REQUIRED)).toBeVisible();
+    expect(screen.queryByText(form.errors.cafeteria.REQUIRED)).not.toBeInTheDocument();
   });
 
   it('creates the student and goes to the list with the name for the notice', async () => {
