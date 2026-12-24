@@ -8073,6 +8073,53 @@ Como usuario del colegio que pasa lista, quiero que, al añadir a la lista a un 
 
 ---
 
+### US-CONFIG-MEALS_g: «¿Come en el comedor?» en «No» por defecto al dar de alta un alumno
+
+#### Historia de usuario
+
+Como usuario del colegio, quiero que al dar de alta un alumno «¿Come en el comedor?» venga marcado en «No», para no tener que marcarlo en la mayoría de las altas y que «Sí» sea siempre una decisión consciente.
+
+#### Criterios de aceptación
+
+1. **Valor inicial en el alta**
+   - Dado que abro el formulario de alta de un alumno,
+   - Cuando se muestra,
+   - Entonces «¿Come en el comedor?» aparece con «No» marcado, sin tipo de comida propuesto y sin el campo de beca.
+
+2. **Guardar sin tocarlo**
+   - Dado que relleno los datos obligatorios y no cambio el comedor,
+   - Cuando pulso «Guardar»,
+   - Entonces el alumno se crea con `cafeteria: false`, sin error de «Elige una opción».
+
+3. **Elegir «Sí» sigue igual**
+   - Dado que cambio a «Sí»,
+   - Cuando se muestra el campo,
+   - Entonces aparecen la beca y el tipo de comida con el predeterminado propuesto (US-CONFIG-MEALS_e), y este último sigue siendo obligatorio (US-CONFIG-MEALS_f).
+
+4. **Volver a «No» no pierde el tipo**
+   - Dado que elegí «Sí» y un tipo y vuelvo a «No»,
+   - Cuando guardo,
+   - Entonces el tipo se conserva (US-CONFIG-MEALS_d).
+
+5. **La edición no cambia**
+   - Dado que edito un alumno existente,
+   - Cuando se abre su ficha,
+   - Entonces «¿Come en el comedor?» muestra el valor guardado, nunca el valor por defecto.
+
+6. **La API no cambia**
+   - Dado que `cafeteria` sigue siendo obligatorio en `POST /api/students`,
+   - Cuando un cliente lo omite,
+   - Entonces responde `400` con `cafeteria: REQUIRED` como hoy. `[Asumido]`
+
+7. **Accesible**
+   - Dado que uso teclado o lector de pantalla,
+   - Cuando se abre el formulario,
+   - Entonces la opción «No» se anuncia como marcada y no cambia el orden de tabulación.
+
+**Requisitos no funcionales:** cambio solo de frontend (valor inicial del formulario) `[Asumido]`; se actualizan los tests y E2E del alta que elegían «No» a mano y la spec `school-students`.
+
+---
+
 ## Resumen de Historias por Módulo
 
 | Módulo | Historias | CAs | Status |
@@ -8087,7 +8134,7 @@ Como usuario del colegio que pasa lista, quiero que, al añadir a la lista a un 
 | **Generación de Horarios (Fase 2)** | US-ALGO-CHECK, US-ALGO-RUN, US-ALGO-VIEW, US-ALGO-VIEW_b, US-ALGO-RUN_b, US-ALGO-CONFIRM, US-ALGO-CONFIRM_b, US-ALGO-ORTOOLS (mejora) | 25+ | Especificadas (8 US); implementadas 7: US-ALGO-CHECK, US-ALGO-RUN (motor y ejecución), US-ALGO-VIEW, US-ALGO-VIEW_b, US-ALGO-CONFIRM, US-ALGO-CONFIRM_b (horarios anteriores) y US-ALGO-RUN_b (mejora con las preferencias). US-ALGO-ORTOOLS está implementada en dos cambios (`us-algo-ortools-motor` y `us-algo-ortools-despliegue`, integrados y desplegados): un segundo motor con OR-Tools, que cada despliegue elige con la variable `SCHEDULE_ENGINE` del entorno `prod` de GitHub; por defecto, el motor actual. El motor por defecto es de TypeScript, en segundo plano con la base de datos (exploración del 2026-11-02) |
 | **Gestión del comedor** | US-COMEDOR-1 (calendario del comedor), US-COMEDOR-2, US-COMEDOR-3, US-COMEDOR-4 a 8 | 97 | US-COMEDOR-1, 2 y 3 implementadas (`us-comedor-calendario`, `us-comedor-asistencia` y `us-comedor-informes`); US-COMEDOR-4 (enlace a «Recuentos y coste» en `/comedor`) implementada (`us-comedor-enlace-informe`); 5 (sin tabla «Clases» en el HTML del día) implementada (`us-comedor-exportar-dia`); 6 (alumnos de cada clase del día, con exportación) implementada (`us-comedor-alumnos-clase`); 7 (días agrupados por meses en «Calendario», con exportación por meses) implementada (`us-comedor-meses-calendario`); 8 (clase por defecto de cada usuario) implementada (`us-comedor-clase-por-defecto`) |
 | **Administración y mejoras de navegación** | US-USERS-MODAL, US-CONFIG-MEALS, US-UI-EDIT_a a e, US-UI-MENU | 68 | Especificadas el 2026-12-18 y validadas por el responsable de producto; US-USERS-MODAL implementada y desplegada (2026-12-19), US-CONFIG-MEALS implementada y desplegada (2026-12-19), US-UI-EDIT_a a e implementadas y desplegadas (2026-12-20), US-UI-MENU implementada y desplegada (2026-12-20) |
-| **Comedor: tipos de comida e informes** | US-CONFIG-MEALS_b a f, US-COMEDOR-9 a 19 | 112 | Validadas el 2026-12-21 (con colores únicos por colegio). US-CONFIG-MEALS_b implementada (`us-config-meals-color`) y US-CONFIG-MEALS_c implementada (`us-config-meals-catalog-student`; con comedor «No» el tipo se conserva y la migración se cancela si las observaciones superasen los 5000 caracteres); US-COMEDOR-9 implementada (`us-comedor-9-pasar-lista-tipo-comida`: el panel de pasar lista muestra el tipo de comida como chip y ya no la beca); US-COMEDOR-10 implementada (`us-comedor-10-informes`: «Recuentos y coste» pasa a «Informes», y el documento exportado, a «Informe del comedor»); US-COMEDOR-11 implementada (`us-comedor-11-asistentes-tipo-comida`: el informe de un día suma los asistentes por tipo de comida, en pantalla y en el documento); US-COMEDOR-12 implementada (`us-comedor-12-lista-clase-tipo-comida`: la lista de alumnos de una clase en «Día» y su documento muestran el tipo de comida sobre su color y ya no la beca); US-COMEDOR-13 implementada (`us-comedor-13-cuadricula-mes`: en «Mes», cada clase se despliega en una cuadrícula con los días en columnas, los alumnos en filas del color de su tipo y los totales); US-COMEDOR-14 a 18 implementadas (`us-comedor-14-18-retoques-informe`: «Totales por tipo de comida» con la cifra pegada al tipo, el tipo en la línea del nombre, la cuadrícula con todos sus bordes y el color en el nombre y en las «x», su exportación a CSV y «Clases» antes que «Días de comedor» en «Mes»); US-CONFIG-MEALS_d a _f y US-COMEDOR-19 especificadas y validadas el 2026-12-24 e implementadas (`us-config-meals-d-f-comedor-19-tipo-comida`: el tipo de comida se elige y se guarda con o sin comedor, un tipo predeterminado por colegio que el formulario propone al elegir «Sí», obligatorio con comedor sin migrar a los alumnos anteriores, y, al añadir a la lista a un alumno sin comedor, la pregunta si cambia el predeterminado o el desplegable si no tiene tipo, guardado en su ficha) |
+| **Comedor: tipos de comida e informes** | US-CONFIG-MEALS_b a g, US-COMEDOR-9 a 19 | 119 | Validadas el 2026-12-21 (con colores únicos por colegio). US-CONFIG-MEALS_b implementada (`us-config-meals-color`) y US-CONFIG-MEALS_c implementada (`us-config-meals-catalog-student`; con comedor «No» el tipo se conserva y la migración se cancela si las observaciones superasen los 5000 caracteres); US-COMEDOR-9 implementada (`us-comedor-9-pasar-lista-tipo-comida`: el panel de pasar lista muestra el tipo de comida como chip y ya no la beca); US-COMEDOR-10 implementada (`us-comedor-10-informes`: «Recuentos y coste» pasa a «Informes», y el documento exportado, a «Informe del comedor»); US-COMEDOR-11 implementada (`us-comedor-11-asistentes-tipo-comida`: el informe de un día suma los asistentes por tipo de comida, en pantalla y en el documento); US-COMEDOR-12 implementada (`us-comedor-12-lista-clase-tipo-comida`: la lista de alumnos de una clase en «Día» y su documento muestran el tipo de comida sobre su color y ya no la beca); US-COMEDOR-13 implementada (`us-comedor-13-cuadricula-mes`: en «Mes», cada clase se despliega en una cuadrícula con los días en columnas, los alumnos en filas del color de su tipo y los totales); US-COMEDOR-14 a 18 implementadas (`us-comedor-14-18-retoques-informe`: «Totales por tipo de comida» con la cifra pegada al tipo, el tipo en la línea del nombre, la cuadrícula con todos sus bordes y el color en el nombre y en las «x», su exportación a CSV y «Clases» antes que «Días de comedor» en «Mes»); US-CONFIG-MEALS_d a _f y US-COMEDOR-19 especificadas y validadas el 2026-12-24 e implementadas (`us-config-meals-d-f-comedor-19-tipo-comida`: el tipo de comida se elige y se guarda con o sin comedor, un tipo predeterminado por colegio que el formulario propone al elegir «Sí», obligatorio con comedor sin migrar a los alumnos anteriores, y, al añadir a la lista a un alumno sin comedor, la pregunta si cambia el predeterminado o el desplegable si no tiene tipo, guardado en su ficha); US-CONFIG-MEALS_g especificada y validada el 2026-12-24 e implementada (`us-config-meals-g-comedor-no-por-defecto`: el alta de un alumno empieza con «¿Come en el comedor?» en «No») |
 | **Interfaz de usuario** | US-UI-THEME, US-UI-SHELL, US-UI-LISTS_a, US-UI-LISTS_b, US-UI-LISTS_c, US-UI-HOME, US-UI-REST | 35+ | Historias técnicas para integrar el diseño de la maqueta (Bootstrap con tema); enriquecidas el 2026-11-06; implementadas 7: US-UI-THEME (tema en Sass, `PageHeader` y clases `cs-`), US-UI-SHELL (barra lateral, cabecera y menú de usuario), US-UI-LISTS_a (`/cursos` y `/calendarios`, con `ListSection`), US-UI-LISTS_b (`/profesores`, `/profesores/resumen` y `/alumnos`) US-UI-LISTS_c (`/asignaturas` y `/reglas`) US-UI-HOME (la portada, con banner y siete secciones enlazadas; con US-UI-MENU, ocho y «Comedor» primero) y US-UI-REST_a (`/horarios`, con insignia de estado y tarjetas de cifras). Orden: THEME → SHELL → LISTS → HOME → REST |
 
 **Total Criterios de Aceptación (MVP):** 281+ CAs  

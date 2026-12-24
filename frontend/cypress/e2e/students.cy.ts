@@ -182,6 +182,7 @@ interface StudentResponseBody {
   data: { student: { mealType: { name: string } | null } };
 }
 interface SentStudentBody {
+  cafeteria?: boolean;
   mealTypeId?: string | null;
 }
 
@@ -479,7 +480,6 @@ describe('the meal type of a student (US-CONFIG-MEALS_c)', () => {
     lastNameField().type('Álvarez');
     courseField().should('be.enabled');
     courseField().select('1º Primaria');
-    cafeteriaNo().click();
 
     mealTypeField().should('be.enabled').select('Sin gluten');
     saveButton().click();
@@ -491,7 +491,7 @@ describe('the meal type of a student (US-CONFIG-MEALS_c)', () => {
         name: 'Sin gluten',
       });
     });
-    editLink('Álvarez, Ana').click();
+    cy.get('[aria-label="Editar Álvarez, Ana"]').click();
     cy.wait(['@getStudent', '@listMealTypes']);
     cy.get('input#student-cafeteria-no').should('be.checked');
     mealTypeField().find('option:selected').should('have.text', 'Sin gluten');
@@ -685,22 +685,30 @@ describe('students', () => {
     cy.contains('Necesita apoyo').should('not.exist');
   });
 
-  it('creates a student without class and without cafeteria, and shows the course without class', () => {
+  it('starts the sign-up with "No" in the cafeteria, creates a student without touching it and keeps "No" when reopened', () => {
     registerViaApi(uniqueAdmin());
     createCourseViaApi('1º Primaria', ['A']);
     cy.visit('/alumnos/nuevo');
     cy.wait('@listCourses');
 
+    cy.get('input#student-cafeteria-no').should('be.checked');
+    cy.get('input#student-cafeteria').should('not.be.checked');
+    cy.contains('label', form.scholarship).should('not.exist');
     firstNameField().type('Ana');
     lastNameField().type('Álvarez');
     courseField().should('be.enabled');
     courseField().select('1º Primaria');
-    cy.contains('label', /^No$/).click();
     cy.get('#student-mealTypeId').should('be.enabled').and('have.value', '');
     saveButton().click();
 
-    cy.wait('@createStudent').its('response.statusCode').should('equal', 201);
+    cy.wait('@createStudent').then(({ request, response }) => {
+      expect(response?.statusCode).to.equal(201);
+      expect((request.body as SentStudentBody).cafeteria).to.equal(false);
+    });
     studentRow('Álvarez, Ana').should('contain', '1º Primaria · Sin clase').and('contain', 'No');
+
+    cy.get('[aria-label="Editar Álvarez, Ana"]').click();
+    cy.get('input#student-cafeteria-no').should('be.checked');
   });
 
   it('offers only the classes of the chosen course', () => {
@@ -734,7 +742,7 @@ describe('students', () => {
     cy.contains(form.errors.firstName.REQUIRED).should('be.visible');
     cy.contains(form.errors.lastName.REQUIRED).should('be.visible');
     cy.contains(form.errors.courseId.REQUIRED).should('be.visible');
-    cy.contains(form.errors.cafeteria.REQUIRED).should('be.visible');
+    cy.contains(form.errors.cafeteria.REQUIRED).should('not.exist');
     firstNameField().should('have.focus');
     cy.get('@createStudent.all').should('have.length', 0);
   });
@@ -1144,7 +1152,7 @@ describe('students', () => {
       cy.visit('/alumnos');
       studentRow('Álvarez, Ana').should('contain', 'Sin curso');
 
-      editLink('Álvarez, Ana').click();
+      cy.get('[aria-label="Editar Álvarez, Ana"]').click();
       cy.wait('@listCourses');
       cy.contains(form.courseMissing).should('be.visible');
       courseField().should('have.value', '');
@@ -1284,7 +1292,7 @@ describe('students', () => {
       cy.location('pathname').should('equal', '/onboarding');
 
       studentsLink().click();
-      editLink('Álvarez, Ana').click();
+      cy.get('[aria-label="Editar Álvarez, Ana"]').click();
       cy.wait('@listCourses');
       firstNameField().type('X');
       saveButton().should('be.enabled').click();
