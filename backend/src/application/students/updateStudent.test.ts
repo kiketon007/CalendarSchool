@@ -69,7 +69,12 @@ describe('UpdateStudent', () => {
   it('stores the cleaned final state under the school and the student of the identity', async () => {
     await useCase.execute({
       ...identity,
-      body: { ...unchangedBody, firstName: '  Juan   Carlos ', classId: null, mealTypeId: null },
+      body: {
+        ...unchangedBody,
+        firstName: '  Juan   Carlos ',
+        classId: null,
+        mealTypeId: OTHER_MEAL_TYPE_ID,
+      },
     });
 
     expect(update).toHaveBeenCalledExactlyOnceWith(
@@ -80,7 +85,7 @@ describe('UpdateStudent', () => {
         lastName: 'García',
         cafeteria: true,
         scholarship: false,
-        mealTypeId: null,
+        mealTypeId: OTHER_MEAL_TYPE_ID,
         observations: 'Diabetes tipo 1',
       },
       COURSE_ID,

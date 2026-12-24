@@ -50,6 +50,28 @@ describe('attendanceDiff', () => {
     });
   });
 
+  it('sends the meal type of an added student only when one is given', () => {
+    expect(
+      attendanceDiff(loaded, {
+        ...none,
+        additions: ['nuevo', 'otro'],
+        mealTypes: { nuevo: 'tipo-1' },
+      }),
+    ).toEqual({
+      changes: [
+        { studentId: 'nuevo', attended: true, mealTypeId: 'tipo-1' },
+        { studentId: 'otro', attended: true },
+      ],
+      removals: [],
+    });
+  });
+
+  it('never sends the meal type of a student who is not added in this session', () => {
+    expect(
+      attendanceDiff(loaded, { ...none, marks: { ana: true }, mealTypes: { ana: 'tipo-1' } }),
+    ).toEqual({ changes: [{ studentId: 'ana', attended: true }], removals: [] });
+  });
+
   it('removes only the added students that were saved and ignores the change of a removed one', () => {
     expect(
       attendanceDiff(loaded, { ...none, marks: { pablo: false }, removals: ['pablo', 'ana'] }),

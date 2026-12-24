@@ -263,12 +263,13 @@ describe('students against the test database', () => {
         { field: 'lastName', code: 'INVALID_CHARACTERS' },
         { field: 'courseId', code: 'INVALID_FORMAT' },
         { field: 'scholarship', code: 'REQUIRED' },
+        { field: 'mealTypeId', code: 'REQUIRED' },
       ],
     });
     expect(await testPrisma.student.count()).toBe(0);
   });
 
-  it('answers 400 REQUIRED for the scholarship of a student with cafeteria', async () => {
+  it('answers 400 REQUIRED for the scholarship and the meal type of a student with cafeteria', async () => {
     const { app } = realApp();
     const { accessToken } = await adminOf(app, 'CEIP Uno', 'uno@example.com');
     const course = await courseWith(app, accessToken, '1º Primaria', ['A']);
@@ -281,7 +282,11 @@ describe('students against the test database', () => {
     });
 
     expect(response.status).toBe(400);
-    expect(errorOf(response).details).toEqual([{ field: 'scholarship', code: 'REQUIRED' }]);
+    expect(errorOf(response).details).toEqual([
+      { field: 'scholarship', code: 'REQUIRED' },
+      { field: 'mealTypeId', code: 'REQUIRED' },
+    ]);
+    expect(await testPrisma.student.count()).toBe(0);
   });
 
   it('answers 400 NOT_FOUND for a course that does not exist and for a course of another school', async () => {
@@ -589,7 +594,7 @@ describe('reading and editing students against the test database', () => {
     ]);
   });
 
-  it('treats the body as the final state: the class, the meal type and the observations that are missing end up empty', async () => {
+  it('treats the body as the final state: the class and the observations that are missing end up empty', async () => {
     const { app } = realApp();
     const { accessToken } = await adminOf(app, 'CEIP Uno', 'uno@example.com');
     const course = await courseWith(app, accessToken, '1º Primaria', ['A']);
@@ -601,12 +606,13 @@ describe('reading and editing students against the test database', () => {
       courseId: course.id,
       cafeteria: true,
       scholarship: false,
+      mealTypeId: student.mealType?.id,
     });
 
     expect(studentOf(edited)).toMatchObject({
       class: null,
       scholarship: false,
-      mealType: null,
+      mealType: student.mealType,
       observations: null,
     });
   });
@@ -656,6 +662,7 @@ describe('reading and editing students against the test database', () => {
         { field: 'lastName', code: 'INVALID_CHARACTERS' },
         { field: 'courseId', code: 'INVALID_FORMAT' },
         { field: 'scholarship', code: 'REQUIRED' },
+        { field: 'mealTypeId', code: 'REQUIRED' },
       ],
     });
     expect(studentOf(await getStudent(app, accessToken, student.id))).toMatchObject({
@@ -875,6 +882,7 @@ describe('the meal type of a student against the test database', () => {
     courseId: course.id,
     cafeteria: true,
     scholarship: false,
+    mealTypeId: null as string | null,
   });
 
   it('answers 400 NOT_FOUND for a meal type of another school or unknown, in the creation and in the edition, and changes nothing', async () => {
@@ -885,22 +893,27 @@ describe('the meal type of a student against the test database', () => {
     const foreign = await mealTypeOf(app, two.accessToken, 'Halal');
     const student = await seededStudent(app, one.accessToken, course, 'A');
 
-    for (const mealTypeId of [foreign.id, crypto.randomUUID()]) {
-      const created = await createStudent(app, one.accessToken, {
-        ...baseBody(course),
-        lastName: 'Rechazado',
-        mealTypeId,
-      });
-      const edited = await updateStudent(app, one.accessToken, student.id, {
-        ...sameBody(course, 'A', student),
-        firstName: 'Otro',
-        mealTypeId,
-      });
+    // Con comedor y también sin él (US-CONFIG-MEALS_d): el tipo se valida siempre.
+    for (const cafeteria of [true, false]) {
+      for (const mealTypeId of [foreign.id, crypto.randomUUID()]) {
+        const created = await createStudent(app, one.accessToken, {
+          ...baseBody(course),
+          cafeteria,
+          lastName: 'Rechazado',
+          mealTypeId,
+        });
+        const edited = await updateStudent(app, one.accessToken, student.id, {
+          ...sameBody(course, 'A', student),
+          cafeteria,
+          firstName: 'Otro',
+          mealTypeId,
+        });
 
-      expect(created.status).toBe(400);
-      expect(errorOf(created).details).toEqual([{ field: 'mealTypeId', code: 'NOT_FOUND' }]);
-      expect(edited.status).toBe(400);
-      expect(errorOf(edited).details).toEqual([{ field: 'mealTypeId', code: 'NOT_FOUND' }]);
+        expect(created.status).toBe(400);
+        expect(errorOf(created).details).toEqual([{ field: 'mealTypeId', code: 'NOT_FOUND' }]);
+        expect(edited.status).toBe(400);
+        expect(errorOf(edited).details).toEqual([{ field: 'mealTypeId', code: 'NOT_FOUND' }]);
+      }
     }
 
     expect(await testPrisma.student.count()).toBe(1);
@@ -915,13 +928,47 @@ describe('the meal type of a student against the test database', () => {
     const { accessToken } = await adminOf(app, 'CEIP Uno', 'uno@example.com');
     const course = await courseWith(app, accessToken, '1º Primaria', ['A']);
 
-    for (const mealTypeId of ['Vegetariana', '', 5]) {
-      const created = await createStudent(app, accessToken, { ...baseBody(course), mealTypeId });
+    for (const cafeteria of [true, false]) {
+      for (const mealTypeId of ['Vegetariana', '', 5]) {
+        const created = await createStudent(app, accessToken, {
+          ...baseBody(course),
+          cafeteria,
+          mealTypeId,
+        });
 
-      expect(created.status).toBe(400);
-      expect(errorOf(created).details).toEqual([{ field: 'mealTypeId', code: 'INVALID_FORMAT' }]);
+        expect(created.status).toBe(400);
+        expect(errorOf(created).details).toEqual([{ field: 'mealTypeId', code: 'INVALID_FORMAT' }]);
+      }
     }
     expect(await testPrisma.student.count()).toBe(0);
+  });
+
+  it('answers 400 REQUIRED for a student with cafeteria and without meal type, in the creation and in the edition', async () => {
+    const { app } = realApp();
+    const { accessToken } = await adminOf(app, 'CEIP Uno', 'uno@example.com');
+    const course = await courseWith(app, accessToken, '1º Primaria', ['A']);
+    const student = await seededStudent(app, accessToken, course, 'A');
+
+    for (const mealTypeId of [undefined, null]) {
+      const created = await createStudent(app, accessToken, {
+        ...baseBody(course),
+        lastName: 'Sin tipo',
+        mealTypeId,
+      });
+      const edited = await updateStudent(app, accessToken, student.id, {
+        ...sameBody(course, 'A', student),
+        mealTypeId,
+      });
+
+      expect(created.status).toBe(400);
+      expect(errorOf(created).details).toEqual([{ field: 'mealTypeId', code: 'REQUIRED' }]);
+      expect(edited.status).toBe(400);
+      expect(errorOf(edited).details).toEqual([{ field: 'mealTypeId', code: 'REQUIRED' }]);
+    }
+    expect(await testPrisma.student.count()).toBe(1);
+    expect(studentOf(await getStudent(app, accessToken, student.id)).mealType).toEqual(
+      student.mealType,
+    );
   });
 
   it('changes and removes the meal type when editing, and records only the name of the field', async () => {
@@ -937,24 +984,23 @@ describe('the meal type of a student against the test database', () => {
     });
     const removed = await updateStudent(app, accessToken, student.id, {
       ...sameBody(course, 'A', student),
+      cafeteria: false,
       mealTypeId: null,
     });
 
     expect(studentOf(changed).mealType).toEqual(sinGluten);
     expect(studentOf(removed).mealType).toBeNull();
     const events = studentEventsOf(logOutput());
-    expect(events.match(/"changed_fields":\["mealTypeId"\]/gu)).toHaveLength(2);
+    expect(events.match(/"changed_fields":\[[^\]]*"mealTypeId"[^\]]*\]/gu)).toHaveLength(2);
     for (const text of [sinGluten.id, sinGluten.name, student.mealType?.id ?? '']) {
       expect(events).not.toContain(text);
     }
   });
 
-  it('ignores the meal type of a student without cafeteria, keeps the saved one when editing and gives it back with the cafeteria', async () => {
+  it('stores the meal type of a student without cafeteria, keeps it when the field is missing and gives it back with the cafeteria', async () => {
     const { app } = realApp();
     const one = await adminOf(app, 'CEIP Uno', 'uno@example.com');
-    const two = await adminOf(app, 'CEIP Dos', 'dos@example.com');
     const course = await courseWith(app, one.accessToken, '1º Primaria', ['A']);
-    const foreign = await mealTypeOf(app, two.accessToken, 'Halal');
     const sinGluten = await mealTypeOf(app, one.accessToken, 'Sin gluten');
     const student = await seededStudent(app, one.accessToken, course, 'A');
 
@@ -962,12 +1008,13 @@ describe('the meal type of a student against the test database', () => {
       ...baseBody(course),
       lastName: 'Sin comedor',
       cafeteria: false,
+      scholarship: true,
       mealTypeId: sinGluten.id,
     });
+    const { mealTypeId: _kept, ...withoutMealType } = sameBody(course, 'A', student);
     const withdrawn = await updateStudent(app, one.accessToken, student.id, {
-      ...sameBody(course, 'A', student),
+      ...withoutMealType,
       cafeteria: false,
-      mealTypeId: foreign.id,
     });
     const back = await updateStudent(app, one.accessToken, student.id, {
       ...sameBody(course, 'A', student),
@@ -975,10 +1022,52 @@ describe('the meal type of a student against the test database', () => {
     });
 
     expect(created.status).toBe(201);
-    expect(studentOf(created).mealType).toBeNull();
+    expect(studentOf(created)).toMatchObject({
+      cafeteria: false,
+      scholarship: null,
+      mealType: sinGluten,
+    });
     expect(withdrawn.status).toBe(200);
-    expect(studentOf(withdrawn)).toMatchObject({ cafeteria: false, mealType: student.mealType });
+    expect(studentOf(withdrawn)).toMatchObject({
+      cafeteria: false,
+      scholarship: true,
+      mealType: student.mealType,
+    });
     expect(studentOf(back)).toMatchObject({ cafeteria: true, mealType: student.mealType });
+  });
+
+  it('keeps reading, listing and editing a student with cafeteria stored without a meal type', async () => {
+    const { app } = realApp();
+    const { accessToken, schoolId } = await adminOf(app, 'CEIP Uno', 'uno@example.com');
+    const course = await courseWith(app, accessToken, '1º Primaria', ['A']);
+    // Un alumno de comedor anterior a US-CONFIG-MEALS_f: la base de datos nunca lo impidió.
+    const legacy = await testPrisma.student.create({
+      data: {
+        id: crypto.randomUUID(),
+        schoolId,
+        courseId: course.id,
+        firstName: 'Antiguo',
+        lastName: 'Sin tipo',
+        cafeteria: true,
+        scholarship: false,
+      },
+    });
+
+    const read = await getStudent(app, accessToken, legacy.id);
+    const listed = await listStudents(app, accessToken);
+    const rejected = await updateStudent(app, accessToken, legacy.id, {
+      firstName: 'Antiguo',
+      lastName: 'Sin tipo',
+      courseId: course.id,
+      cafeteria: true,
+      scholarship: false,
+    });
+
+    expect(read.status).toBe(200);
+    expect(studentOf(read)).toMatchObject({ cafeteria: true, mealType: null });
+    expect(listed.status).toBe(200);
+    expect(rejected.status).toBe(400);
+    expect(errorOf(rejected).details).toEqual([{ field: 'mealTypeId', code: 'REQUIRED' }]);
   });
 
   it('ignores a food type sent as free text', async () => {
@@ -988,6 +1077,7 @@ describe('the meal type of a student against the test database', () => {
 
     const created = await createStudent(app, accessToken, {
       ...baseBody(course),
+      cafeteria: false,
       foodType: 'Vegetariana',
     });
 

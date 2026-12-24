@@ -23,8 +23,8 @@ export type StudentField = (typeof STUDENT_FIELDS)[number];
 
 /**
  * Lo que hay en el formulario. La clase vacía es «sin clase»; el comedor empieza sin elegir (`''`) y
- * se exige elegir; la beca y el tipo de comida solo cuentan con comedor, y el tipo de comida vacío es «Sin
- * tipo de comida».
+ * se exige elegir; la beca solo cuenta con comedor, y el tipo de comida vacío es «Sin tipo de comida»: se
+ * puede elegir con o sin comedor y con comedor es obligatorio.
  */
 export interface StudentFormValues {
   firstName: string;
@@ -70,9 +70,18 @@ export function validateStudentCafeteria(value: string): FieldErrorCode | undefi
   return value === 'yes' || value === 'no' ? undefined : 'INVALID_FORMAT';
 }
 
-/** El tipo de comida es opcional (`''` es «Sin tipo de comida»); si hay valor, debe ser un UUID. */
-export function validateStudentMealType(value: string): FieldErrorCode | undefined {
-  return value === '' || UUID.test(value) ? undefined : 'INVALID_FORMAT';
+/**
+ * El tipo de comida es obligatorio con comedor (US-CONFIG-MEALS_f) y opcional sin él (`''` es «Sin tipo de
+ * comida»); si hay valor, debe ser un UUID, con o sin comedor (US-CONFIG-MEALS_d).
+ */
+export function validateStudentMealType(
+  value: string,
+  required: boolean,
+): FieldErrorCode | undefined {
+  if (value === '') {
+    return required ? 'REQUIRED' : undefined;
+  }
+  return UUID.test(value) ? undefined : 'INVALID_FORMAT';
 }
 
 /** Las observaciones son opcionales; solo se recortan los extremos y tienen un máximo de caracteres. */
@@ -82,8 +91,8 @@ export function validateStudentObservations(value: string): FieldErrorCode | und
 
 /**
  * Valida el formulario como el backend: el nombre y los apellidos con las reglas del registro, el curso
- * y el comedor obligatorios, y el tipo de comida solo si el alumno come en el comedor (si no, se
- * descarta). Devuelve `null` si todo es válido.
+ * y el comedor obligatorios, y el tipo de comida obligatorio con comedor y opcional sin él. Devuelve `null`
+ * si todo es válido.
  */
 export function validateStudent(values: StudentFormValues): StudentErrors | null {
   const errors: StudentErrors = {};
@@ -94,7 +103,7 @@ export function validateStudent(values: StudentFormValues): StudentErrors | null
     classId: validateStudentClass(values.classId),
     cafeteria: validateStudentCafeteria(values.cafeteria),
     scholarship: undefined,
-    mealTypeId: values.cafeteria === 'yes' ? validateStudentMealType(values.mealTypeId) : undefined,
+    mealTypeId: validateStudentMealType(values.mealTypeId, values.cafeteria === 'yes'),
     observations: validateStudentObservations(values.observations),
   };
   for (const field of STUDENT_FIELDS) {

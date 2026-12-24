@@ -24,6 +24,7 @@ const mealTypes: MealType[] = [
     id: '0192f5a0-0000-7000-8000-0000000000f1',
     name: 'Sin gluten',
     color: 'blue',
+    isDefault: false,
     createdAt: '2026-12-19T09:30:00.000Z',
   },
 ];
@@ -65,6 +66,26 @@ describe('useMealTypes', () => {
 
     await waitFor(() => {
       expect(result.current.state.status).toBe('loaded');
+    });
+    expect(list).toHaveBeenCalledOnce();
+  });
+
+  it('does not ask for anything while it is disabled and asks once when it is enabled', async () => {
+    const { result, rerender } = renderHook(({ enabled }) => useMealTypes(enabled), {
+      wrapper: wrapperOf({ strict: true }),
+      initialProps: { enabled: false },
+    });
+    await act(async () => {
+      await Promise.resolve();
+    });
+
+    expect(list).not.toHaveBeenCalled();
+    expect(result.current.state).toEqual({ status: 'loading' });
+
+    rerender({ enabled: true });
+
+    await waitFor(() => {
+      expect(result.current.state).toEqual({ status: 'loaded', mealTypes });
     });
     expect(list).toHaveBeenCalledOnce();
   });

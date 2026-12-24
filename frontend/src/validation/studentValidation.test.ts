@@ -143,11 +143,11 @@ describe('validateStudent cafeteria (shared table of examples with the backend)'
 
 describe('validateStudent mealTypeId (shared table of examples with the backend)', () => {
   const cases = studentFieldCases('mealTypeId');
-  // El tipo de comida solo se valida con comedor: se prueba con «Sí».
+  // La tabla se prueba sin comedor, donde el tipo es opcional (con comedor, `null` es `REQUIRED`).
   const errorOf = (value: unknown) =>
     validateStudent({
       ...VALID,
-      cafeteria: 'yes',
+      cafeteria: 'no',
       mealTypeId: (value as string | undefined) ?? '',
     })?.mealTypeId;
 
@@ -163,8 +163,21 @@ describe('validateStudent mealTypeId (shared table of examples with the backend)
     expect(errorOf(value)).toBe(code);
   });
 
-  it('accepts the empty option, which means no meal type', () => {
+  it('accepts the empty option, which means no meal type, without cafeteria', () => {
     expect(errorOf('')).toBeUndefined();
+  });
+
+  it('requires a meal type with cafeteria (US-CONFIG-MEALS_f)', () => {
+    expect(validateStudent({ ...VALID, cafeteria: 'yes', mealTypeId: '' })).toEqual({
+      mealTypeId: 'REQUIRED',
+    });
+    expect(validateStudent({ ...VALID, cafeteria: 'yes', mealTypeId: MEAL_TYPE_ID })).toBeNull();
+  });
+
+  it('does not require it while the cafeteria is not answered yet', () => {
+    expect(validateStudent({ ...VALID, cafeteria: '', mealTypeId: '' })).toEqual({
+      cafeteria: 'REQUIRED',
+    });
   });
 });
 
@@ -195,8 +208,11 @@ describe('validateStudent', () => {
     expect(validateStudent(VALID)).toBeNull();
   });
 
-  it('does not judge the meal type when the student does not eat at school: it is discarded', () => {
-    expect(validateStudent({ ...VALID, cafeteria: 'no', mealTypeId: 'abc' })).toBeNull();
+  it('judges the format of the meal type also when the student does not eat at school', () => {
+    expect(validateStudent({ ...VALID, cafeteria: 'no', mealTypeId: 'abc' })).toEqual({
+      mealTypeId: 'INVALID_FORMAT',
+    });
+    expect(validateStudent({ ...VALID, cafeteria: 'no', mealTypeId: MEAL_TYPE_ID })).toBeNull();
   });
 
   it('measures the limits in characters, like the backend', () => {
@@ -331,14 +347,20 @@ describe('hasStudentChanges', () => {
     ).toBe(false);
   });
 
-  it('does not count the scholarship or the meal type once the student does not eat at school', () => {
-    // «Sí → No»: lo que se enviaría es lo mismo que un alumno que nunca comió en el comedor.
+  it('does not count the scholarship once the student does not eat at school, but counts the meal type', () => {
+    // «Sí → No»: la beca no se envía, así que no cuenta; el tipo de comida sí (US-CONFIG-MEALS_d).
     expect(
       hasStudentChanges(
-        { ...VALID, cafeteria: 'no', scholarship: false, mealTypeId: '' },
+        { ...VALID, cafeteria: 'no', scholarship: false, mealTypeId: MEAL_TYPE_ID },
         { ...VALID, cafeteria: 'no', scholarship: true, mealTypeId: MEAL_TYPE_ID },
       ),
     ).toBe(false);
+    expect(
+      hasStudentChanges(
+        { ...VALID, cafeteria: 'no', mealTypeId: '' },
+        { ...VALID, cafeteria: 'no', mealTypeId: MEAL_TYPE_ID },
+      ),
+    ).toBe(true);
   });
 
   it('is true when a student with cafeteria stops having it, and false after going back', () => {

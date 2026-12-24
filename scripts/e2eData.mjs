@@ -174,3 +174,49 @@ export async function backdateClasses(connectionString, schoolEmail, createdAt, 
     await client.end();
   }
 }
+
+/**
+ * Crea un alumno con comedor y sin tipo de comida en el colegio del usuario cuyo email se indica, para preparar
+ * en el E2E un alumno anterior a US-CONFIG-MEALS_f: la aplicación ya no deja crear (ni guardar) uno así. Solo
+ * actúa sobre una base de test, con la misma salvaguarda que `cleanE2eData`. Devuelve el id del alumno; falla, sin
+ * crear nada, si el curso no es del colegio de ese usuario.
+ */
+export async function createLegacyStudent(
+  connectionString,
+  {
+    schoolEmail,
+    courseId,
+    classId = null,
+    firstName,
+    lastName,
+    scholarship = false,
+    observations = null,
+  },
+  schema = 'public',
+) {
+  assertTestDatabaseUrl(connectionString);
+  if (!SCHEMA_NAME.test(schema)) {
+    throw new Error(`Salvaguarda del E2E: el nombre de esquema "${schema}" no es válido`);
+  }
+
+  const id = randomUUID();
+  const client = new pg.Client({ connectionString });
+  await client.connect();
+  try {
+    const result = await client.query(
+      `INSERT INTO "${schema}"."students"
+         (id, school_id, course_id, class_id, first_name, last_name, cafeteria, scholarship, observations, updated_at)
+       SELECT $1::uuid, c.school_id, c.id, $4::uuid, $5, $6, true, $7, $8, now()
+       FROM "${schema}"."courses" c
+       JOIN "${schema}"."users" u ON u.school_id = c.school_id
+       WHERE c.id = $2::uuid AND u.email = $3`,
+      [id, courseId, schoolEmail, classId, firstName, lastName, scholarship, observations],
+    );
+    if (result.rowCount === 0) {
+      throw new Error(`El curso no es del colegio del usuario con el email "${schoolEmail}"`);
+    }
+    return id;
+  } finally {
+    await client.end();
+  }
+}

@@ -133,12 +133,20 @@ describe('PrismaStudentRepository', () => {
 
       const created = await repository.create(
         SCHOOL_ID,
-        newStudent('Eva', 'Gil', { cafeteria: true, scholarship: false }),
+        newStudent('Eva', 'Gil', {
+          cafeteria: true,
+          scholarship: false,
+          mealTypeId: VEGETARIANA_ID,
+        }),
         courseId,
         null,
       );
 
-      expect(created).toMatchObject({ cafeteria: true, scholarship: false, mealType: null });
+      expect(created).toMatchObject({
+        cafeteria: true,
+        scholarship: false,
+        mealType: VEGETARIANA,
+      });
     });
 
     it('throws MealTypeNotFound for a meal type of another school and creates nothing', async () => {
@@ -196,17 +204,35 @@ describe('PrismaStudentRepository', () => {
       ).rejects.toBeInstanceOf(CourseNotFound);
     });
 
-    it('ignores the meal type of a student without cafeteria, even one of another school', async () => {
+    it('stores the meal type of a student without cafeteria (US-CONFIG-MEALS_d)', async () => {
       const { courseId } = await createCourse(SCHOOL_ID, '1º Primaria');
 
       const created = await repository.create(
         SCHOOL_ID,
-        newStudent('Juan', 'García', { cafeteria: false, mealTypeId: OTHER_SCHOOL_MEAL_TYPE_ID }),
+        newStudent('Juan', 'García', { cafeteria: false, mealTypeId: VEGETARIANA_ID }),
         courseId,
         null,
       );
 
-      expect(created.mealType).toBeNull();
+      expect(created).toMatchObject({ cafeteria: false, scholarship: null, mealType: VEGETARIANA });
+    });
+
+    it('throws MealTypeNotFound for a meal type of another school also without cafeteria', async () => {
+      const { courseId } = await createCourse(SCHOOL_ID, '1º Primaria');
+
+      await expect(
+        repository.create(
+          SCHOOL_ID,
+          newStudent('Juan', 'García', {
+            cafeteria: false,
+            mealTypeId: OTHER_SCHOOL_MEAL_TYPE_ID,
+          }),
+          courseId,
+          null,
+        ),
+      ).rejects.toBeInstanceOf(MealTypeNotFound);
+
+      await expect(studentCount()).resolves.toBe(0);
     });
 
     it('throws CourseNotFound for a course of another school and creates nothing', async () => {
@@ -480,12 +506,13 @@ describe('PrismaStudentRepository', () => {
       const result = await repository.update(
         SCHOOL_ID,
         student.id,
-        changesFor('Juan', 'García', { observations: null }),
+        changesFor('Juan', 'García', { mealTypeId: undefined, observations: null }),
         first.courseId,
         first.classes[0]?.id ?? null,
       );
 
-      // US-COMEDOR-2: dar de baja del comedor no borra la beca ni el tipo de comida.
+      // US-COMEDOR-2: dar de baja del comedor no borra la beca ni el tipo de comida (si no se envía otro).
+
       expect(result?.after).toMatchObject({
         cafeteria: false,
         scholarship: true,
@@ -506,12 +533,47 @@ describe('PrismaStudentRepository', () => {
       const result = await repository.update(
         SCHOOL_ID,
         student.id,
-        changesFor('Juan', 'García', { cafeteria: true, scholarship: false, mealTypeId: null }),
+        changesFor('Juan', 'García', {
+          cafeteria: true,
+          scholarship: false,
+          mealTypeId: SIN_GLUTEN_ID,
+        }),
         first.courseId,
         first.classes[0]?.id ?? null,
       );
 
-      expect(result?.after).toMatchObject({ cafeteria: true, scholarship: false, mealType: null });
+      expect(result?.after).toMatchObject({
+        cafeteria: true,
+        scholarship: false,
+        mealType: { id: SIN_GLUTEN_ID },
+      });
+    });
+
+    it('changes the meal type of a student without cafeteria, and removes it with null', async () => {
+      const { first, student } = await seedStudent();
+      const classId = first.classes[0]?.id ?? null;
+
+      const changed = await repository.update(
+        SCHOOL_ID,
+        student.id,
+        changesFor('Juan', 'García', { cafeteria: false, mealTypeId: SIN_GLUTEN_ID }),
+        first.courseId,
+        classId,
+      );
+      expect(changed?.after).toMatchObject({
+        cafeteria: false,
+        scholarship: true,
+        mealType: { id: SIN_GLUTEN_ID },
+      });
+
+      const removed = await repository.update(
+        SCHOOL_ID,
+        student.id,
+        changesFor('Juan', 'García', { cafeteria: false, mealTypeId: null }),
+        first.courseId,
+        classId,
+      );
+      expect(removed?.after).toMatchObject({ cafeteria: false, scholarship: true, mealType: null });
     });
 
     it('changes the meal type to another one of the school', async () => {
@@ -552,18 +614,26 @@ describe('PrismaStudentRepository', () => {
       });
     });
 
-    it('ignores a meal type of another school when the student has no cafeteria and keeps the saved one', async () => {
+    it('throws MealTypeNotFound for a meal type of another school also without cafeteria and changes nothing', async () => {
       const { first, student } = await seedStudent();
 
-      const result = await repository.update(
-        SCHOOL_ID,
-        student.id,
-        changesFor('Juan', 'García', { cafeteria: false, mealTypeId: OTHER_SCHOOL_MEAL_TYPE_ID }),
-        first.courseId,
-        first.classes[0]?.id ?? null,
-      );
+      await expect(
+        repository.update(
+          SCHOOL_ID,
+          student.id,
+          changesFor('Juan', 'García', {
+            cafeteria: false,
+            mealTypeId: OTHER_SCHOOL_MEAL_TYPE_ID,
+          }),
+          first.courseId,
+          first.classes[0]?.id ?? null,
+        ),
+      ).rejects.toBeInstanceOf(MealTypeNotFound);
 
-      expect(result?.after).toMatchObject({ cafeteria: false, mealType: VEGETARIANA });
+      await expect(repository.findById(SCHOOL_ID, student.id)).resolves.toMatchObject({
+        cafeteria: true,
+        mealType: VEGETARIANA,
+      });
     });
 
     it('shows the current name and color of the meal type', async () => {

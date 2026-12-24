@@ -3,6 +3,7 @@ import {
   PRESERVED_TABLES as E2E_PRESERVED_TABLES,
   backdateClasses,
   cleanE2eData,
+  createLegacyStudent,
   createUser,
   setUserStatus,
 } from '../../../scripts/e2eData.mjs';
@@ -353,5 +354,86 @@ describe('backdateClasses', () => {
         '2026-08-01T00:00:00Z',
       ),
     ).rejects.toThrow();
+  });
+});
+
+describe('createLegacyStudent', () => {
+  const SCHOOL_ID = '0192f5a0-0000-7000-8000-000000000001';
+  const COURSE_ID = '0192f5a0-0000-7000-8000-0000000000c1';
+  const CLASS_ID = '0192f5a0-0000-7000-8000-0000000000e1';
+
+  async function insertCourse() {
+    await insertSchoolWithAdminSession();
+    await testPrisma.course.create({
+      data: {
+        id: COURSE_ID,
+        schoolId: SCHOOL_ID,
+        name: '1º Primaria',
+        normalizedName: '1º primaria',
+        classes: { create: { id: CLASS_ID, name: 'A', normalizedName: 'a' } },
+      },
+    });
+  }
+
+  it('creates a student with cafeteria and without meal type in the school of that user', async () => {
+    await insertCourse();
+
+    const id = await createLegacyStudent(
+      testDatabaseUrl,
+      {
+        schoolEmail: 'jose@example.com',
+        courseId: COURSE_ID,
+        classId: CLASS_ID,
+        firstName: 'Luis',
+        lastName: 'Abad',
+      },
+      testSchema,
+    );
+
+    const stored = await testPrisma.student.findUniqueOrThrow({ where: { id } });
+    expect(stored).toMatchObject({
+      schoolId: SCHOOL_ID,
+      courseId: COURSE_ID,
+      classId: CLASS_ID,
+      firstName: 'Luis',
+      lastName: 'Abad',
+      cafeteria: true,
+      scholarship: false,
+      mealTypeId: null,
+    });
+  });
+
+  it('creates nothing when the course is not of the school of that user', async () => {
+    await insertCourse();
+
+    await expect(
+      createLegacyStudent(
+        testDatabaseUrl,
+        {
+          schoolEmail: 'otro@example.com',
+          courseId: COURSE_ID,
+          firstName: 'Luis',
+          lastName: 'Abad',
+        },
+        testSchema,
+      ),
+    ).rejects.toThrow(/no es del colegio/u);
+    expect(await testPrisma.student.count()).toBe(0);
+  });
+
+  it('refuses a database whose name does not end in _test and an invalid schema', async () => {
+    const student = {
+      schoolEmail: 'jose@example.com',
+      courseId: COURSE_ID,
+      firstName: 'L',
+      lastName: 'A',
+    };
+
+    await expect(
+      createLegacyStudent('postgresql://u:p@localhost:5432/calendarschool', student),
+    ).rejects.toThrow(/no termina en _test/u);
+    await expect(createLegacyStudent(testDatabaseUrl, student, 'a;b')).rejects.toThrow(
+      /nombre de esquema/u,
+    );
   });
 });

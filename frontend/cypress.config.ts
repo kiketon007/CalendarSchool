@@ -1,6 +1,11 @@
 import { rmSync } from 'node:fs';
 import { defineConfig } from 'cypress';
-import { backdateClasses, createUser, setUserStatus } from '../scripts/e2eData.mjs';
+import {
+  backdateClasses,
+  createLegacyStudent,
+  createUser,
+  setUserStatus,
+} from '../scripts/e2eData.mjs';
 
 // E2E contra el build servido con `vite preview` (puerto 4173), que hace de proxy de `/api`
 // hacia el backend de E2E. El script scripts/e2e.mjs arranca ambos antes de ejecutar Cypress.
@@ -65,6 +70,26 @@ export default defineConfig({
             throw new Error('Falta E2E_DATABASE_URL: ejecuta el E2E con `npm run test:e2e`');
           }
           return backdateClasses(connectionString, schoolEmail, createdAt);
+        },
+        /**
+         * Crea un alumno con comedor y sin tipo de comida en el colegio de `schoolEmail`, para preparar un alumno
+         * anterior a US-CONFIG-MEALS_f (la aplicación ya no deja crearlo). Como `setUserStatus`, solo actúa sobre
+         * bases `*_test`. Devuelve el id del alumno.
+         */
+        createLegacyStudent(student: {
+          schoolEmail: string;
+          courseId: string;
+          classId?: string | null;
+          firstName: string;
+          lastName: string;
+          scholarship?: boolean;
+          observations?: string | null;
+        }) {
+          const connectionString = process.env.E2E_DATABASE_URL;
+          if (!connectionString) {
+            throw new Error('Falta E2E_DATABASE_URL: ejecuta el E2E con `npm run test:e2e`');
+          }
+          return createLegacyStudent(connectionString, student);
         },
       });
     },

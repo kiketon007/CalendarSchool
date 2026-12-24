@@ -50,6 +50,10 @@ const changeColorButton = (name: string) =>
   page().find(`button[aria-label="Cambiar color de ${name}"]`);
 const colorDialog = () => cy.get('[role="dialog"]');
 const colorOption = (name: string) => colorDialog().contains('label', name);
+const VIEWPORTS_FOR_DEFAULT: [number, number][] = [
+  [360, 740],
+  [1280, 800],
+];
 const navigation = () => cy.get(`nav[aria-label="${es.header.navigation}"]`);
 
 function expectNoHorizontalScroll() {
@@ -207,6 +211,125 @@ describe('settings: meal types', () => {
     page().should('contain', es.mealTypes.errors.REQUIRED);
     nameField().should('have.focus');
     cy.get('@createMealType.all').should('have.length', 0);
+  });
+
+  describe('the default meal type (US-CONFIG-MEALS_e)', () => {
+    const defaultButton = (action: 'Marcar' | 'Quitar', name: string) =>
+      page().find(`button[aria-label="${action} ${name} como predeterminado"]`);
+    const defaultBadge = es.mealTypes.default.badge;
+
+    beforeEach(() => {
+      cy.intercept('PATCH', '/api/meal-types/*').as('patchMealType');
+    });
+
+    function addMealTypes(names: string[]) {
+      for (const name of names) {
+        nameField().type(name);
+        addButton().click();
+        cy.wait('@createMealType').its('response.statusCode').should('equal', 201);
+      }
+    }
+
+    it('lets an administrator mark, move and remove the default, which survives a reload', () => {
+      registerViaApi(uniqueAdmin());
+      cy.visit('/configuracion');
+      cy.wait('@listMealTypes');
+      addMealTypes(['Vegetariana', 'Halal']);
+      items().filter(`:contains("${defaultBadge}")`).should('have.length', 0);
+
+      defaultButton('Marcar', 'Vegetariana').click();
+      cy.wait('@patchMealType').then(({ request, response }) => {
+        expect(request.body).to.deep.equal({ isDefault: true });
+        expect(response?.statusCode).to.equal(200);
+      });
+      cy.contains('[role="status"]', '«Vegetariana» es ahora el tipo de comida predeterminado');
+      defaultButton('Quitar', 'Vegetariana').should('have.focus');
+      items()
+        .filter(`:contains("${defaultBadge}")`)
+        .should('have.length', 1)
+        .and('contain', 'Vegetariana');
+
+      defaultButton('Marcar', 'Halal').click();
+      cy.wait('@patchMealType').its('response.statusCode').should('equal', 200);
+      items()
+        .filter(`:contains("${defaultBadge}")`)
+        .should('have.length', 1)
+        .and('contain', 'Halal');
+      defaultButton('Marcar', 'Vegetariana').should('exist');
+
+      cy.reload();
+      cy.wait('@listMealTypes');
+      items()
+        .filter(`:contains("${defaultBadge}")`)
+        .should('have.length', 1)
+        .and('contain', 'Halal');
+
+      defaultButton('Quitar', 'Halal').click();
+      cy.wait('@patchMealType').then(({ request }) => {
+        expect(request.body).to.deep.equal({ isDefault: false });
+      });
+      cy.contains('[role="status"]', '«Halal» ya no es el tipo de comida predeterminado');
+      items().filter(`:contains("${defaultBadge}")`).should('have.length', 0);
+
+      cy.reload();
+      cy.wait('@listMealTypes');
+      items().filter(`:contains("${defaultBadge}")`).should('have.length', 0);
+    });
+
+    it('shows a member the default through the API but does not let them mark it', () => {
+      const admin = uniqueAdmin();
+      registerViaApi(admin);
+      cy.visit('/configuracion');
+      cy.wait('@listMealTypes');
+      addMealTypes(['Vegetariana']);
+      defaultButton('Marcar', 'Vegetariana').click();
+      cy.wait('@patchMealType').its('response.statusCode').should('equal', 200);
+      loginAsMember(admin);
+
+      cy.request({
+        method: 'POST',
+        url: '/api/auth/refresh',
+        headers: { Origin: APP_ORIGIN },
+      }).then((refreshed) => {
+        const headers = {
+          Authorization: `Bearer ${(refreshed.body as { data: { session: { accessToken: string } } }).data.session.accessToken}`,
+        };
+        cy.request({ url: '/api/meal-types', headers }).then((list) => {
+          const { mealTypes } = (
+            list.body as { data: { mealTypes: { id: string; isDefault: boolean }[] } }
+          ).data;
+          expect(mealTypes.map(({ isDefault }) => isDefault)).to.deep.equal([true]);
+          cy.request({
+            method: 'PATCH',
+            url: `/api/meal-types/${mealTypes[0]?.id ?? ''}`,
+            headers,
+            body: { isDefault: false },
+            failOnStatusCode: false,
+          })
+            .its('status')
+            .should('equal', 403);
+        });
+      });
+    });
+
+    VIEWPORTS_FOR_DEFAULT.forEach(([width, height]) => {
+      it(`keeps the buttons at 44 px and no horizontal scrolling at ${String(width)} px with a default marked`, () => {
+        registerViaApi(uniqueAdmin());
+        cy.viewport(width, height);
+        cy.visit('/configuracion');
+        cy.wait('@listMealTypes');
+        const longName = 'a'.repeat(100);
+        addMealTypes([longName]);
+
+        defaultButton('Marcar', longName).invoke('outerHeight').should('be.at.least', 44);
+        defaultButton('Marcar', longName).click();
+        cy.wait('@patchMealType').its('response.statusCode').should('equal', 200);
+
+        items().filter(`:contains("${defaultBadge}")`).should('have.length', 1);
+        defaultButton('Quitar', longName).invoke('outerHeight').should('be.at.least', 44);
+        expectNoHorizontalScroll();
+      });
+    });
   });
 
   it('reaches the page from the card of the home page', () => {

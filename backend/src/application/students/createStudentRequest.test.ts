@@ -14,8 +14,8 @@ const BASE = {
   cafeteria: false,
 };
 
-/** Con comedor, para los campos que solo existen con él. */
-const WITH_CAFETERIA = { ...BASE, cafeteria: true, scholarship: false };
+/** Con comedor, para los campos que solo existen con él: la beca y el tipo de comida son obligatorios. */
+const WITH_CAFETERIA = { ...BASE, cafeteria: true, scholarship: false, mealTypeId: MEAL_TYPE_ID };
 
 const label = (value: unknown) => (JSON.stringify(value) ?? 'undefined').slice(0, 40);
 
@@ -27,7 +27,7 @@ describe('parseCreateStudentRequest', () => {
     ['classId', BASE],
     ['cafeteria', BASE],
     ['scholarship', WITH_CAFETERIA],
-    ['mealTypeId', WITH_CAFETERIA],
+    ['mealTypeId', BASE],
     ['observations', WITH_CAFETERIA],
   ] as const)('%s (shared table)', (field, base) => {
     const cases = studentFieldCases(field);
@@ -36,7 +36,10 @@ describe('parseCreateStudentRequest', () => {
       'accepts the valid example %s',
       (_label, value) => {
         // Con comedor, la beca es obligatoria: el ejemplo `true` del comedor la trae.
-        const extra = field === 'cafeteria' && value === true ? { scholarship: false } : {};
+        const extra =
+          field === 'cafeteria' && value === true
+            ? { scholarship: false, mealTypeId: MEAL_TYPE_ID }
+            : {};
 
         expect(parseCreateStudentRequest({ ...base, [field]: value, ...extra }).success).toBe(true);
       },
@@ -96,7 +99,7 @@ describe('parseCreateStudentRequest', () => {
       });
     });
 
-    it('ignores the scholarship and the meal type of a student without cafeteria', () => {
+    it('ignores the scholarship but keeps the meal type of a student without cafeteria', () => {
       const result = parseCreateStudentRequest({
         ...BASE,
         cafeteria: false,
@@ -106,7 +109,27 @@ describe('parseCreateStudentRequest', () => {
 
       expect(result).toMatchObject({
         success: true,
-        data: { cafeteria: false, scholarship: null, mealTypeId: null },
+        data: { cafeteria: false, scholarship: null, mealTypeId: MEAL_TYPE_ID },
+      });
+    });
+
+    it('requires the meal type with cafeteria, whether it is missing or null', () => {
+      const { mealTypeId: _unused, ...withoutMealType } = WITH_CAFETERIA;
+
+      expect(parseCreateStudentRequest(withoutMealType)).toEqual({
+        success: false,
+        details: [{ field: 'mealTypeId', code: 'REQUIRED' }],
+      });
+      expect(parseCreateStudentRequest({ ...WITH_CAFETERIA, mealTypeId: null })).toEqual({
+        success: false,
+        details: [{ field: 'mealTypeId', code: 'REQUIRED' }],
+      });
+    });
+
+    it('rejects a meal type that is not a UUID also without cafeteria', () => {
+      expect(parseCreateStudentRequest({ ...BASE, mealTypeId: 'abc' })).toEqual({
+        success: false,
+        details: [{ field: 'mealTypeId', code: 'INVALID_FORMAT' }],
       });
     });
 
@@ -136,21 +159,22 @@ describe('parseCreateStudentRequest', () => {
       });
     });
 
-    it('turns blank observations and a null meal type into null', () => {
-      const result = parseCreateStudentRequest({
-        ...WITH_CAFETERIA,
-        mealTypeId: null,
-        observations: '\n  ',
-      });
+    it('turns blank observations into null and a missing or null meal type without cafeteria into null', () => {
+      const result = parseCreateStudentRequest({ ...WITH_CAFETERIA, observations: '\n  ' });
 
-      expect(result).toMatchObject({
+      expect(result).toMatchObject({ success: true, data: { observations: null } });
+      expect(parseCreateStudentRequest({ ...BASE, mealTypeId: null })).toMatchObject({
         success: true,
-        data: { mealTypeId: null, observations: null },
+        data: { mealTypeId: null },
+      });
+      expect(parseCreateStudentRequest(BASE)).toMatchObject({
+        success: true,
+        data: { mealTypeId: null },
       });
     });
 
     it('ignores a food type sent as free text', () => {
-      const result = parseCreateStudentRequest({ ...WITH_CAFETERIA, foodType: 'Vegetariana' });
+      const result = parseCreateStudentRequest({ ...BASE, foodType: 'Vegetariana' });
 
       expect(result).toMatchObject({ success: true, data: { mealTypeId: null } });
       expect(Object.keys((result as { data: object }).data)).not.toContain('foodType');
@@ -219,6 +243,16 @@ describe('parseCreateStudentRequest', () => {
           { field: 'classId', code: 'INVALID_FORMAT' },
           { field: 'cafeteria', code: 'INVALID_FORMAT' },
           { field: 'observations', code: 'INVALID_FORMAT' },
+        ],
+      });
+    });
+
+    it('reports the scholarship before the meal type when both are wrong with cafeteria', () => {
+      expect(parseCreateStudentRequest({ ...BASE, cafeteria: true })).toEqual({
+        success: false,
+        details: [
+          { field: 'scholarship', code: 'REQUIRED' },
+          { field: 'mealTypeId', code: 'REQUIRED' },
         ],
       });
     });

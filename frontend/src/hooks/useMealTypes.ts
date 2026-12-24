@@ -15,8 +15,14 @@ export type MealTypesState =
  * `retry` vuelve a pedirlos tras un fallo y pasa a «cargando»; `refresh` los vuelve a pedir conservando la
  * lista que se ve hasta que llegue la nueva (un tipo que ya no existe). Una respuesta que llega tras
  * desmontar se descarta; si la sesión ya no es válida no hace nada: `AuthenticatedLayout` lleva a `/login`.
+ * Con `enabled` en `false` no pide nada hasta que pase a `true` (carga perezosa: pasar lista solo los necesita al
+ * añadir un alumno, US-COMEDOR-19).
  */
-export function useMealTypes(): { state: MealTypesState; retry: () => void; refresh: () => void } {
+export function useMealTypes(enabled = true): {
+  state: MealTypesState;
+  retry: () => void;
+  refresh: () => void;
+} {
   const { authorizedFetch } = useSession();
   const [state, setState] = useState<MealTypesState>({ status: 'loading' });
   const [attempt, setAttempt] = useState(0);
@@ -31,7 +37,7 @@ export function useMealTypes(): { state: MealTypesState; retry: () => void; refr
   }, []);
 
   useEffect(() => {
-    if (requestedAttempt.current === attempt) {
+    if (!enabled || requestedAttempt.current === attempt) {
       return;
     }
     requestedAttempt.current = attempt;
@@ -50,7 +56,7 @@ export function useMealTypes(): { state: MealTypesState; retry: () => void; refr
           break;
       }
     });
-  }, [attempt, authorizedFetch]);
+  }, [attempt, authorizedFetch, enabled]);
 
   return {
     state,

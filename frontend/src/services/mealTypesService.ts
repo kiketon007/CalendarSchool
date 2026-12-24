@@ -34,7 +34,10 @@ export type CreateMealTypeOutcome =
   | { status: 'unauthenticated' }
   | { status: 'unavailable' };
 
-/** Resultado de cambiar el color de un tipo de comida, ya interpretado por el código de estado y `error.code`. */
+/**
+ * Resultado de cambiar un tipo de comida (su color o si es el predeterminado), ya interpretado por el código de
+ * estado y `error.code`.
+ */
 export type ChangeMealTypeColorOutcome =
   | { status: 'changed'; mealType: MealType }
   /** El servidor rechaza el color (`400 VALIDATION_ERROR`). */
@@ -60,6 +63,7 @@ function isMealType(value: unknown): value is MealType {
     typeof value.name === 'string' &&
     typeof value.color === 'string' &&
     (SUBJECT_COLORS as readonly string[]).includes(value.color) &&
+    typeof value.isDefault === 'boolean' &&
     isDateText(value.createdAt)
   );
 }
@@ -136,6 +140,25 @@ async function interpretChangeColor(response: Response): Promise<ChangeMealTypeC
   return { status: 'unavailable' };
 }
 
+/** `PATCH /api/meal-types/{id}` con lo que cambia (el color o el predeterminado). Nunca rechaza. */
+async function patch(
+  authorizedFetch: AuthorizedFetch,
+  id: string,
+  changes: { color: MealTypeColor } | { isDefault: boolean },
+): Promise<ChangeMealTypeColorOutcome> {
+  try {
+    return await interpretChangeColor(
+      await authorizedFetch(`/api/meal-types/${id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(changes),
+      }),
+    );
+  } catch {
+    return { status: 'unavailable' };
+  }
+}
+
 export const mealTypesService = {
   /** Pide los tipos de comida del colegio con `GET /api/meal-types` (solo el `ADMIN`). Nunca rechaza. */
   async list(authorizedFetch: AuthorizedFetch): Promise<MealTypesOutcome> {
@@ -173,16 +196,18 @@ export const mealTypesService = {
     id: string,
     color: MealTypeColor,
   ): Promise<ChangeMealTypeColorOutcome> {
-    try {
-      return await interpretChangeColor(
-        await authorizedFetch(`/api/meal-types/${id}`, {
-          method: 'PATCH',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ color }),
-        }),
-      );
-    } catch {
-      return { status: 'unavailable' };
-    }
+    return patch(authorizedFetch, id, { color });
+  },
+
+  /**
+   * Marca o desmarca un tipo de comida como el predeterminado del colegio con `PATCH /api/meal-types/{id}`
+   * (solo el `ADMIN`, US-CONFIG-MEALS_e): solo envía `isDefault`. Nunca rechaza.
+   */
+  async setDefault(
+    authorizedFetch: AuthorizedFetch,
+    id: string,
+    isDefault: boolean,
+  ): Promise<ChangeMealTypeColorOutcome> {
+    return patch(authorizedFetch, id, { isDefault });
   },
 };

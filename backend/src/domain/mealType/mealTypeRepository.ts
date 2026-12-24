@@ -12,10 +12,21 @@ export interface NewMealType {
   readonly color: SubjectColor;
 }
 
-/** Resultado de cambiar el color: el tipo tal como quedó y el color que tenía antes. */
-export interface MealTypeColorChange {
+/** Lo que se cambia de un tipo: su color y/o si es el predeterminado del colegio. */
+export interface MealTypeChanges {
+  readonly color?: SubjectColor;
+  readonly isDefault?: boolean;
+}
+
+/**
+ * Resultado de cambiar un tipo: cómo quedó, el color y la marca de predeterminado que tenía antes y el
+ * identificador del otro tipo que dejó de ser el predeterminado, si lo había (`null` si no).
+ */
+export interface MealTypeChange {
   readonly mealType: MealType;
   readonly previousColor: SubjectColor;
+  readonly previousIsDefault: boolean;
+  readonly previousDefaultId: string | null;
 }
 
 /**
@@ -34,13 +45,11 @@ export interface MealTypeRepository {
   listBySchool(schoolId: string): Promise<MealType[]>;
 
   /**
-   * Cambia el color del tipo `id` del colegio. Devuelve `null` si no existe en el colegio (inexistente o de otro
-   * colegio; el identificador ya es un UUID, la presentación descarta los demás) y lanza `MealTypeColorInUse` si otro tipo del colegio ya
-   * usa ese color. Guardar el color que ya tiene no es un error.
+   * Cambia el color y/o el predeterminado del tipo `id` del colegio en una sola transacción. Devuelve `null` si
+   * no existe en el colegio (inexistente o de otro colegio; el identificador ya es un UUID, la presentación
+   * descarta los demás) y lanza `MealTypeColorInUse` si otro tipo del colegio ya usa ese color, sin cambiar
+   * nada. Guardar lo que ya tiene no es un error. Con `isDefault: true`, el tipo que lo era deja de serlo en la
+   * misma transacción: como mucho hay uno por colegio, también ante dos cambios simultáneos.
    */
-  updateColor(
-    schoolId: string,
-    id: string,
-    color: SubjectColor,
-  ): Promise<MealTypeColorChange | null>;
+  update(schoolId: string, id: string, changes: MealTypeChanges): Promise<MealTypeChange | null>;
 }

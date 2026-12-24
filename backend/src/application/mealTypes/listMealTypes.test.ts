@@ -6,7 +6,13 @@ import { DatabaseUnavailable } from '../databaseUnavailable.js';
 import { ListMealTypes } from './listMealTypes.js';
 
 function mealType(id: string, name: string): MealType {
-  return { id, name, color: 'blue', createdAt: new Date('2026-12-19T09:30:00Z') };
+  return {
+    id,
+    name,
+    color: 'blue',
+    isDefault: false,
+    createdAt: new Date('2026-12-19T09:30:00Z'),
+  };
 }
 
 function listWith(mealTypes: MealType[]) {

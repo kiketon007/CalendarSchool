@@ -938,6 +938,7 @@
           "fallback": "The scholarship is not valid"
         },
         "mealTypeId": {
+          "REQUIRED": "Choose the meal type",
           "NOT_FOUND": "That type of meal no longer exists. Choose another",
           "fallback": "The type of meal is not valid"
         },
@@ -1292,6 +1293,19 @@
         "inUse": "Another meal type already uses that color; choose another one",
         "notFound": "This meal type no longer exists",
         "unavailable": "The color could not be changed. Please try again."
+      }
+    },
+    "default": {
+      "badge": "Default",
+      "mark": "Make default",
+      "markFor": "Make {{name}} the default",
+      "unmark": "Remove default",
+      "unmarkFor": "Remove {{name}} as the default",
+      "marked": "“{{name}}” is now the default meal type",
+      "unmarked": "“{{name}}” is no longer the default meal type",
+      "errors": {
+        "unavailable": "The default meal type could not be changed. Please try again",
+        "notFound": "This meal type no longer exists"
       }
     },
     "errors": {
@@ -2113,7 +2127,7 @@
         "count_other": "{{attended}} of {{count}} attendees",
         "empty": "This class has no students who eat at the canteen.",
         "addTitle": "Add a student from the class",
-        "addHelp": "For a student who eats today without a canteen place: counted for today only, their record does not change.",
+        "addHelp": "For a student who eats today without a canteen place: counted for today only, their canteen place does not change.",
         "addLabel": "Student without canteen",
         "addPlaceholder": "Choose a student",
         "addSubmit": "Add to the list",
@@ -2123,7 +2137,18 @@
         "saveError": "Could not save the list. Please try again.",
         "notOpenError": "The day no longer admits a list. The panel has been reloaded.",
         "rejected": "A student is no longer in this class. The panel has been reloaded with the current data.",
-        "forbidden": "You can only take attendance for today."
+        "forbidden": "You can only take attendance for today.",
+        "mealType": {
+          "ask": "{{name}} has the default meal type “{{type}}”. Do you want to change it?",
+          "change": "Change",
+          "changeFor": "Change the meal type of {{name}}",
+          "keep": "Keep",
+          "keepFor": "Keep the meal type of {{name}}",
+          "selectLabel": "Meal type of {{name}}",
+          "none": "No meal type",
+          "loadError": "The meal types could not be loaded.",
+          "retry": "Retry"
+        }
       },
       "unsaved": {
         "title": "Unsaved changes",

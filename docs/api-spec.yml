@@ -2403,10 +2403,12 @@ paths:
                     - id: 0192f5a0-0000-7000-8000-0000000000f1
                       name: Sin gluten
                       color: blue
+                      isDefault: true
                       createdAt: '2026-12-19T09:30:00.000Z'
                     - id: 0192f5a0-0000-7000-8000-0000000000f2
                       name: Vegetariana
                       color: indigo
+                      isDefault: false
                       createdAt: '2026-12-19T09:31:00.000Z'
         '401':
           $ref: '#/components/responses/Unauthorized'
@@ -2470,6 +2472,7 @@ paths:
                     id: 0192f5a0-0000-7000-8000-0000000000f1
                     name: Sin gluten
                     color: blue
+                    isDefault: false
                     createdAt: '2026-12-19T09:30:00.000Z'
         '400':
           $ref: '#/components/responses/ValidationError'
@@ -2510,26 +2513,34 @@ paths:
   /api/meal-types/{id}:
     patch:
       tags: [MealTypes]
-      operationId: changeMealTypeColor
-      summary: Cambia el color de un tipo de comida del colegio
+      operationId: updateMealType
+      summary: Cambia el color o el predeterminado de un tipo de comida del colegio
       security:
         - bearerAuth: []
       description: |
-        Cambia el color del tipo de comida `id` del colegio de la persona que hace la petición. **Solo
-        para el rol `ADMIN`**: un `MEMBER` recibe `403 FORBIDDEN` sin que se valide el cuerpo ni se
-        cambie nada. Se autentica con el access token y no exige la cabecera `Origin`. Solo se cambia el
-        color: el nombre no es editable y cualquier otra propiedad del cuerpo se ignora.
+        Cambia el color y/o el predeterminado del tipo de comida `id` del colegio de la persona que hace
+        la petición. **Solo para el rol `ADMIN`**: un `MEMBER` recibe `403 FORBIDDEN` sin que se valide
+        el cuerpo ni se cambie nada. Se autentica con el access token y no exige la cabecera `Origin`.
+        Solo se cambian `color` e `isDefault`: el nombre no es editable y cualquier otra propiedad del
+        cuerpo se ignora. Si vienen los dos, se aplican en la misma transacción.
 
         **Color.** Una clave de la paleta `SubjectColor`. Es único por colegio: si otro tipo del
         colegio ya lo usa, responde `409 MEAL_TYPE_COLOR_IN_USE` y no cambia nada, también si dos
         cambios al mismo color llegan a la vez (lo garantiza un índice único de la base de datos).
         Es idempotente: guardar el color que el tipo ya tiene responde `200`.
 
+        **Predeterminado.** `isDefault: true` hace de este tipo el predeterminado del colegio y quita la
+        marca al que lo era (como mucho hay uno por colegio, lo garantiza un índice único parcial);
+        `isDefault: false` lo quita y el colegio puede quedarse sin predeterminado. Los dos son
+        idempotentes. No cambia el tipo de ningún alumno: solo es la propuesta que hacen el formulario del
+        alumno y pasar lista.
+
         Un `id` que no es un UUID, que no existe o que es de otro colegio responde `404` igual, sin
         distinguir el caso.
 
-        Errores de campo (`400`): `color` (`REQUIRED` si falta o es `null`, `INVALID_FORMAT` si no es
-        una cadena de la paleta).
+        Errores de campo (`400`): el cuerpo debe llevar `color` o `isDefault`; si no lleva ninguno (un
+        `color` `null` cuenta como ausente), `color` `REQUIRED`. `color` (`INVALID_FORMAT` si no es una
+        cadena de la paleta) e `isDefault` (`INVALID_FORMAT` si no es un booleano, tampoco `null`).
       parameters:
         - $ref: '#/components/parameters/MealTypeId'
       requestBody:
@@ -2537,9 +2548,10 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/ChangeMealTypeColorRequest'
+              $ref: '#/components/schemas/UpdateMealTypeRequest'
             example:
               color: orange
+              isDefault: true
       responses:
         '200':
           description: Tipo de comida con su color tal como quedó guardado
@@ -2557,6 +2569,7 @@ paths:
                     id: 0192f5a0-0000-7000-8000-0000000000f1
                     name: Sin gluten
                     color: orange
+                    isDefault: false
                     createdAt: '2026-12-19T09:30:00.000Z'
         '400':
           $ref: '#/components/responses/ValidationError'
@@ -3392,10 +3405,10 @@ paths:
         **Reglas.** El nombre y el apellido tienen de 1 a 100 caracteres tras recortar los espacios (los
         repetidos se colapsan) y las mismas reglas que el registro; no hay unicidad. `courseId` es
         obligatorio y `classId`, si viene, es opcional. `cafeteria` (si come en el comedor) es
-        obligatorio. Con `cafeteria: true`, `scholarship` (beca de comedor) es obligatorio; con
-        `cafeteria: false`, `scholarship` y `mealTypeId` se ignoran sin error y el alumno nuevo los guarda
-        como `null`. `mealTypeId` es el UUID de un tipo del catálogo de tipos de comida del colegio
-        (`GET /api/meal-types`) o `null` si no tiene; `observations` tiene como máximo 5000 caracteres,
+        obligatorio. Con `cafeteria: true`, `scholarship` (beca de comedor) y `mealTypeId` son
+        obligatorios; con `cafeteria: false`, `scholarship` se ignora sin error y el alumno nuevo la guarda
+        como `null`, y `mealTypeId` es opcional. `mealTypeId` es el UUID de un tipo del catálogo de tipos
+        de comida del colegio (`GET /api/meal-types`) o `null` si no tiene; `observations` tiene como máximo 5000 caracteres,
         tras recortar los extremos, y vacías equivalen a `null`. Una propiedad `foodType` del cuerpo se
         ignora.
 
@@ -3409,9 +3422,10 @@ paths:
         los casos). Un borrado simultáneo del curso no puede dejar al alumno con un curso o una clase
         inexistentes.
 
-        **Tipo de comida.** Con `cafeteria: true`, un `mealTypeId` que no es de un tipo del colegio
+        **Tipo de comida.** Con o sin comedor, un `mealTypeId` que no es de un tipo del colegio
         (inexistente o de otro colegio, sin distinguir los casos) es un `400` con `mealTypeId` y
-        `NOT_FOUND`; uno que no es un UUID, `INVALID_FORMAT`. Con `cafeteria: false` no se comprueba.
+        `NOT_FOUND`; uno que no es un UUID, `INVALID_FORMAT`. Con `cafeteria: true`, que falte o sea `null`
+        es `REQUIRED` (los alumnos de comedor anteriores a esta regla siguen sin tipo hasta que se editen).
       requestBody:
         required: true
         content:
@@ -3581,12 +3595,13 @@ paths:
         identificador que no es un UUID responde `404` sin cambiar nada. Gana el último guardado: no hay
         control de versión.
 
-        **Reglas.** Las mismas que `POST /api/students`. Lo que falta o es `null` (`classId`, `mealTypeId`,
-        `observations`) deja el campo vacío: no significa «no tocar». Con `cafeteria: false`, la beca y el
-        tipo de comida del cuerpo se ignoran, también un `mealTypeId` inexistente o de otro colegio, y se
-        conservan los que el alumno ya tenía guardados (dar de baja a un alumno del comedor no borra su
-        beca ni su tipo de comida). Con comedor, un `mealTypeId` que no es del colegio es un `400` con
-        `mealTypeId` y `NOT_FOUND`.
+        **Reglas.** Las mismas que `POST /api/students`. Lo que falta o es `null` (`classId`,
+        `observations`) deja el campo vacío: no significa «no tocar». Con `cafeteria: false`, la beca del
+        cuerpo se ignora y se conserva la que el alumno ya tenía guardada, y un `mealTypeId` ausente
+        conserva el tipo guardado, mientras que `null` lo quita y un UUID lo cambia (dar de baja a un
+        alumno del comedor no borra su beca ni su tipo de comida). Con o sin comedor, un `mealTypeId` que
+        no es del colegio es un `400` con `mealTypeId` y `NOT_FOUND`; con comedor, que falte o sea `null`
+        es `REQUIRED`.
 
         **Curso y clase.** El curso debe ser del colegio y la clase, si se indica, de ese curso (`400` con
         `NOT_FOUND` en `courseId` o `classId`, sin distinguir los casos). Un alumno sin curso (se borró el
@@ -5795,7 +5810,10 @@ paths:
         UUID, `DUPLICATE` si se repite el alumno, `NOT_FOUND` si no es un alumno de la clase ni tiene fila
         en la lista), `changes[<i>].attended` (`REQUIRED`, `INVALID_FORMAT`) y `removals[<i>]` con
         `NOT_ALLOWED` si el alumno no es uno «añadido» de la lista. Una fila nueva de un alumno sin comedor
-        queda como «añadida» y no cambia su ficha.
+        queda como «añadida» y no cambia su ficha, salvo que el cambio lleve `mealTypeId` (US-COMEDOR-19):
+        entonces el tipo se guarda en su ficha, en la misma transacción, y `changes[<i>].mealTypeId` da
+        `INVALID_FORMAT` si no es un UUID, `NOT_ALLOWED` si el alumno no queda «añadido» y `NOT_FOUND` si
+        el tipo no es del colegio.
       requestBody:
         required: true
         content:
@@ -6346,8 +6364,9 @@ components:
         mealTypeId:
           description: |
             Tipo de comida del alumno: el identificador de un tipo del catálogo del colegio
-            (`GET /api/meal-types`), o `null` si no tiene. Dato sensible. Con `cafeteria: false` se ignora
-            (en la edición se conserva el guardado). Con comedor, uno que no es del colegio es un `400`
+            (`GET /api/meal-types`), o `null` si no tiene. Dato sensible. Obligatorio con
+            `cafeteria: true` (`REQUIRED`); opcional con `cafeteria: false`, donde un valor se guarda y,
+            en la edición, un valor ausente conserva el guardado. Uno que no es del colegio es un `400`
             `NOT_FOUND`
           anyOf:
             - type: 'null'
@@ -6363,8 +6382,8 @@ components:
     UpdateStudentRequest:
       description: |
         Estado final de un alumno: los mismos campos y reglas que `CreateStudentRequest`. Lo que falta o
-        es `null` (`classId`, `mealTypeId` con comedor, `observations`) deja el campo vacío; con
-        `cafeteria: false` se conservan la beca y el tipo de comida guardados.
+        es `null` (`classId`, `observations`) deja el campo vacío; con `cafeteria: false` se conserva la
+        beca guardada y también el tipo de comida si `mealTypeId` falta.
       allOf:
         - $ref: '#/components/schemas/CreateStudentRequest'
     StudentSummary:
@@ -8750,7 +8769,7 @@ components:
                 $ref: '#/components/schemas/Subject'
     MealType:
       type: object
-      required: [id, name, color, createdAt]
+      required: [id, name, color, isDefault, createdAt]
       additionalProperties: false
       description: Tipo de comida del colegio. El colegio y el nombre normalizado no viajan en la respuesta.
       properties:
@@ -8767,6 +8786,12 @@ components:
             Color del tipo de comida, de la misma paleta cerrada de 12 que las asignaturas. A diferencia
             de las asignaturas, **es único por colegio** (por eso un colegio tiene como mucho 12 tipos).
             Lo asigna el servidor al dar de alta el tipo y se cambia con `PATCH /api/meal-types/{id}`.
+        isDefault:
+          type: boolean
+          description: |
+            Si es el tipo de comida predeterminado del colegio: como mucho uno lo es. El formulario del
+            alumno lo propone al elegir comedor y pasar lista lo ofrece al añadir a un alumno sin comedor.
+            Un tipo nuevo nace con `false`; se cambia con `PATCH /api/meal-types/{id}`
         createdAt:
           type: string
           format: date-time
@@ -8781,14 +8806,17 @@ components:
             Nombre del tipo de comida. Se limpia antes de validarlo (de 1 a 100 caracteres, sin
             caracteres de control). Único en el colegio sin distinguir mayúsculas y distinguiendo las tildes
           example: Sin gluten
-    ChangeMealTypeColorRequest:
+    UpdateMealTypeRequest:
       type: object
-      required: [color]
       additionalProperties: true
-      description: Solo se lee `color`; cualquier otra propiedad se ignora.
+      description: |
+        Se leen `color` e `isDefault`; cualquier otra propiedad se ignora. Debe venir al menos uno.
       properties:
         color:
           $ref: '#/components/schemas/SubjectColor'
+        isDefault:
+          type: boolean
+          description: '`true` lo hace el predeterminado del colegio (y quita la marca al anterior); `false` la quita'
     MealTypeResponse:
       type: object
       required: [success, data]
@@ -9442,6 +9470,14 @@ components:
                 format: uuid
               attended:
                 type: boolean
+              mealTypeId:
+                type: string
+                format: uuid
+                description: |
+                  Tipo de comida que se asigna a la ficha del alumno (US-COMEDOR-19). Solo se admite para un
+                  alumno que queda «añadido» (sin comedor): para otro, `NOT_ALLOWED`. Un tipo que no es del
+                  colegio es `NOT_FOUND`. Se guarda en la misma transacción que la lista y no cambia
+                  `cafeteria`. Dato sensible
         removals:
           type: array
           maxItems: 200

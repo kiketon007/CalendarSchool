@@ -32,7 +32,7 @@ import type { CreateCalendar } from './application/calendars/createCalendar.js';
 import type { GetCalendar } from './application/calendars/getCalendar.js';
 import type { ListCalendars } from './application/calendars/listCalendars.js';
 import type { UpdateCalendar } from './application/calendars/updateCalendar.js';
-import type { ChangeMealTypeColor } from './application/mealTypes/changeMealTypeColor.js';
+import type { UpdateMealType } from './application/mealTypes/updateMealType.js';
 import type { CreateMealType } from './application/mealTypes/createMealType.js';
 import type { ListMealTypes } from './application/mealTypes/listMealTypes.js';
 import type { CreateSubject } from './application/subjects/createSubject.js';
@@ -173,7 +173,7 @@ export interface AppDependencies {
   listSubjects: Pick<ListSubjects, 'execute'>;
   createMealType: Pick<CreateMealType, 'execute'>;
   listMealTypes: Pick<ListMealTypes, 'execute'>;
-  changeMealTypeColor: Pick<ChangeMealTypeColor, 'execute'>;
+  updateMealType: Pick<UpdateMealType, 'execute'>;
   listConstraints: Pick<ListConstraints, 'execute'>;
   getScheduleReadiness: Pick<GetScheduleReadiness, 'execute'>;
   startGeneration: Pick<StartGeneration, 'execute'>;
@@ -279,7 +279,7 @@ export function createApp({
   listSubjects,
   createMealType,
   listMealTypes,
-  changeMealTypeColor,
+  updateMealType,
   listConstraints,
   getScheduleReadiness,
   startGeneration,
@@ -494,7 +494,7 @@ export function createApp({
       authenticateRequest,
       createMealType,
       listMealTypes,
-      changeMealTypeColor,
+      updateMealType,
       logger,
     }),
   );

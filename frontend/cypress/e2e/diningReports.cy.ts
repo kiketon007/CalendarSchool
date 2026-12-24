@@ -71,6 +71,8 @@ interface World {
   zoe: string;
   /** La cabecera con el access token del administrador, para preparar más datos por la API. */
   headers: { Authorization: string };
+  /** El email del administrador: las tareas de Cypress que preparan datos lo usan para dar con el colegio. */
+  schoolEmail: string;
 }
 
 /**
@@ -95,25 +97,18 @@ function seedSchool(admin: TestAdmin, use: (world: World) => void) {
           courseResponse.body as { data: { course: { id: string; classes: { id: string }[] } } }
         ).data.course;
         const [classA = '', classB = ''] = course.classes.map(({ id }) => id);
+        // Alumnos con comedor y sin tipo de comida, anteriores a US-CONFIG-MEALS_f: la aplicación ya no deja
+        // crearlos, así que los da la tarea `createLegacyStudent` (sin tocar el catálogo ni sus colores).
         const student = (firstName: string, lastName: string, classId: string) =>
           cy
-            .request({
-              method: 'POST',
-              url: '/api/students',
-              headers,
-              body: {
-                firstName,
-                lastName,
-                courseId: course.id,
-                classId,
-                cafeteria: true,
-                scholarship: false,
-              },
+            .task('createLegacyStudent', {
+              schoolEmail: admin.email,
+              courseId: course.id,
+              classId,
+              firstName,
+              lastName,
             })
-            .then(
-              (response) =>
-                (response.body as { data: { student: { id: string } } }).data.student.id,
-            );
+            .then((id) => id as string);
         student('Ana', 'Zapata', classA).then((ana) =>
           student('Luis', 'Abad', classA).then((luis) =>
             student('Zoe', 'López', classB).then((zoe) => {
@@ -158,6 +153,7 @@ function seedSchool(admin: TestAdmin, use: (world: World) => void) {
                   classB,
                   zoe,
                   headers,
+                  schoolEmail: admin.email,
                 });
               });
             }),
@@ -576,7 +572,11 @@ describe('dining reports', () => {
      * Cuatro alumnos de la clase A que asisten el día sin listas: dos con «Vegetariana», uno con «Sin gluten» y
      * uno sin tipo. Los colores los asigna el servidor, el primero libre: «Vegetariana» azul y «Sin gluten» índigo.
      */
-    function seedMealTypes({ classA, courseId, headers }: World, day: string, use: () => void) {
+    function seedMealTypes(
+      { classA, courseId, headers, schoolEmail }: World,
+      day: string,
+      use: () => void,
+    ) {
       const create = (name: string) =>
         cy
           .request({ method: 'POST', url: '/api/meal-types', headers, body: { name } })
@@ -585,24 +585,36 @@ describe('dining reports', () => {
               (response.body as { data: { mealType: { id: string } } }).data.mealType.id,
           );
       const student = (firstName: string, mealTypeId: string | null) =>
-        cy
-          .request({
-            method: 'POST',
-            url: '/api/students',
-            headers,
-            body: {
-              firstName,
-              lastName: 'Tipo',
-              courseId,
-              classId: classA,
-              cafeteria: true,
-              scholarship: false,
-              mealTypeId,
-            },
-          })
-          .then(
-            (response) => (response.body as { data: { student: { id: string } } }).data.student.id,
-          );
+        mealTypeId === null
+          ? // Sin tipo: un alumno de comedor anterior a US-CONFIG-MEALS_f, que la aplicación ya no deja crear.
+            cy
+              .task('createLegacyStudent', {
+                schoolEmail,
+                courseId,
+                classId: classA,
+                firstName,
+                lastName: 'Tipo',
+              })
+              .then((id) => id as string)
+          : cy
+              .request({
+                method: 'POST',
+                url: '/api/students',
+                headers,
+                body: {
+                  firstName,
+                  lastName: 'Tipo',
+                  courseId,
+                  classId: classA,
+                  cafeteria: true,
+                  scholarship: false,
+                  mealTypeId,
+                },
+              })
+              .then(
+                (response) =>
+                  (response.body as { data: { student: { id: string } } }).data.student.id,
+              );
       create('Vegetariana').then((vegetarian) =>
         create('Sin gluten').then((glutenFree) =>
           student('Vera', vegetarian).then((vera) =>

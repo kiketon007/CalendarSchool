@@ -54,9 +54,10 @@ describe('PrismaMealTypeRepository', () => {
         id: input.id,
         name: 'Sin gluten',
         color: 'green',
+        isDefault: false,
         createdAt: expect.any(Date),
       });
-      expect(Object.keys(stored).sort()).toEqual(['color', 'createdAt', 'id', 'name']);
+      expect(Object.keys(stored).sort()).toEqual(['color', 'createdAt', 'id', 'isDefault', 'name']);
       expect(
         await testPrisma.mealType.findUniqueOrThrow({ where: { id: input.id } }),
       ).toMatchObject({
@@ -175,19 +176,33 @@ describe('PrismaMealTypeRepository', () => {
 
       const [mealType] = await repository.listBySchool(SCHOOL_ID);
 
-      expect(Object.keys(mealType ?? {}).sort()).toEqual(['color', 'createdAt', 'id', 'name']);
+      expect(Object.keys(mealType ?? {}).sort()).toEqual([
+        'color',
+        'createdAt',
+        'id',
+        'isDefault',
+        'name',
+      ]);
     });
   });
 
-  describe('updateColor', () => {
+  describe('update', () => {
     it('changes the color and returns the type with the previous color', async () => {
       const halal = await repository.create(SCHOOL_ID, newMealType('Halal', 'blue'));
 
-      const change = await repository.updateColor(SCHOOL_ID, halal.id, 'orange');
+      const change = await repository.update(SCHOOL_ID, halal.id, { color: 'orange' });
 
       expect(change).toEqual({
-        mealType: { id: halal.id, name: 'Halal', color: 'orange', createdAt: halal.createdAt },
+        mealType: {
+          id: halal.id,
+          name: 'Halal',
+          color: 'orange',
+          isDefault: false,
+          createdAt: halal.createdAt,
+        },
         previousColor: 'blue',
+        previousIsDefault: false,
+        previousDefaultId: null,
       });
       expect((await testPrisma.mealType.findUniqueOrThrow({ where: { id: halal.id } })).color).toBe(
         'orange',
@@ -198,7 +213,7 @@ describe('PrismaMealTypeRepository', () => {
       const halal = await repository.create(SCHOOL_ID, newMealType('Halal', 'blue'));
       const vegetarian = await repository.create(SCHOOL_ID, newMealType('Vegetariana', 'indigo'));
 
-      await repository.updateColor(SCHOOL_ID, halal.id, 'orange');
+      await repository.update(SCHOOL_ID, halal.id, { color: 'orange' });
 
       expect(
         await testPrisma.mealType.findUniqueOrThrow({ where: { id: vegetarian.id } }),
@@ -211,7 +226,7 @@ describe('PrismaMealTypeRepository', () => {
     it('accepts the color the type already has', async () => {
       const halal = await repository.create(SCHOOL_ID, newMealType('Halal', 'blue'));
 
-      const change = await repository.updateColor(SCHOOL_ID, halal.id, 'blue');
+      const change = await repository.update(SCHOOL_ID, halal.id, { color: 'blue' });
 
       expect(change?.previousColor).toBe('blue');
       expect(change?.mealType.color).toBe('blue');
@@ -221,9 +236,9 @@ describe('PrismaMealTypeRepository', () => {
       const halal = await repository.create(SCHOOL_ID, newMealType('Halal', 'blue'));
       await repository.create(SCHOOL_ID, newMealType('Vegetariana', 'orange'));
 
-      await expect(repository.updateColor(SCHOOL_ID, halal.id, 'orange')).rejects.toBeInstanceOf(
-        MealTypeColorInUse,
-      );
+      await expect(
+        repository.update(SCHOOL_ID, halal.id, { color: 'orange' }),
+      ).rejects.toBeInstanceOf(MealTypeColorInUse);
 
       expect((await testPrisma.mealType.findUniqueOrThrow({ where: { id: halal.id } })).color).toBe(
         'blue',
@@ -234,19 +249,19 @@ describe('PrismaMealTypeRepository', () => {
       const halal = await repository.create(SCHOOL_ID, newMealType('Halal', 'blue'));
       await repository.create(OTHER_SCHOOL_ID, newMealType('Vegetariana', 'orange'));
 
-      const change = await repository.updateColor(SCHOOL_ID, halal.id, 'orange');
+      const change = await repository.update(SCHOOL_ID, halal.id, { color: 'orange' });
 
       expect(change?.mealType.color).toBe('orange');
     });
 
     it('returns null for a type that does not exist', async () => {
-      expect(await repository.updateColor(SCHOOL_ID, UNKNOWN_ID, 'orange')).toBeNull();
+      expect(await repository.update(SCHOOL_ID, UNKNOWN_ID, { color: 'orange' })).toBeNull();
     });
 
     it('returns null for a type of another school and changes nothing', async () => {
       const foreign = await repository.create(OTHER_SCHOOL_ID, newMealType('Halal', 'blue'));
 
-      expect(await repository.updateColor(SCHOOL_ID, foreign.id, 'orange')).toBeNull();
+      expect(await repository.update(SCHOOL_ID, foreign.id, { color: 'orange' })).toBeNull();
 
       expect(
         (await testPrisma.mealType.findUniqueOrThrow({ where: { id: foreign.id } })).color,
@@ -258,8 +273,8 @@ describe('PrismaMealTypeRepository', () => {
       const vegetarian = await repository.create(SCHOOL_ID, newMealType('Vegetariana', 'indigo'));
 
       const results = await Promise.allSettled([
-        repository.updateColor(SCHOOL_ID, halal.id, 'orange'),
-        repository.updateColor(SCHOOL_ID, vegetarian.id, 'orange'),
+        repository.update(SCHOOL_ID, halal.id, { color: 'orange' }),
+        repository.update(SCHOOL_ID, vegetarian.id, { color: 'orange' }),
       ]);
 
       expect(results.map(({ status }) => status).sort()).toEqual(['fulfilled', 'rejected']);
@@ -268,6 +283,124 @@ describe('PrismaMealTypeRepository', () => {
       expect(
         await testPrisma.mealType.count({ where: { schoolId: SCHOOL_ID, color: 'orange' } }),
       ).toBe(1);
+    });
+
+    describe('the default type (US-CONFIG-MEALS_e)', () => {
+      const defaultIds = async (schoolId: string) =>
+        (await testPrisma.mealType.findMany({ where: { schoolId, isDefault: true } })).map(
+          ({ id }) => id,
+        );
+
+      it('creates every type without the default mark', async () => {
+        const halal = await repository.create(SCHOOL_ID, newMealType('Halal', 'blue'));
+
+        expect(halal.isDefault).toBe(false);
+        expect((await repository.listBySchool(SCHOOL_ID))[0]?.isDefault).toBe(false);
+      });
+
+      it('marks a type as the default', async () => {
+        const halal = await repository.create(SCHOOL_ID, newMealType('Halal', 'blue'));
+
+        const change = await repository.update(SCHOOL_ID, halal.id, { isDefault: true });
+
+        expect(change).toMatchObject({
+          mealType: { id: halal.id, isDefault: true, color: 'blue' },
+          previousIsDefault: false,
+          previousDefaultId: null,
+        });
+        await expect(defaultIds(SCHOOL_ID)).resolves.toEqual([halal.id]);
+      });
+
+      it('moves the mark from the previous default and reports which one it was', async () => {
+        const halal = await repository.create(SCHOOL_ID, newMealType('Halal', 'blue'));
+        const vegetarian = await repository.create(SCHOOL_ID, newMealType('Vegetariana', 'indigo'));
+        await repository.update(SCHOOL_ID, halal.id, { isDefault: true });
+
+        const change = await repository.update(SCHOOL_ID, vegetarian.id, { isDefault: true });
+
+        expect(change?.previousDefaultId).toBe(halal.id);
+        expect(change?.previousIsDefault).toBe(false);
+        await expect(defaultIds(SCHOOL_ID)).resolves.toEqual([vegetarian.id]);
+      });
+
+      it('removes the mark and leaves the school without a default', async () => {
+        const halal = await repository.create(SCHOOL_ID, newMealType('Halal', 'blue'));
+        await repository.update(SCHOOL_ID, halal.id, { isDefault: true });
+
+        const change = await repository.update(SCHOOL_ID, halal.id, { isDefault: false });
+
+        expect(change).toMatchObject({
+          mealType: { isDefault: false },
+          previousIsDefault: true,
+          previousDefaultId: null,
+        });
+        await expect(defaultIds(SCHOOL_ID)).resolves.toEqual([]);
+      });
+
+      it('is idempotent when the type already is the default', async () => {
+        const halal = await repository.create(SCHOOL_ID, newMealType('Halal', 'blue'));
+        await repository.update(SCHOOL_ID, halal.id, { isDefault: true });
+
+        const change = await repository.update(SCHOOL_ID, halal.id, { isDefault: true });
+
+        expect(change).toMatchObject({ previousIsDefault: true, previousDefaultId: null });
+        await expect(defaultIds(SCHOOL_ID)).resolves.toEqual([halal.id]);
+      });
+
+      it('changes the color and the default together, or neither when the color is in use', async () => {
+        const halal = await repository.create(SCHOOL_ID, newMealType('Halal', 'blue'));
+        await repository.create(SCHOOL_ID, newMealType('Vegetariana', 'orange'));
+
+        await expect(
+          repository.update(SCHOOL_ID, halal.id, { color: 'orange', isDefault: true }),
+        ).rejects.toBeInstanceOf(MealTypeColorInUse);
+        await expect(defaultIds(SCHOOL_ID)).resolves.toEqual([]);
+
+        const change = await repository.update(SCHOOL_ID, halal.id, {
+          color: 'red',
+          isDefault: true,
+        });
+        expect(change?.mealType).toMatchObject({ color: 'red', isDefault: true });
+      });
+
+      it('keeps the previous default when the new one fails because of its color', async () => {
+        const halal = await repository.create(SCHOOL_ID, newMealType('Halal', 'blue'));
+        const vegetarian = await repository.create(SCHOOL_ID, newMealType('Vegetariana', 'indigo'));
+        await repository.update(SCHOOL_ID, halal.id, { isDefault: true });
+
+        await expect(
+          repository.update(SCHOOL_ID, vegetarian.id, { color: 'blue', isDefault: true }),
+        ).rejects.toBeInstanceOf(MealTypeColorInUse);
+
+        await expect(defaultIds(SCHOOL_ID)).resolves.toEqual([halal.id]);
+      });
+
+      it('does not change the default of another school', async () => {
+        const mine = await repository.create(SCHOOL_ID, newMealType('Halal', 'blue'));
+        const foreign = await repository.create(OTHER_SCHOOL_ID, newMealType('Halal', 'blue'));
+        await repository.update(OTHER_SCHOOL_ID, foreign.id, { isDefault: true });
+
+        await repository.update(SCHOOL_ID, mine.id, { isDefault: true });
+
+        await expect(defaultIds(OTHER_SCHOOL_ID)).resolves.toEqual([foreign.id]);
+        await expect(
+          repository.update(SCHOOL_ID, foreign.id, { isDefault: false }),
+        ).resolves.toBeNull();
+        await expect(defaultIds(OTHER_SCHOOL_ID)).resolves.toEqual([foreign.id]);
+      });
+
+      it('leaves a single default when two types are marked at the same time', async () => {
+        const halal = await repository.create(SCHOOL_ID, newMealType('Halal', 'blue'));
+        const vegetarian = await repository.create(SCHOOL_ID, newMealType('Vegetariana', 'indigo'));
+
+        const results = await Promise.all([
+          repository.update(SCHOOL_ID, halal.id, { isDefault: true }),
+          repository.update(SCHOOL_ID, vegetarian.id, { isDefault: true }),
+        ]);
+
+        expect(results.every((result) => result !== null)).toBe(true);
+        await expect(defaultIds(SCHOOL_ID)).resolves.toHaveLength(1);
+      });
     });
   });
 
@@ -291,9 +424,9 @@ describe('PrismaMealTypeRepository', () => {
           unreachableRepository.listBySchool(SCHOOL_ID),
       ],
       [
-        'updateColor',
+        'update',
         (unreachableRepository: PrismaMealTypeRepository) =>
-          unreachableRepository.updateColor(SCHOOL_ID, UNKNOWN_ID, 'orange'),
+          unreachableRepository.update(SCHOOL_ID, UNKNOWN_ID, { color: 'orange' }),
       ],
     ])('%s throws DatabaseUnavailable', async (_name, operation) => {
       const { prisma, repository: unreachableRepository } = unreachable();

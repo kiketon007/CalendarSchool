@@ -31,6 +31,7 @@ describe('planAttendanceSave', () => {
         { studentId: PABLO, attended: true, added: true },
       ],
       removals: [],
+      mealTypeUpdates: [],
     });
   });
 
@@ -81,7 +82,12 @@ describe('planAttendanceSave', () => {
       rows: new Map([[PABLO, { added: true }]]),
     });
 
-    expect(plan).toEqual({ success: true, upserts: [], removals: [PABLO] });
+    expect(plan).toEqual({
+      success: true,
+      upserts: [],
+      removals: [PABLO],
+      mealTypeUpdates: [],
+    });
   });
 
   it('rejects removing a student who is not an added row with NOT_ALLOWED', () => {
@@ -118,6 +124,83 @@ describe('planAttendanceSave', () => {
   it('accepts an empty save, which creates an empty list', () => {
     expect(
       planAttendanceSave({ changes: [], removals: [], classStudents, rows: new Map() }),
-    ).toEqual({ success: true, upserts: [], removals: [] });
+    ).toEqual({ success: true, upserts: [], removals: [], mealTypeUpdates: [] });
+  });
+
+  describe('the meal type of an added student (US-COMEDOR-19)', () => {
+    const MEAL_TYPE = 'vegetariana';
+
+    it('plans the update, with the position of its change, for a new row of a student without dining', () => {
+      const plan = planAttendanceSave({
+        changes: [
+          { studentId: ANA, attended: true },
+          { studentId: PABLO, attended: true, mealTypeId: MEAL_TYPE },
+        ],
+        removals: [],
+        classStudents,
+        rows: new Map(),
+      });
+
+      expect(plan).toMatchObject({
+        success: true,
+        mealTypeUpdates: [{ changeIndex: 1, studentId: PABLO, mealTypeId: MEAL_TYPE }],
+      });
+    });
+
+    it('plans it for a row that already was added', () => {
+      const plan = planAttendanceSave({
+        changes: [{ studentId: PABLO, attended: false, mealTypeId: MEAL_TYPE }],
+        removals: [],
+        classStudents,
+        rows: new Map([[PABLO, { added: true }]]),
+      });
+
+      expect(plan).toMatchObject({
+        success: true,
+        mealTypeUpdates: [{ changeIndex: 0, studentId: PABLO, mealTypeId: MEAL_TYPE }],
+      });
+    });
+
+    it('rejects a meal type for a student with dining with NOT_ALLOWED in its change', () => {
+      const plan = planAttendanceSave({
+        changes: [
+          { studentId: PABLO, attended: true },
+          { studentId: ANA, attended: true, mealTypeId: MEAL_TYPE },
+        ],
+        removals: [],
+        classStudents,
+        rows: new Map(),
+      });
+
+      expect(plan).toEqual({
+        success: false,
+        issues: [{ field: 'changes[1].mealTypeId', code: 'NOT_ALLOWED' }],
+      });
+    });
+
+    it('rejects it for a row of a student with dining that is not an added one', () => {
+      const plan = planAttendanceSave({
+        changes: [{ studentId: ANA, attended: true, mealTypeId: MEAL_TYPE }],
+        removals: [],
+        classStudents,
+        rows: new Map([[ANA, { added: false }]]),
+      });
+
+      expect(plan).toEqual({
+        success: false,
+        issues: [{ field: 'changes[0].mealTypeId', code: 'NOT_ALLOWED' }],
+      });
+    });
+
+    it('does not plan anything when no change carries a meal type', () => {
+      const plan = planAttendanceSave({
+        changes: [{ studentId: PABLO, attended: true }],
+        removals: [],
+        classStudents,
+        rows: new Map(),
+      });
+
+      expect(plan).toMatchObject({ success: true, mealTypeUpdates: [] });
+    });
   });
 });

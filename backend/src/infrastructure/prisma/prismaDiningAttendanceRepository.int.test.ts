@@ -160,7 +160,7 @@ beforeEach(async () => {
 
 const save = (
   input: Partial<Parameters<PrismaDiningAttendanceRepository['save']>[0]> & {
-    changes?: { studentId: string; attended: boolean }[];
+    changes?: { studentId: string; attended: boolean; mealTypeId?: string }[];
     removals?: string[];
   } = {},
 ) =>
@@ -380,6 +380,99 @@ describe('PrismaDiningAttendanceRepository', () => {
       });
       expect(await testPrisma.diningAttendanceList.count()).toBe(0);
       expect(await testPrisma.diningAttendance.count()).toBe(0);
+    });
+
+    describe('the meal type of an added student (US-COMEDOR-19)', () => {
+      const mealTypeOf = async (studentId: string) =>
+        (await testPrisma.student.findUniqueOrThrow({ where: { id: studentId } })).mealTypeId;
+
+      it('saves it in the record of the added student in the same save, and the panel already shows it', async () => {
+        const { panel } = await save({
+          changes: [{ studentId: world.pablo, attended: true, mealTypeId: world.vegetarian }],
+        });
+
+        expect(await mealTypeOf(world.pablo)).toBe(world.vegetarian);
+        expect(panel.students.find((s) => s.id === world.pablo)).toMatchObject({
+          added: true,
+          mealType: { id: world.vegetarian, name: 'Vegetariana' },
+        });
+        const stored = await testPrisma.student.findUniqueOrThrow({ where: { id: world.pablo } });
+        expect(stored).toMatchObject({ cafeteria: false, scholarship: null });
+      });
+
+      it('changes the meal type of an added student who already was in the list', async () => {
+        await save({ changes: [{ studentId: world.pablo, attended: true }] });
+
+        await save({
+          changes: [{ studentId: world.pablo, attended: true, mealTypeId: world.vegetarian }],
+        });
+
+        expect(await mealTypeOf(world.pablo)).toBe(world.vegetarian);
+      });
+
+      it('leaves the record alone when the change carries no meal type', async () => {
+        await save({ changes: [{ studentId: world.pablo, attended: true }] });
+
+        expect(await mealTypeOf(world.pablo)).toBe(world.glutenFree);
+      });
+
+      it('rejects a meal type for a student with dining and saves nothing', async () => {
+        const attempt = save({
+          changes: [{ studentId: world.luis, attended: true, mealTypeId: world.vegetarian }],
+        });
+
+        await expect(attempt).rejects.toMatchObject({
+          issues: [{ field: 'changes[0].mealTypeId', code: 'NOT_ALLOWED' }],
+        });
+        expect(await mealTypeOf(world.luis)).toBeNull();
+        expect(await testPrisma.diningAttendanceList.count()).toBe(0);
+      });
+
+      it.each([
+        ['a meal type of another school', 'foreign'],
+        ['an unknown meal type', 'unknown'],
+      ])(
+        'rejects %s with NOT_FOUND, saves nothing and does not create the list',
+        async (_n, kind) => {
+          const mealTypeId = kind === 'foreign' ? nextId() : '0192f5a0-0000-7000-8000-0000000000ff';
+          if (kind === 'foreign') {
+            await testPrisma.mealType.create({
+              data: {
+                id: mealTypeId,
+                schoolId: OTHER_SCHOOL_ID,
+                name: 'Halal',
+                normalizedName: 'halal',
+                color: 'blue',
+              },
+            });
+          }
+
+          const attempt = save({
+            changes: [
+              { studentId: world.ana, attended: true },
+              { studentId: world.pablo, attended: true, mealTypeId },
+            ],
+          });
+
+          await expect(attempt).rejects.toMatchObject({
+            issues: [{ field: 'changes[1].mealTypeId', code: 'NOT_FOUND' }],
+          });
+          expect(await mealTypeOf(world.pablo)).toBe(world.glutenFree);
+          expect(await testPrisma.diningAttendanceList.count()).toBe(0);
+          expect(await testPrisma.diningAttendance.count()).toBe(0);
+        },
+      );
+
+      it('does not save the meal type when the day is not open', async () => {
+        await expect(
+          save({
+            date: '2026-11-11',
+            changes: [{ studentId: world.pablo, attended: true, mealTypeId: world.vegetarian }],
+          }),
+        ).rejects.toBeInstanceOf(DiningDayNotOpen);
+
+        expect(await mealTypeOf(world.pablo)).toBe(world.glutenFree);
+      });
     });
 
     it('rejects removing a student with dining', async () => {

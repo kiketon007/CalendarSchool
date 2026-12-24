@@ -15,8 +15,8 @@ const BASE = {
   cafeteria: false,
 };
 
-/** Con comedor, para los campos que solo existen con él. */
-const WITH_CAFETERIA = { ...BASE, cafeteria: true, scholarship: false };
+/** Con comedor, para los campos que solo existen con él: la beca y el tipo de comida son obligatorios. */
+const WITH_CAFETERIA = { ...BASE, cafeteria: true, scholarship: false, mealTypeId: MEAL_TYPE_ID };
 
 const label = (value: unknown) => (JSON.stringify(value) ?? 'undefined').slice(0, 40);
 
@@ -28,7 +28,7 @@ describe('parseUpdateStudentRequest', () => {
     ['classId', BASE],
     ['cafeteria', BASE],
     ['scholarship', WITH_CAFETERIA],
-    ['mealTypeId', WITH_CAFETERIA],
+    ['mealTypeId', BASE],
     ['observations', WITH_CAFETERIA],
   ] as const)('%s (shared table)', (field, base) => {
     const cases = studentFieldCases(field);
@@ -36,7 +36,10 @@ describe('parseUpdateStudentRequest', () => {
     it.each(cases.valid.map((value) => [label(value), value]))(
       'accepts the valid example %s',
       (_label, value) => {
-        const extra = field === 'cafeteria' && value === true ? { scholarship: false } : {};
+        const extra =
+          field === 'cafeteria' && value === true
+            ? { scholarship: false, mealTypeId: MEAL_TYPE_ID }
+            : {};
 
         expect(parseUpdateStudentRequest({ ...base, [field]: value, ...extra }).success).toBe(true);
       },
@@ -73,7 +76,7 @@ describe('parseUpdateStudentRequest', () => {
   });
 
   describe('final state', () => {
-    it('leaves the class, the meal type and the observations empty when they are missing', () => {
+    it('leaves the class and the observations empty when they are missing', () => {
       const result = parseUpdateStudentRequest(WITH_CAFETERIA);
 
       expect(result).toEqual({
@@ -85,7 +88,7 @@ describe('parseUpdateStudentRequest', () => {
           classId: null,
           cafeteria: true,
           scholarship: false,
-          mealTypeId: null,
+          mealTypeId: MEAL_TYPE_ID,
           observations: null,
         },
       });
@@ -95,21 +98,38 @@ describe('parseUpdateStudentRequest', () => {
       const result = parseUpdateStudentRequest({
         ...WITH_CAFETERIA,
         classId: null,
-        mealTypeId: null,
         observations: null,
       });
 
       expect(result).toMatchObject({
         success: true,
-        data: { classId: null, mealTypeId: null, observations: null },
+        data: { classId: null, observations: null },
       });
     });
 
-    it('gives exactly the same result and the same errors as the creation body', () => {
+    it('requires the meal type with cafeteria in an edition too', () => {
+      expect(parseUpdateStudentRequest({ ...WITH_CAFETERIA, mealTypeId: null })).toEqual({
+        success: false,
+        details: [{ field: 'mealTypeId', code: 'REQUIRED' }],
+      });
+    });
+
+    it('tells apart a missing meal type (keep it) from null (remove it) without cafeteria', () => {
+      const missing = parseUpdateStudentRequest(BASE);
+      const removed = parseUpdateStudentRequest({ ...BASE, mealTypeId: null });
+      const chosen = parseUpdateStudentRequest({ ...BASE, mealTypeId: MEAL_TYPE_ID });
+
+      expect(missing).toMatchObject({ success: true, data: { mealTypeId: undefined } });
+      expect(removed).toMatchObject({ success: true, data: { mealTypeId: null } });
+      expect(chosen).toMatchObject({ success: true, data: { mealTypeId: MEAL_TYPE_ID } });
+    });
+
+    it('gives the same result and the same errors as the creation body, except a missing meal type', () => {
       const bodies = [
-        { ...WITH_CAFETERIA, classId: CLASS_ID, mealTypeId: MEAL_TYPE_ID, observations: ' Nota ' },
-        { ...BASE, scholarship: true },
+        { ...WITH_CAFETERIA, classId: CLASS_ID, observations: ' Nota ' },
+        { ...BASE, scholarship: true, mealTypeId: MEAL_TYPE_ID },
         { firstName: '', lastName: '<b>', courseId: 'abc', cafeteria: 'sí' },
+        { ...BASE, cafeteria: true },
         {},
         null,
       ];
@@ -136,7 +156,7 @@ describe('parseUpdateStudentRequest', () => {
           classId: null,
           cafeteria: false,
           scholarship: null,
-          mealTypeId: null,
+          mealTypeId: undefined,
           observations: null,
         },
       });

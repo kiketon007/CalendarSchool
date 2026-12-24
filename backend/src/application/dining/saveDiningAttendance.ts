@@ -30,7 +30,8 @@ export interface SaveDiningAttendanceInput {
  * (`ValidationError`), rol y día (`Forbidden` para un `MEMBER` con otra fecha, antes de mirar el cuerpo) y
  * cuerpo (`ValidationError`). El repositorio comprueba bajo el bloqueo que el día esté abierto
  * (`DiningDayNotOpen`) y que los alumnos encajen (`DiningAttendanceRejected`, que se traduce a errores por
- * campo). Registra `DINING_ATTENDANCE_SAVED` con identificadores y recuentos: nunca nombres de alumnos.
+ * campo). Registra `DINING_ATTENDANCE_SAVED` con identificadores y recuentos (también el de tipos de comida
+ * asignados a alumnos añadidos): nunca nombres de alumnos ni tipos.
  */
 export class SaveDiningAttendance {
   constructor(private readonly dependencies: SaveDiningAttendanceDependencies) {}
@@ -78,6 +79,9 @@ export class SaveDiningAttendance {
         list_created: result.listCreated,
         changed: parsed.data.changes.length,
         removed: parsed.data.removals.length,
+        // Solo el recuento: relacionar a un alumno con su tipo de comida es un dato sensible (US-COMEDOR-19).
+        meal_types_changed: parsed.data.changes.filter(({ mealTypeId }) => mealTypeId !== undefined)
+          .length,
       },
       'Lista de asistencia del comedor guardada',
     );

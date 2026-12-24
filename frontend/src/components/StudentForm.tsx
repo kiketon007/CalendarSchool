@@ -79,8 +79,10 @@ const MAX_OF: Partial<Record<StudentField, number>> = {
 /**
  * Formulario de un alumno (US14): nombre, apellidos, curso, clase, comedor, beca, tipo de comida (un
  * desplegable con los del catálogo del colegio, US-CONFIG-MEALS_c) y observaciones. La clase depende del curso (desactivada hasta elegirlo y vuelve a «Sin clase» al
- * cambiarlo); el comedor empieza sin respuesta y se exige elegir; la beca y el tipo de comida solo existen
- * con «Sí» y se descartan al pasar a «No». Valida con las reglas del backend al salir de un campo y al
+ * cambiarlo); el comedor empieza sin respuesta y se exige elegir; la beca solo existe con «Sí» y se descarta
+ * al pasar a «No». El tipo de comida se ve siempre y se conserva al cambiar el comedor (US-CONFIG-MEALS_d); con
+ * «Sí» es obligatorio (US-CONFIG-MEALS_f) y, al elegir «Sí» con el campo vacío, se propone el tipo
+ * predeterminado del colegio (US-CONFIG-MEALS_e). Valida con las reglas del backend al salir de un campo y al
  * enviar, con el error bajo su campo y el foco en el primero inválido, y protege el envío con una guarda
  * síncrona. Si el curso o la clase elegidos dejan de ofrecerse (otra persona los borró) se vacían sin
  * tocar el resto ni los errores. Si los tipos de comida no se cargan, el desplegable queda desactivado con el
@@ -106,11 +108,12 @@ export function StudentForm({
   const [values, setValues] = useState<StudentFormValues>(initialValues);
   // Con qué valores se compara para saber si hay cambios: los del montaje, aunque la página repinte.
   const [loadedValues] = useState<StudentFormValues>(initialValues);
-  // La beca y el tipo de comida que se recuperan al elegir «Sí»: los guardados del alumno al abrir la edición.
-  const savedExtras = {
-    scholarship: loadedValues.scholarship,
-    mealTypeId: loadedValues.mealTypeId,
-  };
+  // La beca que se recupera al elegir «Sí»: la guardada del alumno al abrir la edición.
+  const savedScholarship = loadedValues.scholarship;
+  // Si al elegir «Sí» con el tipo vacío hay que proponer el predeterminado del colegio: una vez elegido «Sí»
+  // por la persona y mientras no toque el desplegable. Se deriva al pintar, así vale aunque los tipos aún
+  // estén cargando, y abrir la edición de un alumno de comedor sin tipo no cambia nada.
+  const [proposeDefault, setProposeDefault] = useState(false);
   const [errors, setErrors] = useState<StudentErrors>({});
   const [generalError, setGeneralError] = useState(false);
   const [isPending, setIsPending] = useState(false);
@@ -134,7 +137,15 @@ export function StudentForm({
   const classId = chosenCourse?.classes.some(({ id }) => id === values.classId)
     ? values.classId
     : '';
-  const effective: StudentFormValues = { ...values, courseId, classId };
+  const defaultMealTypeId =
+    mealTypes.status === 'loaded'
+      ? (mealTypes.mealTypes.find(({ isDefault }) => isDefault)?.id ?? '')
+      : '';
+  const mealTypeId =
+    values.mealTypeId === '' && values.cafeteria === 'yes' && proposeDefault
+      ? defaultMealTypeId
+      : values.mealTypeId;
+  const effective: StudentFormValues = { ...values, courseId, classId, mealTypeId };
   const coursesReady = courses.status === 'loaded' && courses.courses.length > 0;
   const hasChanges = !requireChanges || hasStudentChanges(loadedValues, effective);
 
@@ -149,18 +160,22 @@ export function StudentForm({
   }
 
   function chooseCafeteria(value: 'yes' | 'no') {
-    // Con «No» la beca y el tipo de comida desaparecen del formulario y no se envían, pero el servidor conserva
-    // los guardados del alumno (US-COMEDOR-2): al volver a «Sí» reaparecen los que tenía al abrir la edición, y
-    // lo escrito entretanto se descarta. Un alumno nuevo empieza sin beca y sin tipo de comida.
+    // Con «No» la beca desaparece del formulario y no se envía, pero el servidor conserva la guardada del
+    // alumno (US-COMEDOR-2): al volver a «Sí» reaparece la que tenía al abrir la edición, y lo marcado
+    // entretanto se descarta. El tipo de comida, en cambio, se conserva siempre (US-CONFIG-MEALS_d). Al elegir
+    // «Sí» con el tipo vacío se propone el predeterminado del colegio, si lo hay.
     setValues((current) =>
       current.cafeteria === value
         ? current
         : {
             ...current,
             cafeteria: value,
-            ...(value === 'yes' ? savedExtras : { scholarship: false, mealTypeId: '' }),
+            scholarship: value === 'yes' ? savedScholarship : false,
           },
     );
+    if (value === 'yes' && values.cafeteria !== 'yes') {
+      setProposeDefault(true);
+    }
     setErrors((current) => ({
       ...current,
       cafeteria: undefined,
@@ -287,7 +302,7 @@ export function StudentForm({
   const listedMealTypes = mealTypes.status === 'loaded' ? mealTypes.mealTypes : [];
   const savedMealType =
     currentMealType !== null &&
-    currentMealType.id === values.mealTypeId &&
+    currentMealType.id === mealTypeId &&
     !listedMealTypes.some(({ id }) => id === currentMealType.id)
       ? currentMealType
       : undefined;
@@ -442,79 +457,78 @@ export function StudentForm({
         </fieldset>
 
         {values.cafeteria === 'yes' && (
-          <>
-            <Form.Group className="mb-3" controlId={fieldId('scholarship')}>
-              <Form.Check
-                type="checkbox"
-                label={t('students.form.scholarship')}
-                checked={values.scholarship}
-                onChange={(event) => {
-                  setValue('scholarship', event.target.checked);
-                }}
-              />
-            </Form.Group>
-
-            <Form.Group className="mb-3" controlId={fieldId('mealTypeId')}>
-              <Form.Label>{t('students.form.mealType')}</Form.Label>
-              <Form.Select
-                value={values.mealTypeId}
-                disabled={mealTypes.status !== 'loaded'}
-                isInvalid={Boolean(mealTypeMessage)}
-                aria-invalid={Boolean(mealTypeMessage)}
-                aria-describedby={mealTypeIds}
-                onChange={(event) => {
-                  setValue('mealTypeId', event.target.value);
-                }}
-              >
-                <option value="">{t('students.form.mealTypeNone')}</option>
-                {listedMealTypes.map((mealType) => (
-                  <option key={mealType.id} value={mealType.id}>
-                    {mealType.name}
-                  </option>
-                ))}
-                {savedMealType && <option value={savedMealType.id}>{savedMealType.name}</option>}
-              </Form.Select>
-              <Form.Text id={MEAL_TYPE_HELP_ID} muted className="d-block">
-                {t('students.form.mealTypeHelp')}
-              </Form.Text>
-              {mealTypesEmpty && (
-                <Form.Text id={MEAL_TYPES_EMPTY_ID} muted className="d-block">
-                  {canOpenSettings ? (
-                    <Trans
-                      i18nKey="students.form.mealTypesEmptyAdmin"
-                      components={{ settings: <Link to="/configuracion" /> }}
-                    />
-                  ) : (
-                    t('students.form.mealTypesEmptyMember')
-                  )}
-                </Form.Text>
-              )}
-              {mealTypes.status === 'error' && (
-                <Alert
-                  variant="danger"
-                  role="alert"
-                  className="d-flex align-items-center gap-3 mt-2 mb-0"
-                >
-                  <span>{t('students.form.mealTypesLoadError')}</span>
-                  {onRetryMealTypes && (
-                    <Button variant="outline-danger" size="sm" onClick={onRetryMealTypes}>
-                      {t('students.form.mealTypesRetry')}
-                    </Button>
-                  )}
-                </Alert>
-              )}
-              {mealTypeMessage && (
-                <Form.Control.Feedback
-                  type="invalid"
-                  id={errorId('mealTypeId')}
-                  className="d-block"
-                >
-                  {mealTypeMessage}
-                </Form.Control.Feedback>
-              )}
-            </Form.Group>
-          </>
+          <Form.Group className="mb-3" controlId={fieldId('scholarship')}>
+            <Form.Check
+              type="checkbox"
+              label={t('students.form.scholarship')}
+              checked={values.scholarship}
+              onChange={(event) => {
+                setValue('scholarship', event.target.checked);
+              }}
+            />
+          </Form.Group>
         )}
+
+        <Form.Group className="mb-3" controlId={fieldId('mealTypeId')}>
+          <Form.Label>{t('students.form.mealType')}</Form.Label>
+          <Form.Select
+            value={mealTypeId}
+            disabled={mealTypes.status !== 'loaded'}
+            isInvalid={Boolean(mealTypeMessage)}
+            aria-invalid={Boolean(mealTypeMessage)}
+            aria-required={values.cafeteria === 'yes'}
+            aria-describedby={mealTypeIds}
+            onChange={(event) => {
+              setProposeDefault(false);
+              setValue('mealTypeId', event.target.value);
+            }}
+            onBlur={() => {
+              validateOnBlur('mealTypeId');
+            }}
+          >
+            <option value="">{t('students.form.mealTypeNone')}</option>
+            {listedMealTypes.map((mealType) => (
+              <option key={mealType.id} value={mealType.id}>
+                {mealType.name}
+              </option>
+            ))}
+            {savedMealType && <option value={savedMealType.id}>{savedMealType.name}</option>}
+          </Form.Select>
+          <Form.Text id={MEAL_TYPE_HELP_ID} muted className="d-block">
+            {t('students.form.mealTypeHelp')}
+          </Form.Text>
+          {mealTypesEmpty && (
+            <Form.Text id={MEAL_TYPES_EMPTY_ID} muted className="d-block">
+              {canOpenSettings ? (
+                <Trans
+                  i18nKey="students.form.mealTypesEmptyAdmin"
+                  components={{ settings: <Link to="/configuracion" /> }}
+                />
+              ) : (
+                t('students.form.mealTypesEmptyMember')
+              )}
+            </Form.Text>
+          )}
+          {mealTypes.status === 'error' && (
+            <Alert
+              variant="danger"
+              role="alert"
+              className="d-flex align-items-center gap-3 mt-2 mb-0"
+            >
+              <span>{t('students.form.mealTypesLoadError')}</span>
+              {onRetryMealTypes && (
+                <Button variant="outline-danger" size="sm" onClick={onRetryMealTypes}>
+                  {t('students.form.mealTypesRetry')}
+                </Button>
+              )}
+            </Alert>
+          )}
+          {mealTypeMessage && (
+            <Form.Control.Feedback type="invalid" id={errorId('mealTypeId')} className="d-block">
+              {mealTypeMessage}
+            </Form.Control.Feedback>
+          )}
+        </Form.Group>
 
         <Form.Group className="mb-4" controlId={fieldId('observations')}>
           <Form.Label>{t('students.form.observations')}</Form.Label>

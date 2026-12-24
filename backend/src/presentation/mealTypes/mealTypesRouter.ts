@@ -1,9 +1,9 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import type { AuthenticateRequest } from '../../application/authentication/authenticateRequest.js';
-import type { ChangeMealTypeColor } from '../../application/mealTypes/changeMealTypeColor.js';
 import type { CreateMealType } from '../../application/mealTypes/createMealType.js';
 import type { ListMealTypes } from '../../application/mealTypes/listMealTypes.js';
+import type { UpdateMealType } from '../../application/mealTypes/updateMealType.js';
 import { MealTypeNotFound } from '../../domain/mealType/mealTypeErrors.js';
 import type { Logger } from '../../infrastructure/logger.js';
 import { getAuthenticatedUser, requireAuthentication } from '../http/requireAuthentication.js';
@@ -28,7 +28,7 @@ export interface MealTypesRouterDependencies {
   authenticateRequest: Pick<AuthenticateRequest, 'execute'>;
   createMealType: Pick<CreateMealType, 'execute'>;
   listMealTypes: Pick<ListMealTypes, 'execute'>;
-  changeMealTypeColor: Pick<ChangeMealTypeColor, 'execute'>;
+  updateMealType: Pick<UpdateMealType, 'execute'>;
   logger: Logger;
 }
 
@@ -44,7 +44,7 @@ export function mealTypesRouter({
   authenticateRequest,
   createMealType,
   listMealTypes,
-  changeMealTypeColor,
+  updateMealType,
   logger,
 }: MealTypesRouterDependencies): Router {
   const router = Router();
@@ -67,7 +67,7 @@ export function mealTypesRouter({
   router.patch('/:id', requireRole('ADMIN', logger), async (req, res) => {
     const { schoolId, userId: actorId } = getAuthenticatedUser(res);
     // Rol → id → cuerpo: un valor que no es UUID es un `404` y no se mira el cuerpo; el caso de uso lo valida.
-    const mealType = await changeMealTypeColor.execute({
+    const mealType = await updateMealType.execute({
       schoolId,
       actorId,
       id: parseMealTypeId(req.params.id),

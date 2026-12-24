@@ -26,3 +26,16 @@ export declare function backdateClasses(
   createdAt: string,
   schema?: string,
 ): Promise<number>;
+export declare function createLegacyStudent(
+  connectionString: string,
+  student: {
+    schoolEmail: string;
+    courseId: string;
+    classId?: string | null;
+    firstName: string;
+    lastName: string;
+    scholarship?: boolean;
+    observations?: string | null;
+  },
+  schema?: string,
+): Promise<string>;

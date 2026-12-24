@@ -37,6 +37,7 @@ const mealTypes: MealType[] = [
     id: SIN_GLUTEN,
     name: 'Sin gluten',
     color: 'indigo',
+    isDefault: false,
     createdAt: '2026-12-19T09:31:00.000Z',
   },
 ];
@@ -307,12 +308,24 @@ describe('CreateStudentPage', () => {
     listMealTypes.mockResolvedValueOnce({ status: 'unavailable' });
     renderPage();
     await fillValid();
-    await userEvent.click(screen.getByRole('radio', { name: form.cafeteriaYes }));
+    await userEvent.click(screen.getByRole('radio', { name: form.cafeteriaNo }));
 
     expect(await screen.findByText(form.mealTypesLoadError)).toBeVisible();
     expect(screen.getByLabelText(form.mealType)).toBeDisabled();
     await userEvent.click(save());
-    expect(create.mock.calls[0]?.[1]).toMatchObject({ cafeteria: true, mealTypeId: '' });
+    expect(create.mock.calls[0]?.[1]).toMatchObject({ cafeteria: false, mealTypeId: '' });
+  });
+
+  it('does not create a student with cafeteria and without meal type while they cannot be loaded', async () => {
+    listMealTypes.mockResolvedValueOnce({ status: 'unavailable' });
+    renderPage();
+    await fillValid();
+    await userEvent.click(screen.getByRole('radio', { name: form.cafeteriaYes }));
+
+    await userEvent.click(save());
+
+    expect(create).not.toHaveBeenCalled();
+    expect(await screen.findByText(form.errors.mealTypeId.REQUIRED)).toBeVisible();
   });
 
   it('loads the meal types again with the retry of the notice', async () => {

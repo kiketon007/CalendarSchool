@@ -120,15 +120,14 @@ export class PrismaStudentRepository implements StudentRepository {
             throw new ClassNotFound();
           }
         }
-        // Sin comedor el tipo de comida se ignora (en el alta queda vacío); con comedor debe ser del colegio.
-        if (student.cafeteria && student.mealTypeId !== null) {
+        // El tipo de comida, si se indica, debe ser del colegio, con o sin comedor (US-CONFIG-MEALS_d).
+        if (student.mealTypeId !== null) {
           await assertMealTypeOfSchool(transaction, schoolId, student.mealTypeId);
         }
 
         const stored = await transaction.student.create({
           data: {
             ...student,
-            mealTypeId: student.cafeteria ? student.mealTypeId : null,
             schoolId,
             courseId,
             classId,
@@ -174,7 +173,7 @@ export class PrismaStudentRepository implements StudentRepository {
             throw new ClassNotFound();
           }
         }
-        if (changes.cafeteria && changes.mealTypeId !== null) {
+        if (changes.mealTypeId !== null && changes.mealTypeId !== undefined) {
           await assertMealTypeOfSchool(transaction, schoolId, changes.mealTypeId);
         }
 
@@ -182,13 +181,15 @@ export class PrismaStudentRepository implements StudentRepository {
           where: { id: studentId },
           select: FULL_FIELDS,
         });
-        // Sin comedor, la beca y el tipo de comida guardados se conservan (US-COMEDOR-2): no se escriben.
+        // Sin comedor, la beca guardada se conserva (US-COMEDOR-2): no se escribe. El tipo de comida se
+        // escribe siempre que llegue (un identificador o `null`); ausente, se conserva el guardado.
         const { scholarship, mealTypeId, ...common } = changes;
         const stored = await transaction.student.update({
           where: { id: studentId },
           data: {
             ...common,
-            ...(changes.cafeteria ? { scholarship, mealTypeId } : {}),
+            ...(changes.cafeteria ? { scholarship } : {}),
+            ...(mealTypeId === undefined ? {} : { mealTypeId }),
             courseId,
             classId,
           },

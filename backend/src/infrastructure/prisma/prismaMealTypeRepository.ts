@@ -1,7 +1,8 @@
 import type { MealType } from '../../domain/mealType/mealType.js';
 import { MealTypeAlreadyExists, MealTypeColorInUse } from '../../domain/mealType/mealTypeErrors.js';
 import type {
-  MealTypeColorChange,
+  MealTypeChange,
+  MealTypeChanges,
   MealTypeRepository,
   NewMealType,
 } from '../../domain/mealType/mealTypeRepository.js';
@@ -15,7 +16,13 @@ import {
 } from './uniqueViolation.js';
 
 /** Lo que muestra un tipo de comida: nunca el nombre normalizado, el colegio ni la fecha de actualización. */
-const MEAL_TYPE_FIELDS = { id: true, name: true, color: true, createdAt: true } as const;
+const MEAL_TYPE_FIELDS = {
+  id: true,
+  name: true,
+  color: true,
+  isDefault: true,
+  createdAt: true,
+} as const;
 
 /** Tipos de comida de un colegio, en PostgreSQL. */
 export class PrismaMealTypeRepository implements MealTypeRepository {
@@ -48,29 +55,50 @@ export class PrismaMealTypeRepository implements MealTypeRepository {
     );
   }
 
-  async updateColor(
+  async update(
     schoolId: string,
     id: string,
-    color: SubjectColor,
-  ): Promise<MealTypeColorChange | null> {
+    changes: MealTypeChanges,
+  ): Promise<MealTypeChange | null> {
     try {
       return await translateDatabaseErrors(() =>
-        this.prisma.$transaction(async (transaction): Promise<MealTypeColorChange | null> => {
-          // Se filtra por colegio: el tipo de otro colegio no existe. El color nuevo no se comprueba antes: lo
-          // garantiza el índice único, así que dos cambios simultáneos al mismo color no pueden ganar los dos.
-          const current = await transaction.mealType.findFirst({
-            where: { id, schoolId },
-            select: { color: true },
-          });
+        this.prisma.$transaction(async (transaction): Promise<MealTypeChange | null> => {
+          // Bloquea todos los tipos del colegio (como mucho 12) en el mismo orden: dos cambios del
+          // predeterminado se serializan y el segundo ve lo que dejó el primero, así que el índice único
+          // parcial nunca llega a saltar. Se filtra por colegio: el tipo de otro colegio no existe. El color
+          // nuevo no se comprueba antes: lo garantiza el índice único, así que dos cambios simultáneos al
+          // mismo color no pueden ganar los dos.
+          const locked = await transaction.$queryRaw<
+            { id: string; color: SubjectColor; is_default: boolean }[]
+          >`SELECT id, color, is_default FROM meal_types WHERE school_id = ${schoolId}::uuid ORDER BY id FOR UPDATE`;
+          const current = locked.find((row) => row.id === id);
           if (!current) {
             return null;
           }
+          const previousDefault = locked.find((row) => row.is_default && row.id !== id);
+
+          // El anterior predeterminado se libera antes de marcar el nuevo: el índice parcial no admite dos.
+          if (changes.isDefault === true && previousDefault) {
+            await transaction.mealType.update({
+              where: { id: previousDefault.id },
+              data: { isDefault: false },
+            });
+          }
           const mealType = await transaction.mealType.update({
             where: { id },
-            data: { color },
+            data: {
+              ...(changes.color === undefined ? {} : { color: changes.color }),
+              ...(changes.isDefault === undefined ? {} : { isDefault: changes.isDefault }),
+            },
             select: MEAL_TYPE_FIELDS,
           });
-          return { mealType, previousColor: current.color };
+          return {
+            mealType,
+            previousColor: current.color,
+            previousIsDefault: current.is_default,
+            previousDefaultId:
+              changes.isDefault === true && previousDefault ? previousDefault.id : null,
+          };
         }),
       );
     } catch (error) {

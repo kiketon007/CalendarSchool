@@ -58,14 +58,20 @@ export interface NewStudent {
   readonly scholarship: boolean | null;
   /**
    * Tipo de comida (dato sensible): el identificador de un tipo del catálogo del colegio, o `null` si no
-   * come en el comedor o no se indicó. Con comedor, el repositorio comprueba que es del colegio.
+   * se indicó, con o sin comedor (US-CONFIG-MEALS_d). Si es un identificador, el repositorio comprueba que es
+   * del colegio.
    */
   readonly mealTypeId: string | null;
   readonly observations: string | null;
 }
 
-/** Estado final de un alumno al editarlo, con los textos ya limpios (el identificador no cambia). */
-export type StudentChanges = Omit<NewStudent, 'id'>;
+/**
+ * Estado final de un alumno al editarlo, con los textos ya limpios (el identificador no cambia). Sin comedor,
+ * un `mealTypeId` ausente (`undefined`) conserva el tipo guardado y `null` lo quita.
+ */
+export type StudentChanges = Omit<NewStudent, 'id' | 'mealTypeId'> & {
+  readonly mealTypeId: string | null | undefined;
+};
 
 /** Resultado de editar un alumno: cómo estaba y cómo quedó, para saber qué campos cambiaron. */
 export interface StudentUpdate {

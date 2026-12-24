@@ -88,7 +88,7 @@ export function toStudentBody({
     ...(classId !== '' && { classId }),
     cafeteria,
     ...(cafeteria && { scholarship }),
-    ...(cafeteria && { mealTypeId: mealTypeId === '' ? null : mealTypeId }),
+    mealTypeId: mealTypeId === '' ? null : mealTypeId,
     ...(observations !== '' && { observations }),
   };
 }

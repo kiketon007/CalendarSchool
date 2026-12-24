@@ -17,7 +17,7 @@ const CREATED_AT = new Date('2026-12-19T09:30:00Z');
 
 /** Un tipo ya guardado en el colegio, con el nombre y el color dados. */
 function stored(name: string, color: SubjectColor): MealType {
-  return { id: `id-${name}`, name, color, createdAt: CREATED_AT };
+  return { id: `id-${name}`, name, color, isDefault: false, createdAt: CREATED_AT };
 }
 
 /** Un colegio con un tipo por cada color de la paleta. */
@@ -34,7 +34,7 @@ function setup(
     .mockImplementation(
       create ??
         ((_schoolId, { id, name, color }) =>
-          Promise.resolve<MealType>({ id, name, color, createdAt: CREATED_AT })),
+          Promise.resolve<MealType>({ id, name, color, isDefault: false, createdAt: CREATED_AT })),
     );
   const listMock = vi
     .fn<MealTypeRepository['listBySchool']>()
@@ -194,7 +194,7 @@ describe('CreateMealType', () => {
       (_schoolId, { id, name, color }) =>
         color === 'blue'
           ? Promise.reject(new MealTypeColorInUse())
-          : Promise.resolve<MealType>({ id, name, color, createdAt: CREATED_AT }),
+          : Promise.resolve<MealType>({ id, name, color, isDefault: false, createdAt: CREATED_AT }),
       () => {
         reads += 1;
         return reads === 1 ? [] : [stored('Otro', 'blue')];

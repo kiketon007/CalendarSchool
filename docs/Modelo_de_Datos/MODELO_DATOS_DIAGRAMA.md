@@ -182,6 +182,7 @@ erDiagram
         uuid school_id FK
         varchar normalized_name "UK con school_id"
         enum color "paleta de 12, UK con school_id"
+        boolean is_default "como mucho uno por colegio (UK parcial)"
     }
     subjects {
         uuid id PK
@@ -253,7 +254,7 @@ erDiagram
 | 5. Asignaturas y reglas | `subjects`, `subject_courses`, `scheduling_constraints`, `scheduling_constraint_slots` | `subject_courses` (clave `(subject_id, course_id)`) es la pareja de la que cuelgan reglas y asignaciones |
 | 6. Horarios generados | `schedules`, `schedule_entries`, `schedule_generations` | La generación produce un borrador (`schedules`) con sus entradas |
 | 7. Comedor | `dining_calendars`, `dining_closed_days`, `dining_prices` | Un calendario vigente por colegio (índice parcial); los días y los tramos de precio cuelgan de él con `CASCADE` |
-| 8. Configuración del colegio | `meal_types` | Catálogo de tipos de comida del colegio; el nombre normalizado y el color (paleta de 12) son únicos por colegio |
+| 8. Configuración del colegio | `meal_types` | Catálogo de tipos de comida del colegio; el nombre normalizado y el color (paleta de 12) son únicos por colegio y uno de ellos puede ser el predeterminado (índice único parcial) |
 
 ## 3. Flujos de datos principales
 

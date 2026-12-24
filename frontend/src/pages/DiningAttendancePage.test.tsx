@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } fr
 import es from '../i18n/es.json';
 import i18n from '../i18n/i18n';
 import { diningAttendanceService } from '../services/diningAttendanceService';
+import { mealTypesService, type MealType } from '../services/mealTypesService';
 import { sessionService } from '../services/sessionService';
 import { SessionProvider } from '../session/SessionProvider';
 import {
@@ -29,6 +30,7 @@ describe('DiningAttendancePage', () => {
   let today: MockInstance<typeof diningAttendanceService.today>;
   let getPanel: MockInstance<typeof diningAttendanceService.getPanel>;
   let save: MockInstance<typeof diningAttendanceService.save>;
+  let listMealTypes: MockInstance<typeof mealTypesService.list>;
 
   function signInAs(role: 'ADMIN' | 'MEMBER') {
     refresh.mockResolvedValue({ status: 'authenticated', data: sessionOf(role) });
@@ -45,6 +47,8 @@ describe('DiningAttendancePage', () => {
     getPanel = vi.spyOn(diningAttendanceService, 'getPanel');
     getPanel.mockResolvedValue({ status: 'loaded', attendance: attendanceOf() });
     save = vi.spyOn(diningAttendanceService, 'save');
+    listMealTypes = vi.spyOn(mealTypesService, 'list');
+    listMealTypes.mockResolvedValue({ status: 'loaded', mealTypes: [] });
   });
 
   afterEach(async () => {
@@ -52,6 +56,7 @@ describe('DiningAttendancePage', () => {
     today.mockRestore();
     getPanel.mockRestore();
     save.mockRestore();
+    listMealTypes.mockRestore();
     await i18n.changeLanguage('es');
   });
 
@@ -364,6 +369,288 @@ describe('DiningAttendancePage', () => {
         changes: [],
         removals: [PABLO_ID],
       });
+    });
+  });
+
+  describe('the meal type of an added student (US-COMEDOR-19)', () => {
+    /** El tipo predeterminado del colegio y otros, con los ids de `VEGETARIAN` y `GLUTEN_FREE` del panel. */
+    const catalog = (defaultId?: string): MealType[] =>
+      [
+        { ...VEGETARIAN, color: 'blue' as const },
+        { ...GLUTEN_FREE, color: 'orange' as const },
+      ].map((type) => ({
+        ...type,
+        isDefault: type.id === defaultId,
+        createdAt: '2026-12-19T09:30:00.000Z',
+      }));
+
+    /** Panel con Pablo (`VEGETARIAN`) por añadir y, si se indica, otro alumno sin tipo. */
+    function panelWith(addable: { id: string; mealType: typeof VEGETARIAN | null }[]) {
+      return attendanceOf({
+        addableStudents: addable.map(({ id, mealType }) => ({
+          id,
+          firstName: id === PABLO_ID ? 'Pablo' : 'Elena',
+          lastName: id === PABLO_ID ? 'Mora' : 'Sanz',
+          mealType,
+        })),
+      });
+    }
+
+    const ELENA_ID = '0192f5a0-0000-7000-8000-0000000000a9';
+
+    async function addStudent(user: ReturnType<typeof userEvent.setup>, id: string) {
+      await user.selectOptions(screen.getByRole('combobox', { name: texts.addLabel }), id);
+      await user.click(screen.getByRole('button', { name: texts.addSubmit }));
+    }
+
+    it('does not ask for the meal types until a student is added, and asks once', async () => {
+      listMealTypes.mockResolvedValue({ status: 'loaded', mealTypes: catalog() });
+      const user = userEvent.setup();
+      renderPage();
+      await checkbox(/Luis Abad/u);
+      expect(listMealTypes).not.toHaveBeenCalled();
+
+      await addStudent(user, PABLO_ID);
+      await user.click(screen.getByRole('button', { name: 'Quitar a Pablo Mora de la lista' }));
+      await addStudent(user, PABLO_ID);
+
+      await waitFor(() => {
+        expect(listMealTypes).toHaveBeenCalledOnce();
+      });
+    });
+
+    it('asks whether to change the default type of the student, in their row', async () => {
+      listMealTypes.mockResolvedValue({ status: 'loaded', mealTypes: catalog(VEGETARIAN.id) });
+      const user = userEvent.setup();
+      renderPage();
+      await checkbox(/Luis Abad/u);
+
+      await addStudent(user, PABLO_ID);
+
+      const pablo = (await checkbox(/Pablo Mora/u)).closest('li') as HTMLElement;
+      expect(await within(pablo).findByRole('status')).toHaveTextContent(
+        'Pablo Mora tiene el tipo predeterminado «Vegetariana». ¿Quieres cambiarlo?',
+      );
+      expect(
+        within(pablo).getByText(VEGETARIAN.name, { selector: 'span.cs-meal-type-chip' }),
+      ).toBeVisible();
+      expect(within(pablo).getByText(texts.added)).toBeVisible();
+    });
+
+    it('keeps the type on «Mantener»: the question goes away and nothing is sent about it', async () => {
+      listMealTypes.mockResolvedValue({ status: 'loaded', mealTypes: catalog(VEGETARIAN.id) });
+      save.mockResolvedValue({ status: 'unavailable' });
+      const user = userEvent.setup();
+      renderPage();
+      await checkbox(/Luis Abad/u);
+      await addStudent(user, PABLO_ID);
+
+      await user.click(
+        await screen.findByRole('button', { name: 'Mantener el tipo de comida de Pablo Mora' }),
+      );
+      await user.click(screen.getByRole('button', { name: texts.save }));
+
+      expect(screen.queryByText(/tiene el tipo predeterminado/u)).not.toBeInTheDocument();
+      expect(save).toHaveBeenCalledWith(expect.any(Function), CLASS_A_ID, TODAY, {
+        changes: [{ studentId: PABLO_ID, attended: true }],
+        removals: [],
+      });
+    });
+
+    it('offers the select on «Cambiar», changes the chip and sends the new type', async () => {
+      listMealTypes.mockResolvedValue({ status: 'loaded', mealTypes: catalog(VEGETARIAN.id) });
+      save.mockResolvedValue({ status: 'unavailable' });
+      const user = userEvent.setup();
+      renderPage();
+      await checkbox(/Luis Abad/u);
+      await addStudent(user, PABLO_ID);
+
+      await user.click(
+        await screen.findByRole('button', { name: 'Cambiar el tipo de comida de Pablo Mora' }),
+      );
+      const select = screen.getByRole('combobox', { name: 'Tipo de comida de Pablo Mora' });
+      expect(select).toHaveValue(VEGETARIAN.id);
+      expect(
+        within(select).queryByRole('option', { name: es.dining.attendance.panel.mealType.none }),
+      ).toBeNull();
+      await user.selectOptions(select, GLUTEN_FREE.id);
+
+      const pablo = (await checkbox(/Pablo Mora/u)).closest('li') as HTMLElement;
+      expect(
+        within(pablo).getByText(GLUTEN_FREE.name, { selector: 'span.cs-meal-type-chip' }),
+      ).toBeVisible();
+      await user.click(screen.getByRole('button', { name: texts.save }));
+      expect(save).toHaveBeenCalledWith(expect.any(Function), CLASS_A_ID, TODAY, {
+        changes: [{ studentId: PABLO_ID, attended: true, mealTypeId: GLUTEN_FREE.id }],
+        removals: [],
+      });
+    });
+
+    it('does not block saving when the question is not answered, and sends no type', async () => {
+      listMealTypes.mockResolvedValue({ status: 'loaded', mealTypes: catalog(VEGETARIAN.id) });
+      save.mockResolvedValue({ status: 'unavailable' });
+      const user = userEvent.setup();
+      renderPage();
+      await checkbox(/Luis Abad/u);
+      await addStudent(user, PABLO_ID);
+      await screen.findByText(/tiene el tipo predeterminado/u);
+
+      await user.click(screen.getByRole('button', { name: texts.save }));
+
+      expect(save).toHaveBeenCalledWith(expect.any(Function), CLASS_A_ID, TODAY, {
+        changes: [{ studentId: PABLO_ID, attended: true }],
+        removals: [],
+      });
+    });
+
+    it('does not ask when the student has another type, nor when the school has no default', async () => {
+      listMealTypes.mockResolvedValue({ status: 'loaded', mealTypes: catalog(GLUTEN_FREE.id) });
+      const user = userEvent.setup();
+      renderPage();
+      await checkbox(/Luis Abad/u);
+
+      await addStudent(user, PABLO_ID);
+
+      await waitFor(() => {
+        expect(listMealTypes).toHaveBeenCalledOnce();
+      });
+      expect(screen.queryByText(/tiene el tipo predeterminado/u)).not.toBeInTheDocument();
+      expect(screen.queryByRole('combobox', { name: 'Tipo de comida de Pablo Mora' })).toBeNull();
+    });
+
+    it('offers the select with the default chosen to a student without a type, and it is optional', async () => {
+      getPanel.mockResolvedValue({
+        status: 'loaded',
+        attendance: panelWith([{ id: ELENA_ID, mealType: null }]),
+      });
+      listMealTypes.mockResolvedValue({ status: 'loaded', mealTypes: catalog(VEGETARIAN.id) });
+      save.mockResolvedValue({ status: 'unavailable' });
+      const user = userEvent.setup();
+      renderPage();
+      await checkbox(/Luis Abad/u);
+
+      await addStudent(user, ELENA_ID);
+
+      const select = await screen.findByRole('combobox', { name: 'Tipo de comida de Elena Sanz' });
+      expect(select).toHaveValue(VEGETARIAN.id);
+      const elena = (await checkbox(/Elena Sanz/u)).closest('li') as HTMLElement;
+      expect(
+        within(elena).getByText(VEGETARIAN.name, { selector: 'span.cs-meal-type-chip' }),
+      ).toBeVisible();
+      await user.click(screen.getByRole('button', { name: texts.save }));
+      expect(save).toHaveBeenCalledWith(expect.any(Function), CLASS_A_ID, TODAY, {
+        changes: [{ studentId: ELENA_ID, attended: true, mealTypeId: VEGETARIAN.id }],
+        removals: [],
+      });
+
+      await user.selectOptions(select, '');
+      expect(
+        within(elena).queryByText(VEGETARIAN.name, { selector: 'span.cs-meal-type-chip' }),
+      ).toBeNull();
+      await user.click(screen.getByRole('button', { name: texts.save }));
+      expect(save).toHaveBeenLastCalledWith(expect.any(Function), CLASS_A_ID, TODAY, {
+        changes: [{ studentId: ELENA_ID, attended: true }],
+        removals: [],
+      });
+    });
+
+    it('discards the choice when the student is removed before saving', async () => {
+      listMealTypes.mockResolvedValue({ status: 'loaded', mealTypes: catalog(VEGETARIAN.id) });
+      save.mockResolvedValue({ status: 'unavailable' });
+      const user = userEvent.setup();
+      renderPage();
+      await checkbox(/Luis Abad/u);
+      await addStudent(user, PABLO_ID);
+      await user.click(
+        await screen.findByRole('button', { name: 'Cambiar el tipo de comida de Pablo Mora' }),
+      );
+      await user.selectOptions(
+        screen.getByRole('combobox', { name: 'Tipo de comida de Pablo Mora' }),
+        GLUTEN_FREE.id,
+      );
+
+      await user.click(screen.getByRole('button', { name: 'Quitar a Pablo Mora de la lista' }));
+      await addStudent(user, PABLO_ID);
+
+      expect(await screen.findByText(/tiene el tipo predeterminado/u)).toBeVisible();
+      await user.click(screen.getByRole('button', { name: texts.save }));
+      expect(save).toHaveBeenLastCalledWith(expect.any(Function), CLASS_A_ID, TODAY, {
+        changes: [{ studentId: PABLO_ID, attended: true }],
+        removals: [],
+      });
+    });
+
+    it('does not ask again once the list is saved', async () => {
+      listMealTypes.mockResolvedValue({ status: 'loaded', mealTypes: catalog(VEGETARIAN.id) });
+      const user = userEvent.setup();
+      save.mockResolvedValue({
+        status: 'saved',
+        attendance: attendanceOf({
+          listSaved: true,
+          savedAt: '2026-11-10T09:12:00.000Z',
+          students: [
+            ...attendanceOf().students,
+            {
+              id: PABLO_ID,
+              firstName: 'Pablo',
+              lastName: 'Mora',
+              mealType: VEGETARIAN,
+              attended: true,
+              added: true,
+            },
+          ],
+          addableStudents: [],
+        }),
+      });
+      renderPage();
+      await checkbox(/Luis Abad/u);
+      await addStudent(user, PABLO_ID);
+      await screen.findByText(/tiene el tipo predeterminado/u);
+
+      await user.click(screen.getByRole('button', { name: texts.save }));
+
+      await screen.findByText(texts.savedNotice);
+      expect(screen.queryByText(/tiene el tipo predeterminado/u)).not.toBeInTheDocument();
+    });
+
+    it('shows a retry in the row when the meal types cannot be loaded, and the student stays added', async () => {
+      listMealTypes.mockResolvedValueOnce({ status: 'unavailable' });
+      const user = userEvent.setup();
+      renderPage();
+      await checkbox(/Luis Abad/u);
+
+      await addStudent(user, PABLO_ID);
+
+      const pablo = (await checkbox(/Pablo Mora/u)).closest('li') as HTMLElement;
+      expect(await within(pablo).findByRole('alert')).toHaveTextContent(
+        es.dining.attendance.panel.mealType.loadError,
+      );
+      expect(
+        within(pablo).getByText(VEGETARIAN.name, { selector: 'span.cs-meal-type-chip' }),
+      ).toBeVisible();
+      listMealTypes.mockResolvedValue({ status: 'loaded', mealTypes: catalog(VEGETARIAN.id) });
+      await user.click(
+        within(pablo).getByRole('button', { name: es.dining.attendance.panel.mealType.retry }),
+      );
+      expect(await within(pablo).findByRole('status')).toHaveTextContent(
+        /tiene el tipo predeterminado/u,
+      );
+    });
+
+    it('has no accessibility violations with the question and with the select', async () => {
+      listMealTypes.mockResolvedValue({ status: 'loaded', mealTypes: catalog(VEGETARIAN.id) });
+      const user = userEvent.setup();
+      const { container } = renderPage();
+      await checkbox(/Luis Abad/u);
+      await addStudent(user, PABLO_ID);
+      await screen.findByText(/tiene el tipo predeterminado/u);
+      expect(await wcagViolations(container)).toEqual([]);
+
+      await user.click(
+        screen.getByRole('button', { name: 'Cambiar el tipo de comida de Pablo Mora' }),
+      );
+
+      expect(await wcagViolations(container)).toEqual([]);
     });
   });
 
