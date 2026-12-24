@@ -23,6 +23,7 @@ const MEAL_TYPE: MealType = {
   id: '0192f5a0-0000-7000-8000-0000000000f1',
   name: 'Sin gluten',
   color: 'blue',
+  isDefault: false,
   createdAt: new Date('2026-12-19T09:30:00Z'),
 };
 
@@ -37,7 +38,7 @@ describe('meal types routes', () => {
   let authenticate: Mock<AppDependencies['authenticateRequest']['execute']>;
   let createMealType: Mock<AppDependencies['createMealType']['execute']>;
   let listMealTypes: Mock<AppDependencies['listMealTypes']['execute']>;
-  let changeMealTypeColor: Mock<AppDependencies['changeMealTypeColor']['execute']>;
+  let updateMealType: Mock<AppDependencies['updateMealType']['execute']>;
   let app: ReturnType<typeof createApp>;
 
   beforeEach(() => {
@@ -50,15 +51,15 @@ describe('meal types routes', () => {
     listMealTypes = vi
       .fn<AppDependencies['listMealTypes']['execute']>()
       .mockResolvedValue([MEAL_TYPE]);
-    changeMealTypeColor = vi
-      .fn<AppDependencies['changeMealTypeColor']['execute']>()
+    updateMealType = vi
+      .fn<AppDependencies['updateMealType']['execute']>()
       .mockResolvedValue({ ...MEAL_TYPE, color: 'orange' });
     app = createApp({
       ...defaultDependencies,
       authenticateRequest: { execute: authenticate },
       createMealType: { execute: createMealType },
       listMealTypes: { execute: listMealTypes },
-      changeMealTypeColor: { execute: changeMealTypeColor },
+      updateMealType: { execute: updateMealType },
       databasePing: { ping: () => Promise.resolve(true) },
       logger: createLogger('silent'),
     });
@@ -219,12 +220,22 @@ describe('meal types routes', () => {
     it('passes the school and the author of the identity, the id of the route and the body to the use case', async () => {
       await authorizedPatch(ID, { color: 'orange' });
 
-      expect(changeMealTypeColor).toHaveBeenCalledExactlyOnceWith({
+      expect(updateMealType).toHaveBeenCalledExactlyOnceWith({
         schoolId: SCHOOL_ID,
         actorId: 'user-1',
         id: ID,
         body: { color: 'orange' },
       });
+    });
+
+    it('passes isDefault, alone or with the color, to the use case', async () => {
+      await authorizedPatch(ID, { isDefault: true });
+      await authorizedPatch(ID, { color: 'orange', isDefault: false });
+
+      expect(updateMealType.mock.calls.map(([input]) => input.body)).toEqual([
+        { isDefault: true },
+        { color: 'orange', isDefault: false },
+      ]);
     });
 
     it('takes the school from the identity, not from the body or the query', async () => {
@@ -233,9 +244,7 @@ describe('meal types routes', () => {
         .set('Authorization', `Bearer ${ACCESS_TOKEN}`)
         .send({ color: 'orange', schoolId: 'body-school' });
 
-      expect(changeMealTypeColor).toHaveBeenCalledWith(
-        expect.objectContaining({ schoolId: SCHOOL_ID }),
-      );
+      expect(updateMealType).toHaveBeenCalledWith(expect.objectContaining({ schoolId: SCHOOL_ID }));
     });
 
     it('does not require the Origin header', async () => {
@@ -249,7 +258,7 @@ describe('meal types routes', () => {
 
       expect(response.status).toBe(403);
       expect(response.body).toMatchObject({ success: false, error: { code: 'FORBIDDEN' } });
-      expect(changeMealTypeColor).not.toHaveBeenCalled();
+      expect(updateMealType).not.toHaveBeenCalled();
     });
 
     it('responds 404 NOT_FOUND to an id that is not a UUID, without reaching the use case', async () => {
@@ -260,11 +269,11 @@ describe('meal types routes', () => {
         success: false,
         error: { code: 'NOT_FOUND', message: 'El tipo de comida no existe' },
       });
-      expect(changeMealTypeColor).not.toHaveBeenCalled();
+      expect(updateMealType).not.toHaveBeenCalled();
     });
 
     it('responds 404 NOT_FOUND to a type that is not in the school', async () => {
-      changeMealTypeColor.mockRejectedValue(new MealTypeNotFound());
+      updateMealType.mockRejectedValue(new MealTypeNotFound());
 
       const response = await authorizedPatch();
 
@@ -273,7 +282,7 @@ describe('meal types routes', () => {
     });
 
     it('responds 400 VALIDATION_ERROR with the invalid color', async () => {
-      changeMealTypeColor.mockRejectedValue(
+      updateMealType.mockRejectedValue(
         new ValidationError([{ field: 'color', code: 'INVALID_FORMAT' }]),
       );
 
@@ -290,7 +299,7 @@ describe('meal types routes', () => {
     });
 
     it('responds 409 MEAL_TYPE_COLOR_IN_USE when another type of the school has the color', async () => {
-      changeMealTypeColor.mockRejectedValue(new MealTypeColorInUse());
+      updateMealType.mockRejectedValue(new MealTypeColorInUse());
 
       const response = await authorizedPatch();
 
@@ -313,13 +322,11 @@ describe('meal types routes', () => {
 
       expect(response.status).toBe(400);
       expect(response.body).toMatchObject({ error: { code: 'INVALID_JSON' } });
-      expect(changeMealTypeColor).not.toHaveBeenCalled();
+      expect(updateMealType).not.toHaveBeenCalled();
     });
 
     it('responds 503 DATABASE_UNAVAILABLE when the database does not respond', async () => {
-      changeMealTypeColor.mockRejectedValue(
-        new DatabaseUnavailable(new Error('connection refused')),
-      );
+      updateMealType.mockRejectedValue(new DatabaseUnavailable(new Error('connection refused')));
 
       const response = await authorizedPatch();
 
@@ -332,14 +339,14 @@ describe('meal types routes', () => {
 
       expect(response.status).toBe(401);
       expect(response.headers['www-authenticate']).toBe('Bearer');
-      expect(changeMealTypeColor).not.toHaveBeenCalled();
+      expect(updateMealType).not.toHaveBeenCalled();
     });
 
     it('responds 401, not 403, when the session is not valid', async () => {
       authenticate.mockRejectedValue(new InvalidSession('SESSION_REVOKED'));
 
       expect((await authorizedPatch()).status).toBe(401);
-      expect(changeMealTypeColor).not.toHaveBeenCalled();
+      expect(updateMealType).not.toHaveBeenCalled();
     });
   });
 

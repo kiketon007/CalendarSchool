@@ -193,7 +193,7 @@ describe('studentsService.create', () => {
     });
   });
 
-  it('sends neither the scholarship nor the meal type without cafeteria, even if they carry values', async () => {
+  it('sends the meal type but not the scholarship without cafeteria, even if it carries values', async () => {
     const client = clientReturning(jsonResponse(201, { success: true, data: { student } }));
 
     await studentsService.create(client, {
@@ -206,7 +206,7 @@ describe('studentsService.create', () => {
     const body = sentBody(client.mock.calls[0]?.[1]) as Record<string, unknown>;
     expect(body.cafeteria).toBe(false);
     expect(body).not.toHaveProperty('scholarship');
-    expect(body).not.toHaveProperty('mealTypeId');
+    expect(body.mealTypeId).toBe(MEAL_TYPE_ID);
   });
 
   it('returns the created student, with its sensitive data', async () => {
@@ -423,7 +423,7 @@ describe('studentsService.update', () => {
     });
   });
 
-  it('sends neither the scholarship nor the meal type without cafeteria, even if they carry values', async () => {
+  it('sends the meal type but not the scholarship without cafeteria, even if it carries values', async () => {
     const client = clientReturning(jsonResponse(200, { success: true, data: { student } }));
 
     await studentsService.update(client, STUDENT_ID, {
@@ -436,7 +436,7 @@ describe('studentsService.update', () => {
     const body = sentBody(client.mock.calls[0]?.[1]) as Record<string, unknown>;
     expect(body.cafeteria).toBe(false);
     expect(body).not.toHaveProperty('scholarship');
-    expect(body).not.toHaveProperty('mealTypeId');
+    expect(body.mealTypeId).toBe(MEAL_TYPE_ID);
   });
 
   it('returns the updated student, with its sensitive data', async () => {

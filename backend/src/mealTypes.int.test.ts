@@ -89,6 +89,7 @@ interface MealTypeBody {
   id: string;
   name: string;
   color: string;
+  isDefault: boolean;
   createdAt: string;
 }
 
@@ -139,6 +140,7 @@ describe('meal types against the test database', () => {
       id: expect.stringMatching(/^[0-9a-f-]{36}$/),
       name: 'Sin gluten',
       color: 'blue',
+      isDefault: false,
       createdAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T/),
     });
     const stored = await testPrisma.mealType.findMany();
@@ -588,5 +590,158 @@ describe('changing the color of a meal type against the test database', () => {
     expect(log).toContain('color_in_use');
     expect(log).not.toContain('uno@example.com');
     expect(log).not.toContain(PASSWORD);
+  });
+});
+
+describe('the default meal type against the test database', () => {
+  async function schoolWith(count: number) {
+    const realApps = realApp();
+    const admin = await adminOf(realApps.app, 'CEIP Uno', 'uno@example.com');
+    const created = await createMany(realApps.app, admin.accessToken, count);
+    return { ...realApps, ...admin, created };
+  }
+
+  const defaultsOf = (response: request.Response) =>
+    (response.body as { data: { mealTypes: MealTypeBody[] } }).data.mealTypes
+      .filter(({ isDefault }) => isDefault)
+      .map(({ name }) => name);
+
+  it('marks, moves and removes the default, and both roles read it', async () => {
+    const school = await schoolWith(2);
+    const { app, accessToken, created } = school;
+    const [first, second] = created as [MealTypeBody, MealTypeBody];
+    const memberToken = await memberOf(school, school.schoolId);
+
+    const marked = await changeColor(app, accessToken, first.id, { isDefault: true });
+    expect(marked.status).toBe(200);
+    expect(mealTypeOf(marked)).toEqual({ ...first, isDefault: true });
+    expect(defaultsOf(await listMealTypes(app, memberToken))).toEqual(['Tipo 01']);
+
+    const moved = await changeColor(app, accessToken, second.id, { isDefault: true });
+    expect(mealTypeOf(moved)).toEqual({ ...second, isDefault: true });
+    expect(defaultsOf(await listMealTypes(app, accessToken))).toEqual(['Tipo 02']);
+
+    const removed = await changeColor(app, accessToken, second.id, { isDefault: false });
+    expect(mealTypeOf(removed)).toEqual({ ...second, isDefault: false });
+    expect(defaultsOf(await listMealTypes(app, accessToken))).toEqual([]);
+  });
+
+  it('is idempotent and keeps the color and the name', async () => {
+    const { app, accessToken, created } = await schoolWith(1);
+    const [first] = created as [MealTypeBody];
+
+    await changeColor(app, accessToken, first.id, { isDefault: true });
+    const again = await changeColor(app, accessToken, first.id, { isDefault: true });
+
+    expect(again.status).toBe(200);
+    expect(mealTypeOf(again)).toEqual({ ...first, isDefault: true });
+  });
+
+  it('changes the color and the default together, or neither when the color is in use', async () => {
+    const { app, accessToken, created } = await schoolWith(2);
+    const [first, second] = created as [MealTypeBody, MealTypeBody];
+
+    const together = await changeColor(app, accessToken, first.id, {
+      color: 'orange',
+      isDefault: true,
+    });
+    const inUse = await changeColor(app, accessToken, second.id, {
+      color: 'orange',
+      isDefault: true,
+    });
+
+    expect(mealTypeOf(together)).toMatchObject({ color: 'orange', isDefault: true });
+    expect(inUse.status).toBe(409);
+    expect(errorOf(inUse).code).toBe('MEAL_TYPE_COLOR_IN_USE');
+    expect(defaultsOf(await listMealTypes(app, accessToken))).toEqual(['Tipo 01']);
+  });
+
+  it.each([['yes'], [1], [null]])(
+    'answers 400 INVALID_FORMAT to isDefault %j',
+    async (isDefault) => {
+      const { app, accessToken, created } = await schoolWith(1);
+      const [first] = created as [MealTypeBody];
+
+      const response = await changeColor(app, accessToken, first.id, { isDefault });
+
+      expect(response.status).toBe(400);
+      expect(errorOf(response).details).toEqual([{ field: 'isDefault', code: 'INVALID_FORMAT' }]);
+      expect(defaultsOf(await listMealTypes(app, accessToken))).toEqual([]);
+    },
+  );
+
+  it('ignores isDefault in the creation and leaves a single default when two are marked at once', async () => {
+    const { app, accessToken, created } = await schoolWith(2);
+    const [first, second] = created as [MealTypeBody, MealTypeBody];
+
+    const withFlag = await createMealType(app, accessToken, { name: 'Con marca', isDefault: true });
+    const responses = await Promise.all([
+      changeColor(app, accessToken, first.id, { isDefault: true }),
+      changeColor(app, accessToken, second.id, { isDefault: true }),
+    ]);
+
+    expect(mealTypeOf(withFlag).isDefault).toBe(false);
+    expect(responses.map(({ status }) => status)).toEqual([200, 200]);
+    expect(defaultsOf(await listMealTypes(app, accessToken))).toHaveLength(1);
+  });
+
+  it('does not touch the default of another school and answers 404 for its id', async () => {
+    const { app, accessToken, created } = await schoolWith(1);
+    const other = await adminOf(app, 'CEIP Dos', 'dos@example.com');
+    const [foreign] = await createMany(app, other.accessToken, 1);
+    await changeColor(app, other.accessToken, (foreign as MealTypeBody).id, { isDefault: true });
+    const [mine] = created as [MealTypeBody];
+
+    await changeColor(app, accessToken, mine.id, { isDefault: true });
+    const crossed = await changeColor(app, accessToken, (foreign as MealTypeBody).id, {
+      isDefault: false,
+    });
+
+    expect(crossed.status).toBe(404);
+    expect(defaultsOf(await listMealTypes(app, other.accessToken))).toEqual(['Tipo 01']);
+  });
+
+  it('answers 403 to a MEMBER and changes nothing', async () => {
+    const school = await schoolWith(1);
+    const { app, accessToken, created } = school;
+    const memberToken = await memberOf(school, school.schoolId);
+    const [first] = created as [MealTypeBody];
+
+    const response = await changeColor(app, memberToken, first.id, { isDefault: true });
+
+    expect(response.status).toBe(403);
+    expect(defaultsOf(await listMealTypes(app, accessToken))).toEqual([]);
+  });
+
+  it('does not change the meal type of any student and logs only identifiers', async () => {
+    const { app, logOutput, accessToken, schoolId, created } = await schoolWith(2);
+    const [first, second] = created as [MealTypeBody, MealTypeBody];
+    const course = await testPrisma.course.create({
+      data: { id: crypto.randomUUID(), schoolId, name: '1º', normalizedName: '1º' },
+    });
+    const student = await testPrisma.student.create({
+      data: {
+        id: crypto.randomUUID(),
+        schoolId,
+        courseId: course.id,
+        firstName: 'Ana',
+        lastName: 'Gil',
+        cafeteria: true,
+        scholarship: false,
+        mealTypeId: first.id,
+      },
+    });
+
+    await changeColor(app, accessToken, first.id, { isDefault: true });
+    await changeColor(app, accessToken, second.id, { isDefault: true });
+
+    expect(
+      (await testPrisma.student.findUniqueOrThrow({ where: { id: student.id } })).mealTypeId,
+    ).toBe(first.id);
+    const log = logOutput();
+    expect(log).toContain('MEAL_TYPE_DEFAULT_CHANGED');
+    expect(log).toContain(`"previous_default_id":"${first.id}"`);
+    expect(log).not.toContain('Ana');
+    expect(log).not.toContain(student.id);
   });
 });

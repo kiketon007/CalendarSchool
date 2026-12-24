@@ -203,9 +203,30 @@ describe('SaveDiningAttendance', () => {
         list_created: true,
         changed: 1,
         removed: 0,
+        meal_types_changed: 0,
       },
       expect.any(String),
     );
+  });
+
+  it('counts the meal types it saves, without any id or name of them', async () => {
+    const MEAL_TYPE = '0192f5a0-0000-7000-8000-0000000000f1';
+
+    await useCase().execute({
+      ...input,
+      body: {
+        changes: [
+          { studentId: ANA, attended: true, mealTypeId: MEAL_TYPE },
+          { studentId: '0192f5a0-0000-7000-8000-0000000000a2', attended: true },
+        ],
+      },
+    });
+
+    expect(info).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ changed: 2, meal_types_changed: 1 }),
+      expect.any(String),
+    );
+    expect(JSON.stringify(info.mock.calls)).not.toContain(MEAL_TYPE);
   });
 
   it('saves an empty list when the body has nothing', async () => {

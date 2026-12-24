@@ -1,5 +1,5 @@
 {
-  "_comment": "Tabla de ejemplos de los campos de un alumno, compartida por los tests del backend y del frontend (US14). 'value': null = campo ausente. Un valor {repeat, times, prefix?, suffix?} se expande a prefix + repeat×times + suffix. Un valor {raw: x} se usa tal cual (x puede ser un número o un booleano). 'code' es el código de campo que debe devolver la validación. 'scholarship', 'mealTypeId' y 'observations' se prueban con cafeteria = true (y, para mealTypeId y observations, con scholarship = false); 'comedor' recoge las combinaciones de cafeteria, scholarship y mealTypeId. 'mealTypeId' es el UUID de un tipo de comida del colegio o null (el UUID del ejemplo no tiene por qué existir: la pertenencia al colegio no es del formato). El nombre y el apellido siguen las reglas de la persona del registro (registration-fields.json).",
+  "_comment": "Tabla de ejemplos de los campos de un alumno, compartida por los tests del backend y del frontend (US14). 'value': null = campo ausente. Un valor {repeat, times, prefix?, suffix?} se expande a prefix + repeat×times + suffix. Un valor {raw: x} se usa tal cual (x puede ser un número o un booleano). 'code' es el código de campo que debe devolver la validación. 'scholarship' y 'observations' se prueban con cafeteria = true (y, para observations, con scholarship = false y un mealTypeId) y 'mealTypeId' con cafeteria = false (con comedor es obligatorio: US-CONFIG-MEALS_f); 'comedor' recoge las combinaciones de cafeteria, scholarship y mealTypeId. 'mealTypeId' es el UUID de un tipo de comida del colegio o null (el UUID del ejemplo no tiene por qué existir: la pertenencia al colegio no es del formato). El nombre y el apellido siguen las reglas de la persona del registro (registration-fields.json).",
   "firstName": {
     "valid": [
       "José María",
@@ -271,7 +271,7 @@
     ]
   },
   "comedor": {
-    "_comment": "Cuerpos parciales (se mezclan con un alumno válido) y los errores que deben dar, en orden. Sin comedor, la beca y el tipo de comida del cuerpo (aunque no sea un UUID) se ignoran sin error.",
+    "_comment": "Cuerpos parciales (se mezclan con un alumno válido) y los errores que deben dar, en orden. Con comedor, el tipo de comida es obligatorio (US-CONFIG-MEALS_f); sin comedor, la beca del cuerpo se ignora sin error y el tipo de comida es opcional, pero si viene debe ser un UUID (US-CONFIG-MEALS_d). {raw: null} es un null explícito; null es ausente.",
     "valid": [
       {
         "cafeteria": {
@@ -288,7 +288,8 @@
         },
         "scholarship": {
           "raw": false
-        }
+        },
+        "mealTypeId": "0192f5a0-0000-7000-8000-0000000000f1"
       },
       {
         "cafeteria": {
@@ -306,7 +307,9 @@
         "cafeteria": {
           "raw": false
         },
-        "mealTypeId": "abc"
+        "mealTypeId": {
+          "raw": null
+        }
       },
       {
         "cafeteria": {
@@ -351,6 +354,10 @@
           {
             "field": "scholarship",
             "code": "REQUIRED"
+          },
+          {
+            "field": "mealTypeId",
+            "code": "REQUIRED"
           }
         ]
       },
@@ -365,6 +372,76 @@
           {
             "field": "scholarship",
             "code": "REQUIRED"
+          },
+          {
+            "field": "mealTypeId",
+            "code": "REQUIRED"
+          }
+        ]
+      },
+      {
+        "body": {
+          "cafeteria": {
+            "raw": true
+          },
+          "scholarship": {
+            "raw": false
+          }
+        },
+        "errors": [
+          {
+            "field": "mealTypeId",
+            "code": "REQUIRED"
+          }
+        ]
+      },
+      {
+        "body": {
+          "cafeteria": {
+            "raw": true
+          },
+          "scholarship": {
+            "raw": false
+          },
+          "mealTypeId": {
+            "raw": null
+          }
+        },
+        "errors": [
+          {
+            "field": "mealTypeId",
+            "code": "REQUIRED"
+          }
+        ]
+      },
+      {
+        "body": {
+          "cafeteria": {
+            "raw": true
+          },
+          "scholarship": {
+            "raw": false
+          },
+          "mealTypeId": "abc"
+        },
+        "errors": [
+          {
+            "field": "mealTypeId",
+            "code": "INVALID_FORMAT"
+          }
+        ]
+      },
+      {
+        "body": {
+          "cafeteria": {
+            "raw": false
+          },
+          "mealTypeId": "abc"
+        },
+        "errors": [
+          {
+            "field": "mealTypeId",
+            "code": "INVALID_FORMAT"
           }
         ]
       }

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import Alert from 'react-bootstrap/Alert';
 import Button from 'react-bootstrap/Button';
 import Form from 'react-bootstrap/Form';
+import Badge from 'react-bootstrap/Badge';
 import Spinner from 'react-bootstrap/Spinner';
 import { useTranslation } from 'react-i18next';
 import {
@@ -44,8 +45,10 @@ interface MealTypesSectionProps {
  * y, tras un alta, inserta el tipo devuelto en su sitio sin volver a pedirla, vacía el campo y le devuelve
  * el foco para encadenar altas. No edita el nombre ni borra. Cada fila muestra el color del tipo
  * (US-CONFIG-MEALS_b) con su nombre escrito y un botón «Cambiar color» que abre un modal; el color es único
- * en el colegio, así que con 12 tipos el formulario de alta se deshabilita. Un fallo de la lista o del alta se
- * avisa aquí, sin afectar a la página que la monta.
+ * en el colegio, así que con 12 tipos el formulario de alta se deshabilita. Cada fila lleva además, como
+ * texto, si es el tipo predeterminado del colegio (US-CONFIG-MEALS_e) y un botón para marcarlo o quitarlo:
+ * como mucho uno lo es, así que marcar uno quita la marca al anterior sin volver a pedir la lista. Un fallo
+ * de la lista, del alta o del predeterminado se avisa aquí, sin afectar a la página que la monta.
  */
 export function MealTypesSection({ onForbidden }: MealTypesSectionProps) {
   const { t } = useTranslation();
@@ -64,6 +67,17 @@ export function MealTypesSection({ onForbidden }: MealTypesSectionProps) {
     null,
   );
   const [isSubmitting, setIsSubmitting] = useState(false);
+  // Predeterminado: los tipos con una petición en curso, el aviso del último cambio y su error.
+  const [pendingDefaults, setPendingDefaults] = useState<ReadonlySet<string>>(new Set());
+  const [defaultNotice, setDefaultNotice] = useState<{ name: string; isDefault: boolean } | null>(
+    null,
+  );
+  const [defaultError, setDefaultError] = useState<'unavailable' | 'notFound' | null>(null);
+  // Tipo cuyo botón recupera el foco al terminar su cambio (se deshabilita mientras se envía).
+  const focusDefaultOf = useRef<string | null>(null);
+  const defaultButtons = useRef(new Map<string, HTMLButtonElement>());
+  // Guarda síncrona por tipo contra la doble pulsación (el estado no se actualiza entre dos pulsaciones).
+  const pendingDefaultsRef = useRef(new Set<string>());
   const nameInput = useRef<HTMLInputElement>(null);
   // Guarda síncrona contra el doble envío (el estado no se actualiza entre dos pulsaciones del mismo ciclo);
   // el estado solo deshabilita el botón.
@@ -106,6 +120,16 @@ export function MealTypesSection({ onForbidden }: MealTypesSectionProps) {
     });
   }, [attempt, authorizedFetch, onForbidden]);
 
+  // Al terminar el cambio, el foco vuelve al botón de la fila (se deshabilita mientras se envía).
+  useEffect(() => {
+    const id = focusDefaultOf.current;
+    if (id === null || pendingDefaults.has(id)) {
+      return;
+    }
+    defaultButtons.current.get(id)?.focus();
+    focusDefaultOf.current = null;
+  }, [pendingDefaults]);
+
   /**
    * Vuelve a leer la lista sin pasar por «Cargando»: se usa con el modal abierto, cuando lo que muestra puede
    * estar desfasado. Si falla, se deja lo que había; el siguiente intento de guardar lo avisará.
@@ -137,8 +161,72 @@ export function MealTypesSection({ onForbidden }: MealTypesSectionProps) {
         : current,
     );
     setAddedName(null);
+    setDefaultNotice(null);
+    setDefaultError(null);
     setColorChange({ name: changed.name, color: changed.color });
     setColorOpen(false);
+  }
+
+  /** Marca el tipo como el predeterminado del colegio, o se lo quita si ya lo era (US-CONFIG-MEALS_e). */
+  async function changeDefault(target: MealType) {
+    if (pendingDefaultsRef.current.has(target.id)) {
+      return;
+    }
+    pendingDefaultsRef.current.add(target.id);
+    setPendingDefaults(new Set(pendingDefaultsRef.current));
+    setAddedName(null);
+    setColorChange(null);
+    setDefaultNotice(null);
+    setDefaultError(null);
+
+    const outcome = await mealTypesService.setDefault(
+      authorizedFetch,
+      target.id,
+      !target.isDefault,
+    );
+    pendingDefaultsRef.current.delete(target.id);
+    if (!mounted.current) {
+      return;
+    }
+    focusDefaultOf.current = target.id;
+    setPendingDefaults(new Set(pendingDefaultsRef.current));
+
+    switch (outcome.status) {
+      case 'changed': {
+        const { mealType: changed } = outcome;
+        // Como mucho uno es el predeterminado: si este lo es ahora, los demás dejan de serlo.
+        setList((current) =>
+          current.status === 'loaded'
+            ? {
+                status: 'loaded',
+                mealTypes: current.mealTypes.map((mealType) =>
+                  mealType.id === changed.id
+                    ? changed
+                    : changed.isDefault
+                      ? { ...mealType, isDefault: false }
+                      : mealType,
+                ),
+              }
+            : current,
+        );
+        setDefaultNotice({ name: changed.name, isDefault: changed.isDefault });
+        break;
+      }
+      case 'notFound':
+        setDefaultError('notFound');
+        refreshList();
+        break;
+      case 'forbidden':
+        onForbidden();
+        break;
+      case 'unauthenticated':
+        break;
+      case 'validationError':
+      case 'colorInUse':
+      case 'unavailable':
+        setDefaultError('unavailable');
+        break;
+    }
   }
 
   function retry() {
@@ -158,6 +246,8 @@ export function MealTypesSection({ onForbidden }: MealTypesSectionProps) {
     }
     setAddedName(null);
     setColorChange(null);
+    setDefaultNotice(null);
+    setDefaultError(null);
     setLimitAlert(false);
     setCreateFailed(false);
 
@@ -295,6 +385,21 @@ export function MealTypesSection({ onForbidden }: MealTypesSectionProps) {
         </p>
       )}
 
+      {defaultNotice !== null && (
+        <p role="status" className="text-success-emphasis text-break">
+          {t(defaultNotice.isDefault ? 'mealTypes.default.marked' : 'mealTypes.default.unmarked', {
+            name: defaultNotice.name,
+            interpolation: { escapeValue: false },
+          })}
+        </p>
+      )}
+
+      {defaultError !== null && (
+        <Alert variant="danger" role="alert">
+          {t(`mealTypes.default.errors.${defaultError}`)}
+        </Alert>
+      )}
+
       {list.status === 'loading' && (
         <div role="status" className="d-flex align-items-center gap-2">
           <Spinner animation="border" size="sm" aria-hidden="true" />
@@ -327,6 +432,31 @@ export function MealTypesSection({ onForbidden }: MealTypesSectionProps) {
                 <SubjectColorSwatch color={mealType.color} decorative />
                 <span>{t(`subjects.colors.${mealType.color}`)}</span>
               </span>
+              {mealType.isDefault && (
+                <Badge bg="primary" className="text-wrap">
+                  {t('mealTypes.default.badge')}
+                </Badge>
+              )}
+              <Button
+                ref={(button: HTMLButtonElement | null) => {
+                  if (button) {
+                    defaultButtons.current.set(mealType.id, button);
+                  } else {
+                    defaultButtons.current.delete(mealType.id);
+                  }
+                }}
+                variant="outline-secondary"
+                size="sm"
+                className="cs-form-action"
+                disabled={pendingDefaults.has(mealType.id)}
+                aria-label={t(
+                  mealType.isDefault ? 'mealTypes.default.unmarkFor' : 'mealTypes.default.markFor',
+                  { name: mealType.name, interpolation: { escapeValue: false } },
+                )}
+                onClick={() => void changeDefault(mealType)}
+              >
+                {t(mealType.isDefault ? 'mealTypes.default.unmark' : 'mealTypes.default.mark')}
+              </Button>
               <Button
                 variant="outline-secondary"
                 size="sm"

@@ -17,10 +17,21 @@ export interface CreateStudentInput {
   cafeteria: boolean;
   /** `null` si no come en el comedor; con comedor, siempre un booleano. */
   scholarship: boolean | null;
-  /** Tipo de comida del catálogo (UUID), o `null`: sin comedor siempre `null` (se ignora el del cuerpo). */
+  /** Tipo de comida del catálogo (UUID), o `null` si no tiene (con comedor, siempre un UUID). */
   mealTypeId: string | null;
   observations: string | null;
 }
+
+/**
+ * El cuerpo ya validado tal como llegó: igual que el alta, salvo que un tipo de comida ausente (`undefined`,
+ * solo posible sin comedor) se distingue de `null`. La edición lo usa para conservar el tipo guardado.
+ */
+export type StudentBody = Omit<CreateStudentInput, 'mealTypeId'> & {
+  mealTypeId: string | null | undefined;
+};
+
+export type ParseStudentBodyResult =
+  { success: true; data: StudentBody } | { success: false; details: FieldError[] };
 
 export type ParseCreateStudentResult =
   { success: true; data: CreateStudentInput } | { success: false; details: FieldError[] };
@@ -64,9 +75,10 @@ function optionalText(
 /**
  * Valida y limpia el cuerpo de `POST /api/students` con las reglas de la historia US14. El nombre y el
  * apellido siguen las mismas reglas que el registro (`USER_FIELD_SCHEMAS`); el curso y el comedor son
- * obligatorios y la clase, opcional. La beca es obligatoria con comedor; sin él, la beca y el tipo de comida
- * del cuerpo se ignoran. El tipo de comida es el UUID de uno del catálogo del colegio (US-CONFIG-MEALS_c):
- * aquí solo se valida su formato, y que sea del colegio lo comprueba el repositorio. Un `foodType` de texto
+ * obligatorios y la clase, opcional. La beca es obligatoria con comedor; sin él, la del cuerpo se ignora. El
+ * tipo de comida es el UUID de uno del catálogo del colegio (US-CONFIG-MEALS_c): obligatorio con comedor
+ * (`REQUIRED`, US-CONFIG-MEALS_f) y opcional sin él, donde se valida y se guarda igual (US-CONFIG-MEALS_d). Aquí
+ * solo se valida su formato, y que sea del colegio lo comprueba el repositorio. Un `foodType` de texto
  * libre del cuerpo se ignora como cualquier propiedad desconocida. Devuelve un `{ field, code }` por cada
  * campo inválido, sin detenerse en el primero y en el orden del formulario: `firstName`, `lastName`,
  * `courseId`, `classId`, `cafeteria`, `scholarship`, `mealTypeId` y `observations`; mientras `cafeteria` no
@@ -74,6 +86,18 @@ function optionalText(
  * leen nunca del cuerpo).
  */
 export function parseCreateStudentRequest(body: unknown): ParseCreateStudentResult {
+  const parsed = parseStudentBody(body);
+  if (!parsed.success) {
+    return parsed;
+  }
+  return { success: true, data: { ...parsed.data, mealTypeId: parsed.data.mealTypeId ?? null } };
+}
+
+/**
+ * Valida el cuerpo de un alumno (alta y edición comparten reglas y orden de errores) y devuelve el tipo de
+ * comida tal como llegó: `undefined` si faltaba, `null` si llegó `null` y el UUID si lo trajo.
+ */
+export function parseStudentBody(body: unknown): ParseStudentBodyResult {
   const source = isRecord(body) ? body : {};
   const details: FieldError[] = [];
 
@@ -121,7 +145,7 @@ export function parseCreateStudentRequest(body: unknown): ParseCreateStudentResu
   }
 
   let scholarship: boolean | null = null;
-  let mealTypeId: string | null = null;
+  let mealTypeId: string | null | undefined;
   if (cafeteria === true) {
     if (source.scholarship === undefined || source.scholarship === null) {
       details.push({ field: 'scholarship', code: 'REQUIRED' });
@@ -130,7 +154,15 @@ export function parseCreateStudentRequest(body: unknown): ParseCreateStudentResu
     } else {
       details.push({ field: 'scholarship', code: 'INVALID_FORMAT' });
     }
-    if (source.mealTypeId !== undefined && source.mealTypeId !== null) {
+  }
+  // Sin comedor, la beca del cuerpo se ignora sin error (US-COMEDOR-2): en el alta queda nula y la edición
+  // conserva la guardada. El tipo de comida, en cambio, se valida siempre que el comedor sea válido.
+  if (cafeteria !== undefined) {
+    if (source.mealTypeId === undefined) {
+      mealTypeId = undefined;
+    } else if (source.mealTypeId === null) {
+      mealTypeId = null;
+    } else {
       const parsed = UUID.safeParse(source.mealTypeId);
       if (parsed.success) {
         mealTypeId = parsed.data;
@@ -138,9 +170,10 @@ export function parseCreateStudentRequest(body: unknown): ParseCreateStudentResu
         details.push({ field: 'mealTypeId', code: 'INVALID_FORMAT' });
       }
     }
+    if (cafeteria && (source.mealTypeId === undefined || source.mealTypeId === null)) {
+      details.push({ field: 'mealTypeId', code: 'REQUIRED' });
+    }
   }
-  // Sin comedor, la beca y el tipo de comida del cuerpo se ignoran sin error (US-COMEDOR-2): en el alta
-  // quedan nulos y la edición conserva los que el alumno ya tenía guardados.
 
   const observations = optionalText(source.observations, OBSERVATIONS_MAX_LENGTH);
   if ('code' in observations) {

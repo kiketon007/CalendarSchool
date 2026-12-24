@@ -447,6 +447,11 @@ model MealType {
   /// Color de la paleta de las asignaturas (US-CONFIG-MEALS_b). A diferencia de ellas, es único por colegio
   /// (de ahí el máximo de 12 tipos): lo asigna la aplicación al crear el tipo y se cambia con un PATCH.
   color          SubjectColor
+  /// Tipo predeterminado del colegio (US-CONFIG-MEALS_e): como mucho uno por colegio, garantizado por el índice
+  /// único parcial `meal_types_school_default_key` sobre `school_id` donde `is_default` (escrito a mano en la
+  /// migración: Prisma no expresa los índices parciales). Solo es una propuesta del formulario del alumno y de
+  /// pasar lista: cambiarlo no toca el tipo de ningún alumno.
+  isDefault      Boolean  @default(false) @map("is_default")
   createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz()
   updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz()
   school         School   @relation(fields: [schoolId], references: [id])

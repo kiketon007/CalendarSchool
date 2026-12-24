@@ -126,10 +126,23 @@ async function seedClasses(schoolId: string) {
     });
     return id;
   };
+  // Un segundo tipo y el predeterminado del colegio, que usa US-COMEDOR-19.
+  const otherMealTypeId = crypto.randomUUID();
+  await testPrisma.mealType.create({
+    data: {
+      id: otherMealTypeId,
+      schoolId,
+      name: 'Vegetariana',
+      normalizedName: 'vegetariana',
+      color: 'orange',
+    },
+  });
   return {
     courseId,
     classA,
     classB,
+    mealTypeId,
+    otherMealTypeId,
     ana: await student('Ana', 'Zapata', classA, true, true),
     luis: await student('Luis', 'Abad', classA, true, false),
     pablo: await student('Pablo', 'Mora', classA, false, null),
@@ -333,6 +346,82 @@ describe('dining attendance API', () => {
     expect(panelOf(removed).addableStudents.map(({ id }) => id)).toEqual([world.pablo]);
   });
 
+  it('saves the meal type of an added student in their record with the list, and the panel shows it', async () => {
+    const { memberHttp, world } = await setup();
+
+    const saved = await memberHttp.save(world.classA, {
+      changes: [{ studentId: world.pablo, attended: true, mealTypeId: world.otherMealTypeId }],
+    });
+
+    expect(saved.status).toBe(200);
+    expect(panelOf(saved).students.find(({ id }) => id === world.pablo)).toMatchObject({
+      added: true,
+      mealType: { id: world.otherMealTypeId, name: 'Vegetariana' },
+    });
+    const student = await testPrisma.student.findUniqueOrThrow({ where: { id: world.pablo } });
+    expect(student).toMatchObject({
+      cafeteria: false,
+      mealTypeId: world.otherMealTypeId,
+    });
+  });
+
+  it('answers 400 NOT_ALLOWED to a meal type for a student with dining and NOT_FOUND to one of another school, saving nothing', async () => {
+    const { harness, memberHttp, world } = await setup();
+    const other = await adminOf(harness, 'CEIP Dos', 'dos@example.com');
+    const foreign = crypto.randomUUID();
+    await testPrisma.mealType.create({
+      data: {
+        id: foreign,
+        schoolId: other.schoolId,
+        name: 'Halal',
+        normalizedName: 'halal',
+        color: 'blue',
+      },
+    });
+
+    const notAllowed = await memberHttp.save(world.classA, {
+      changes: [{ studentId: world.ana, attended: true, mealTypeId: world.otherMealTypeId }],
+    });
+    const notFound = await memberHttp.save(world.classA, {
+      changes: [{ studentId: world.pablo, attended: true, mealTypeId: foreign }],
+    });
+    const invalid = await memberHttp.save(world.classA, {
+      changes: [{ studentId: world.pablo, attended: true, mealTypeId: 'abc' }],
+    });
+
+    expect(notAllowed.status).toBe(400);
+    expect(notAllowed.body).toMatchObject({
+      error: { details: [{ field: 'changes[0].mealTypeId', code: 'NOT_ALLOWED' }] },
+    });
+    expect(notFound.status).toBe(400);
+    expect(notFound.body).toMatchObject({
+      error: { details: [{ field: 'changes[0].mealTypeId', code: 'NOT_FOUND' }] },
+    });
+    expect(invalid.status).toBe(400);
+    expect(invalid.body).toMatchObject({
+      error: { details: [{ field: 'changes[0].mealTypeId', code: 'INVALID_FORMAT' }] },
+    });
+    expect(await testPrisma.diningAttendanceList.count()).toBe(0);
+    expect(
+      (await testPrisma.student.findUniqueOrThrow({ where: { id: world.pablo } })).mealTypeId,
+    ).toBe(world.mealTypeId);
+  });
+
+  it('lets an administrator assign it while correcting a past day', async () => {
+    const { adminHttp, world } = await setup();
+
+    const saved = await adminHttp.save(
+      world.classA,
+      { changes: [{ studentId: world.pablo, attended: true, mealTypeId: world.otherMealTypeId }] },
+      '2026-11-09',
+    );
+
+    expect(saved.status).toBe(200);
+    expect(
+      (await testPrisma.student.findUniqueOrThrow({ where: { id: world.pablo } })).mealTypeId,
+    ).toBe(world.otherMealTypeId);
+  });
+
   it('answers 400 with the position of each invalid student', async () => {
     const { memberHttp, world } = await setup();
 
@@ -479,7 +568,12 @@ describe('dining attendance API', () => {
   it('logs the event with identifiers and counts only: no names, food types or observations', async () => {
     const { memberHttp, world, harness } = await setup();
 
-    await memberHttp.save(world.classA, { changes: [{ studentId: world.ana, attended: true }] });
+    await memberHttp.save(world.classA, {
+      changes: [
+        { studentId: world.ana, attended: true },
+        { studentId: world.pablo, attended: true, mealTypeId: world.otherMealTypeId },
+      ],
+    });
 
     const output = harness.logOutput();
     const events = output
@@ -489,10 +583,13 @@ describe('dining attendance API', () => {
     expect(events).toHaveLength(1);
     expect(events[0]).toMatchObject({
       list_created: true,
-      changed: 1,
+      changed: 2,
       removed: 0,
+      meal_types_changed: 1,
       class_id: world.classA,
     });
-    expect(output).not.toMatch(/Ana|Zapata|Luis|Abad|Alérgico|Diabetes/u);
+    expect(output).not.toMatch(/Ana|Zapata|Luis|Abad|Alérgico|Diabetes|Vegetariana/u);
+    expect(output).not.toContain(world.otherMealTypeId);
+    expect(output).not.toContain(world.pablo);
   });
 });

@@ -7,6 +7,10 @@ import Form from 'react-bootstrap/Form';
 import Spinner from 'react-bootstrap/Spinner';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams, useSearchParams } from 'react-router';
+import {
+  AddedStudentMealType,
+  type AddedStudentMealTypeStep,
+} from '../components/AddedStudentMealType';
 import { MealTypeChip } from '../components/MealTypeChip';
 import { PageHeader } from '../components/PageHeader';
 import { UnsavedChangesGuard } from '../components/UnsavedChangesGuard';
@@ -15,9 +19,11 @@ import {
   type DiningAttendance,
   type DiningAttendanceOutcome,
 } from '../services/diningAttendanceService';
+import { useMealTypes } from '../hooks/useMealTypes';
 import { useSession } from '../session/SessionProvider';
 import { attendanceDiff, hasAttendanceChanges } from '../utils/attendanceDiff';
 import { formatIsoDate, isRealDate } from '../utils/isoDates';
+import type { MealTypeColor } from '../services/mealTypesService';
 
 /** Identificador del chip del tipo de comida de un alumno: la casilla lo usa en `aria-describedby`. */
 const mealTypeId = (studentId: string) => `attendance-${studentId}-meal-type`;
@@ -29,14 +35,34 @@ type LoadState =
   | { status: 'forbidden' }
   | { status: 'loaded'; attendance: DiningAttendance };
 
+/**
+ * Lo que la persona ha decidido sobre el tipo de comida de un alumno recién añadido (US-COMEDOR-19): si
+ * mantiene o quiere cambiar el predeterminado que ya tiene, y el tipo que ha elegido en el desplegable.
+ */
+interface MealTypeChoice {
+  decision?: 'keep' | 'change';
+  selected?: string;
+}
+
 /** Lo que la persona ha hecho con el panel desde que se cargó. */
 interface Edits {
   marks: Record<string, boolean>;
   additions: string[];
   removals: string[];
+  mealTypeChoices: Record<string, MealTypeChoice>;
 }
 
-const NO_EDITS: Edits = { marks: {}, additions: [], removals: [] };
+const NO_EDITS: Edits = { marks: {}, additions: [], removals: [], mealTypeChoices: {} };
+
+/** Lo que se ofrece en la fila de un alumno añadido y el tipo que lleva su chip. */
+interface MealTypeView {
+  step: AddedStudentMealTypeStep | null;
+  selected: string;
+  allowNone: boolean;
+  chip: { name: string; color: MealTypeColor } | null;
+  /** El tipo que se envía al guardar, si cambia el de su ficha. */
+  send: string | undefined;
+}
 
 /** El aviso que deja el último guardado o la última recarga. */
 type Message = { kind: 'success' | 'error'; text: string } | undefined;
@@ -70,6 +96,9 @@ export function DiningAttendancePage() {
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<Message>(undefined);
   const [toAdd, setToAdd] = useState('');
+  // Los tipos de comida solo se piden al añadir el primer alumno: los necesita el predeterminado y el desplegable.
+  const [wantsMealTypes, setWantsMealTypes] = useState(false);
+  const mealTypes = useMealTypes(wantsMealTypes);
   const mounted = useRef(false);
   const savingRef = useRef(false);
   const requested = useRef<string | undefined>(undefined);
@@ -142,6 +171,64 @@ export function DiningAttendancePage() {
     setAttempt((current) => current + 1);
   }
 
+  /**
+   * Qué se ofrece sobre el tipo de comida de un alumno añadido en esta sesión (US-COMEDOR-19). Se deriva al pintar
+   * de lo cargado y de lo que la persona ha decidido, así que vale aunque los tipos lleguen después:
+   * - sin tipo: el desplegable, con el predeterminado elegido si lo hay;
+   * - con el predeterminado: la pregunta, y el desplegable si pulsa «Cambiar»;
+   * - con otro tipo, o sin predeterminado en el colegio: nada, como siempre.
+   */
+  function mealTypeViewOf(student: {
+    id: string;
+    mealType: { id: string; name: string; color: MealTypeColor } | null;
+  }): MealTypeView {
+    const base: MealTypeView = {
+      step: null,
+      selected: '',
+      allowNone: true,
+      chip: student.mealType,
+      send: undefined,
+    };
+    if (!edits.additions.includes(student.id) || !wantsMealTypes) {
+      return base;
+    }
+    const catalog = mealTypes.state;
+    if (catalog.status === 'error') {
+      return { ...base, step: 'error' };
+    }
+    if (catalog.status === 'loading') {
+      return base;
+    }
+    const defaultId = catalog.mealTypes.find(({ isDefault }) => isDefault)?.id;
+    const choice = edits.mealTypeChoices[student.id];
+    let step: AddedStudentMealTypeStep | null = null;
+    let selected = '';
+    let allowNone = true;
+    if (student.mealType === null) {
+      step = 'choose';
+      selected = choice?.selected ?? defaultId ?? '';
+    } else if (student.mealType.id === defaultId) {
+      if (choice?.decision === 'change') {
+        step = 'choose';
+        selected = choice.selected ?? student.mealType.id;
+        allowNone = false;
+      } else if (choice?.decision !== 'keep') {
+        step = 'ask';
+      }
+    }
+    const chosen = catalog.mealTypes.find(({ id }) => id === selected);
+    return {
+      step,
+      selected,
+      allowNone,
+      chip: step === 'choose' ? (chosen ?? null) : student.mealType,
+      send:
+        step === 'choose' && selected !== '' && selected !== student.mealType?.id
+          ? selected
+          : undefined,
+    };
+  }
+
   async function save(attendance: DiningAttendance) {
     if (savingRef.current) {
       return;
@@ -149,11 +236,18 @@ export function DiningAttendancePage() {
     savingRef.current = true;
     setSaving(true);
     setMessage(undefined);
+    const mealTypesToSend: Record<string, string> = {};
+    for (const student of attendance.addableStudents) {
+      const send = mealTypeViewOf(student).send;
+      if (send !== undefined) {
+        mealTypesToSend[student.id] = send;
+      }
+    }
     const outcome = await diningAttendanceService.save(
       authorizedFetch,
       classId,
       attendance.date,
-      attendanceDiff(attendance, edits),
+      attendanceDiff(attendance, { ...edits, mealTypes: mealTypesToSend }),
     );
     savingRef.current = false;
     if (!mounted.current) {
@@ -229,6 +323,7 @@ export function DiningAttendancePage() {
       return;
     }
     setMessage(undefined);
+    setWantsMealTypes(true);
     setEdits((current) => ({
       ...current,
       additions: [...current.additions, toAdd],
@@ -239,10 +334,25 @@ export function DiningAttendancePage() {
 
   function remove(id: string, savedRow: boolean) {
     setMessage(undefined);
+    setEdits((current) => {
+      const { [id]: _discarded, ...mealTypeChoices } = current.mealTypeChoices;
+      return {
+        ...current,
+        additions: current.additions.filter((other) => other !== id),
+        removals: savedRow ? [...current.removals, id] : current.removals,
+        mealTypeChoices,
+      };
+    });
+  }
+
+  function chooseMealType(id: string, choice: MealTypeChoice) {
+    setMessage(undefined);
     setEdits((current) => ({
       ...current,
-      additions: current.additions.filter((other) => other !== id),
-      removals: savedRow ? [...current.removals, id] : current.removals,
+      mealTypeChoices: {
+        ...current.mealTypeChoices,
+        [id]: { ...current.mealTypeChoices[id], ...choice },
+      },
     }));
   }
 
@@ -379,6 +489,8 @@ export function DiningAttendancePage() {
                 {shown.map((student) => {
                   const name = `${student.firstName} ${student.lastName}`;
                   const savedRow = loaded.students.some(({ id }) => id === student.id);
+                  const mealTypeView = mealTypeViewOf(student);
+                  const chip = mealTypeView.chip;
                   return (
                     <li key={student.id} className="cs-attendance-row">
                       <Form.Check
@@ -386,17 +498,17 @@ export function DiningAttendancePage() {
                         id={`attendance-${student.id}`}
                         className="mb-0 flex-grow-1 text-break"
                         label={name}
-                        aria-describedby={student.mealType ? mealTypeId(student.id) : undefined}
+                        aria-describedby={chip ? mealTypeId(student.id) : undefined}
                         checked={attendedOf(student.id, student.attended)}
                         onChange={(event) => {
                           mark(student.id, event.target.checked);
                         }}
                       />
-                      {student.mealType && (
+                      {chip && (
                         <MealTypeChip
                           id={mealTypeId(student.id)}
-                          name={student.mealType.name}
-                          color={student.mealType.color}
+                          name={chip.name}
+                          color={chip.color}
                         />
                       )}
                       {student.added && (
@@ -415,6 +527,29 @@ export function DiningAttendancePage() {
                             {t('dining.attendance.panel.remove')}
                           </Button>
                         </>
+                      )}
+                      {mealTypeView.step !== null && (
+                        <AddedStudentMealType
+                          studentId={student.id}
+                          name={name}
+                          step={mealTypeView.step}
+                          typeName={student.mealType?.name ?? ''}
+                          options={
+                            mealTypes.state.status === 'loaded' ? mealTypes.state.mealTypes : []
+                          }
+                          selected={mealTypeView.selected}
+                          allowNone={mealTypeView.allowNone}
+                          onChange={() => {
+                            chooseMealType(student.id, { decision: 'change' });
+                          }}
+                          onKeep={() => {
+                            chooseMealType(student.id, { decision: 'keep' });
+                          }}
+                          onSelect={(mealTypeId) => {
+                            chooseMealType(student.id, { selected: mealTypeId });
+                          }}
+                          onRetry={mealTypes.retry}
+                        />
                       )}
                     </li>
                   );

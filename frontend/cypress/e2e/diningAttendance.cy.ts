@@ -85,10 +85,11 @@ interface World {
 /**
  * Un colegio con un curso de una clase, dos tipos de comida (el primero, «Sin gluten», es azul; el segundo,
  * «Vegetariana», índigo) y un calendario que incluye el «hoy» del backend, creados por la API con la sesión
- * del navegador: Ana con comedor, beca y «Sin gluten», Luis con comedor y sin tipo, y Pablo sin comedor y con
- * «Vegetariana» (que conserva al dejar el comedor).
+ * del navegador: Ana con comedor, beca y «Sin gluten», Luis con comedor y sin tipo (un alumno anterior a
+ * US-CONFIG-MEALS_f, que la aplicación ya no deja crear: lo da la tarea `createLegacyStudent`), y Pablo sin comedor
+ * y con «Vegetariana» (que conserva al dejar el comedor).
  */
-function seedSchool(use: (world: World) => void) {
+function seedSchool(admin: TestAdmin, use: (world: World) => void) {
   withAccessToken((accessToken) => {
     const headers = { Authorization: `Bearer ${accessToken}` };
     cy.request({ url: '/api/dining/today', headers }).then((todayResponse) => {
@@ -124,6 +125,18 @@ function seedSchool(use: (world: World) => void) {
         for (const [key, firstName, lastName, cafeteria, scholarship, mealType] of students) {
           cy.then(() => {
             const person = { firstName, lastName, courseId: course.id, classId };
+            if (key === 'luis') {
+              cy.task('createLegacyStudent', {
+                schoolEmail: admin.email,
+                courseId: course.id,
+                classId,
+                firstName,
+                lastName,
+              }).then((id) => {
+                studentIds.luis = id as string;
+              });
+              return;
+            }
             cy.request({
               method: 'POST',
               url: '/api/students',
@@ -211,7 +224,7 @@ describe('dining attendance', () => {
   it('lets a member take attendance of today: mark everyone, unmark one, save and see it saved after reloading', () => {
     const admin = uniqueAdmin();
     registerViaApi(admin);
-    seedSchool(({ classId }) => {
+    seedSchool(admin, ({ classId }) => {
       signInAsMember(admin);
 
       cy.visit('/comedor');
@@ -251,7 +264,7 @@ describe('dining attendance', () => {
   it('saves an empty list, which is not the same as not having taken attendance', () => {
     const admin = uniqueAdmin();
     registerViaApi(admin);
-    seedSchool(({ classId }) => {
+    seedSchool(admin, ({ classId }) => {
       cy.visit(`/comedor/asistencia/${classId}`);
       cy.contains(panel.notSaved).should('be.visible');
 
@@ -267,7 +280,7 @@ describe('dining attendance', () => {
   it('adds a student without dining, counts them and removes them again', () => {
     const admin = uniqueAdmin();
     registerViaApi(admin);
-    seedSchool(({ classId }) => {
+    seedSchool(admin, ({ classId }) => {
       cy.visit(`/comedor/asistencia/${classId}`);
 
       cy.get('#dining-attendance-add')
@@ -298,8 +311,9 @@ describe('dining attendance', () => {
   });
 
   it('shows an administrator the same meal types, and still no scholarship', () => {
-    registerViaApi(uniqueAdmin());
-    seedSchool(({ classId }) => {
+    const admin = uniqueAdmin();
+    registerViaApi(admin);
+    seedSchool(admin, ({ classId }) => {
       cy.visit(`/comedor/asistencia/${classId}`);
 
       cy.contains('li', 'Ana Zapata').should('contain', 'Sin gluten');
@@ -309,8 +323,9 @@ describe('dining attendance', () => {
   });
 
   it('follows the color of the meal type when the administrator changes it', () => {
-    registerViaApi(uniqueAdmin());
-    seedSchool(({ classId, headers }) => {
+    const admin = uniqueAdmin();
+    registerViaApi(admin);
+    seedSchool(admin, ({ classId, headers }) => {
       cy.request({ url: '/api/meal-types', headers }).then((response) => {
         const types = (response.body as { data: { mealTypes: { id: string; name: string }[] } })
           .data.mealTypes;
@@ -332,8 +347,9 @@ describe('dining attendance', () => {
   });
 
   it('warns before leaving with unsaved marks and lets the person stay or leave', () => {
-    registerViaApi(uniqueAdmin());
-    seedSchool(({ classId }) => {
+    const admin = uniqueAdmin();
+    registerViaApi(admin);
+    seedSchool(admin, ({ classId }) => {
       cy.visit(`/comedor/asistencia/${classId}`);
       checkbox('Ana Zapata').check();
 
@@ -352,8 +368,9 @@ describe('dining attendance', () => {
   });
 
   it('lets an administrator correct the list of a past day, and the calendar then protects it, its period and its archive', () => {
-    registerViaApi(uniqueAdmin());
-    seedSchool(({ classId, calendarId, past }) => {
+    const admin = uniqueAdmin();
+    registerViaApi(admin);
+    seedSchool(admin, ({ classId, calendarId, past }) => {
       cy.visit(`/comedor/asistencia/${classId}?fecha=${past}`);
       cy.get('#dining-attendance-day').should('have.value', past);
       checkbox('Ana Zapata').check();
@@ -385,8 +402,9 @@ describe('dining attendance', () => {
 
   it('draws the panel at 360 px without horizontal scrolling, with comfortable checkboxes and a 100-character meal type', () => {
     cy.viewport(360, 740);
-    registerViaApi(uniqueAdmin());
-    seedSchool(({ classId, courseId, students, headers }) => {
+    const admin = uniqueAdmin();
+    registerViaApi(admin);
+    seedSchool(admin, ({ classId, courseId, students, headers }) => {
       const longName = 'x'.repeat(100);
       cy.request({
         method: 'POST',
@@ -419,6 +437,150 @@ describe('dining attendance', () => {
         expect($row[0]?.getBoundingClientRect().height).to.be.at.least(44);
       });
       expectNoHorizontalScroll();
+    });
+  });
+
+  describe('the meal type of an added student (US-COMEDOR-19)', () => {
+    /** Marca como predeterminado el tipo de comida con ese nombre, por la API. */
+    function makeDefault(headers: World['headers'], name: string) {
+      cy.request({ url: '/api/meal-types', headers }).then((response) => {
+        const types = (response.body as { data: { mealTypes: { id: string; name: string }[] } })
+          .data.mealTypes;
+        const id = types.find((type) => type.name === name)?.id ?? '';
+        cy.request({
+          method: 'PATCH',
+          url: `/api/meal-types/${id}`,
+          headers,
+          body: { isDefault: true },
+        });
+      });
+    }
+
+    const addSelect = () => cy.get('#dining-attendance-add');
+    const question = (name: string) =>
+      cy.contains('[role="status"]', `${name} tiene el tipo predeterminado`);
+
+    /** El tipo de comida y la comida de un alumno por la API, con su ficha. */
+    function studentOf(headers: World['headers'], id: string) {
+      return cy.request({ url: `/api/students/${id}`, headers }).then(
+        (response) =>
+          (
+            response.body as {
+              data: { student: { cafeteria: boolean; mealType: { name: string } | null } };
+            }
+          ).data.student,
+      );
+    }
+
+    it('asks whether to change the default type, changes it and saves it in the record of the student', () => {
+      const admin = uniqueAdmin();
+      registerViaApi(admin);
+      seedSchool(admin, ({ classId, headers, students }) => {
+        makeDefault(headers, 'Vegetariana');
+        cy.visit(`/comedor/asistencia/${classId}`);
+        addSelect().select('Pablo Mora');
+        cy.contains('button', panel.addSubmit).click();
+
+        question('Pablo Mora').should('be.visible');
+        cy.contains('li', 'Pablo Mora').should('contain', 'Vegetariana');
+        cy.get('button[aria-label="Cambiar el tipo de comida de Pablo Mora"]').click();
+        cy.get('select[id$="meal-type-select"]').select('Sin gluten');
+        cy.contains('li', 'Pablo Mora')
+          .find('.cs-meal-type-chip')
+          .should('have.text', 'Sin gluten');
+        saveButton().click();
+
+        cy.contains(panel.savedNotice).should('be.visible');
+        cy.contains('[role="status"]', 'tiene el tipo predeterminado').should('not.exist');
+        studentOf(headers, students.pablo).then((student) => {
+          expect(student.cafeteria).to.equal(false);
+          expect(student.mealType?.name).to.equal('Sin gluten');
+        });
+        cy.reload();
+        cy.contains('li', 'Pablo Mora').should('contain', 'Sin gluten');
+        cy.contains('[role="status"]', 'tiene el tipo predeterminado').should('not.exist');
+      });
+    });
+
+    it('keeps the default type when «Mantener» is pressed and sends nothing about it', () => {
+      const admin = uniqueAdmin();
+      registerViaApi(admin);
+      seedSchool(admin, ({ classId, headers, students }) => {
+        makeDefault(headers, 'Vegetariana');
+        cy.intercept('PUT', '/api/dining/attendance/classes/**').as('saveList');
+        cy.visit(`/comedor/asistencia/${classId}`);
+        addSelect().select('Pablo Mora');
+        cy.contains('button', panel.addSubmit).click();
+
+        cy.get('button[aria-label="Mantener el tipo de comida de Pablo Mora"]').click();
+        cy.contains('[role="status"]', 'tiene el tipo predeterminado').should('not.exist');
+        saveButton().click();
+
+        cy.wait('@saveList').then(({ request }) => {
+          expect(JSON.stringify(request.body)).not.to.contain('mealTypeId');
+        });
+        studentOf(headers, students.pablo).then((student) => {
+          expect(student.mealType?.name).to.equal('Vegetariana');
+        });
+      });
+    });
+
+    it('offers the select, with the default chosen, to a student without a type and saves it in their record', () => {
+      const admin = uniqueAdmin();
+      registerViaApi(admin);
+      seedSchool(admin, ({ classId, courseId, headers }) => {
+        makeDefault(headers, 'Vegetariana');
+        cy.request({
+          method: 'POST',
+          url: '/api/students',
+          headers,
+          body: { firstName: 'Elena', lastName: 'Sanz', courseId, classId, cafeteria: false },
+        }).then((created) => {
+          const elena = (created.body as { data: { student: { id: string } } }).data.student.id;
+          cy.visit(`/comedor/asistencia/${classId}`);
+          addSelect().select('Elena Sanz');
+          cy.contains('button', panel.addSubmit).click();
+
+          cy.get('select[id$="meal-type-select"]')
+            .find('option:selected')
+            .should('have.text', 'Vegetariana');
+          cy.contains('li', 'Elena Sanz')
+            .find('.cs-meal-type-chip')
+            .should('have.text', 'Vegetariana');
+          saveButton().click();
+
+          cy.contains(panel.savedNotice).should('be.visible');
+          studentOf(headers, elena).then((student) => {
+            expect(student.cafeteria).to.equal(false);
+            expect(student.mealType?.name).to.equal('Vegetariana');
+          });
+        });
+      });
+    });
+
+    it('lets a member answer the question too, and keeps the 44 px buttons without horizontal scrolling at 360 px', () => {
+      cy.viewport(360, 740);
+      const admin = uniqueAdmin();
+      registerViaApi(admin);
+      seedSchool(admin, ({ classId, headers }) => {
+        makeDefault(headers, 'Vegetariana');
+        signInAsMember(admin);
+        cy.visit(`/comedor/asistencia/${classId}`);
+        addSelect().select('Pablo Mora');
+        cy.contains('button', panel.addSubmit).click();
+
+        question('Pablo Mora').should('be.visible');
+        cy.get('button[aria-label="Cambiar el tipo de comida de Pablo Mora"]')
+          .invoke('outerHeight')
+          .should('be.at.least', 44);
+        cy.get('button[aria-label="Mantener el tipo de comida de Pablo Mora"]')
+          .invoke('outerHeight')
+          .should('be.at.least', 44);
+        expectNoHorizontalScroll();
+        cy.get('button[aria-label="Cambiar el tipo de comida de Pablo Mora"]').click();
+        cy.get('select[id$="meal-type-select"]').invoke('outerHeight').should('be.at.least', 44);
+        expectNoHorizontalScroll();
+      });
     });
   });
 });

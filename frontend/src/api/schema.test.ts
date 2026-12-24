@@ -711,6 +711,7 @@ describe('generated API types', () => {
       id: string;
       name: string;
       color: Schemas['SubjectColor'];
+      isDefault: boolean;
       createdAt: string;
     }>();
     type ChangeColor = paths['/api/meal-types/{id}']['patch'];
@@ -721,11 +722,14 @@ describe('generated API types', () => {
       Schemas['MealTypeResponse']
     >();
     expectTypeOf<ChangeColor['requestBody']['content']['application/json']>().toEqualTypeOf<
-      Schemas['ChangeMealTypeColorRequest']
+      Schemas['UpdateMealTypeRequest']
     >();
-    expectTypeOf<Schemas['ChangeMealTypeColorRequest']['color']>().toEqualTypeOf<
+    expectTypeOf<NonNullable<Schemas['UpdateMealTypeRequest']['color']>>().toEqualTypeOf<
       Schemas['SubjectColor']
     >();
+    expectTypeOf<
+      NonNullable<Schemas['UpdateMealTypeRequest']['isDefault']>
+    >().toEqualTypeOf<boolean>();
     expectTypeOf<Schemas['MealTypeResponse']['data']>().toEqualTypeOf<{
       mealType: Schemas['MealType'];
     }>();
@@ -1076,7 +1080,7 @@ describe('generated API types', () => {
       addableStudents: Schemas['DiningAddableStudent'][];
     }>();
     expectTypeOf<Schemas['SaveDiningAttendanceRequest']>().toEqualTypeOf<{
-      changes?: { studentId: string; attended: boolean }[];
+      changes?: { studentId: string; attended: boolean; mealTypeId?: string }[];
       removals?: string[];
     }>();
   });

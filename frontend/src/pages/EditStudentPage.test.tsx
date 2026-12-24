@@ -36,8 +36,20 @@ const SIN_GLUTEN = '0192f5a0-0000-7000-8000-0000000000f2';
 const VEGETARIANA = '0192f5a0-0000-7000-8000-0000000000f3';
 
 const mealTypes: MealType[] = [
-  { id: SIN_GLUTEN, name: 'Sin gluten', color: 'blue', createdAt: '2026-12-19T09:31:00.000Z' },
-  { id: VEGETARIANA, name: 'Vegetariana', color: 'indigo', createdAt: '2026-12-19T09:32:00.000Z' },
+  {
+    id: SIN_GLUTEN,
+    name: 'Sin gluten',
+    color: 'blue',
+    isDefault: false,
+    createdAt: '2026-12-19T09:31:00.000Z',
+  },
+  {
+    id: VEGETARIANA,
+    name: 'Vegetariana',
+    color: 'indigo',
+    isDefault: false,
+    createdAt: '2026-12-19T09:32:00.000Z',
+  },
 ];
 
 const juan: Student = {

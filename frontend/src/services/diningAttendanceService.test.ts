@@ -147,6 +147,25 @@ describe('diningAttendanceService.save', () => {
     });
   });
 
+  it('sends the meal type of a change when it comes and nothing else about it', async () => {
+    const client = clientReturning(ok({ attendance }));
+
+    await diningAttendanceService.save(client, CLASS_ID, DAY, {
+      changes: [
+        { studentId: 'student-1', attended: true, mealTypeId: 'meal-type-1' },
+        { studentId: 'student-2', attended: false },
+      ],
+    });
+
+    expect(sentBody(client.mock.calls[0]?.[1])).toEqual({
+      changes: [
+        { studentId: 'student-1', attended: true, mealTypeId: 'meal-type-1' },
+        { studentId: 'student-2', attended: false },
+      ],
+      removals: [],
+    });
+  });
+
   it('sends empty lists for an empty save', async () => {
     const client = clientReturning(ok({ attendance }));
 

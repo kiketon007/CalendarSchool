@@ -134,6 +134,29 @@ export class PrismaDiningAttendanceRepository implements DiningAttendanceReposit
           throw new DiningAttendanceRejected(plan.issues);
         }
 
+        // Los tipos de comida pedidos deben ser del colegio (US-COMEDOR-19). Una sola consulta; el que falte
+        // da `NOT_FOUND` en el cambio que lo trae y se deshace todo, la lista incluida.
+        const requestedMealTypes = [...new Set(plan.mealTypeUpdates.map((u) => u.mealTypeId))];
+        if (requestedMealTypes.length > 0) {
+          const found = new Set(
+            (
+              await transaction.mealType.findMany({
+                where: { id: { in: requestedMealTypes }, schoolId },
+                select: { id: true },
+              })
+            ).map(({ id }) => id),
+          );
+          const missing = plan.mealTypeUpdates.filter(({ mealTypeId }) => !found.has(mealTypeId));
+          if (missing.length > 0) {
+            throw new DiningAttendanceRejected(
+              missing.map(({ changeIndex }) => ({
+                field: `changes[${String(changeIndex)}].mealTypeId`,
+                code: 'NOT_FOUND' as const,
+              })),
+            );
+          }
+        }
+
         for (const upsert of plan.upserts) {
           await transaction.diningAttendance.upsert({
             where: { listId_studentId: { listId: list.id, studentId: upsert.studentId } },
@@ -151,6 +174,13 @@ export class PrismaDiningAttendanceRepository implements DiningAttendanceReposit
         if (plan.removals.length > 0) {
           await transaction.diningAttendance.deleteMany({
             where: { listId: list.id, studentId: { in: plan.removals }, added: true },
+          });
+        }
+        // El tipo de comida pasa a la ficha del alumno añadido; `cafeteria` no se toca.
+        for (const { studentId, mealTypeId } of plan.mealTypeUpdates) {
+          await transaction.student.updateMany({
+            where: { id: studentId, schoolId },
+            data: { mealTypeId },
           });
         }
 

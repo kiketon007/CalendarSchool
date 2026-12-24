@@ -11,19 +11,24 @@ export interface AttendanceEdits {
   additions: readonly string[];
   /** Alumnos «añadidos» ya guardados que se quitan de la lista. */
   removals: readonly string[];
+  /**
+   * El tipo de comida que se asigna a la ficha de cada alumno añadido en esta sesión que lo cambia
+   * (US-COMEDOR-19): solo los que difieren del que ya tienen.
+   */
+  mealTypes?: Readonly<Record<string, string>>;
 }
 
 /**
  * El cuerpo del `PUT`: solo los alumnos que han cambiado respecto a lo cargado (así, dos personas que pasan
- * lista a la vez no se pisan), los que se añaden (con su marca) y los «añadidos» guardados que se quitan. Un
- * alumno añadido y quitado antes de guardar no genera nada.
+ * lista a la vez no se pisan), los que se añaden (con su marca y, si se ha cambiado o asignado, su tipo de
+ * comida) y los «añadidos» guardados que se quitan. Un alumno añadido y quitado antes de guardar no genera nada.
  */
 export function attendanceDiff(
   loaded: Pick<DiningAttendance, 'students'>,
-  { marks, additions, removals }: AttendanceEdits,
+  { marks, additions, removals, mealTypes = {} }: AttendanceEdits,
 ): Required<SaveDiningAttendanceInput> {
   const removed = new Set(removals);
-  const changes: { studentId: string; attended: boolean }[] = [];
+  const changes: { studentId: string; attended: boolean; mealTypeId?: string }[] = [];
   for (const student of loaded.students) {
     if (removed.has(student.id)) {
       continue;
@@ -34,7 +39,12 @@ export function attendanceDiff(
     }
   }
   for (const id of additions) {
-    changes.push({ studentId: id, attended: marks[id] ?? true });
+    const mealTypeId = mealTypes[id];
+    changes.push({
+      studentId: id,
+      attended: marks[id] ?? true,
+      ...(mealTypeId !== undefined && { mealTypeId }),
+    });
   }
   const loadedAdded = new Set(loaded.students.filter(({ added }) => added).map(({ id }) => id));
   return { changes, removals: removals.filter((id) => loadedAdded.has(id)) };

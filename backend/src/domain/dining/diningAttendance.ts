@@ -47,6 +47,11 @@ export interface DiningAttendancePanel {
 export interface AttendanceChange {
   readonly studentId: string;
   readonly attended: boolean;
+  /**
+   * Tipo de comida que se asigna a la ficha de un alumno **añadido** (US-COMEDOR-19), en la misma transacción
+   * que la lista. Ausente, la ficha no cambia. Dato sensible: nunca va al log.
+   */
+  readonly mealTypeId?: string;
 }
 
 /** Lo que cambia un guardado: solo los alumnos tocados y los «añadidos» que se quitan. */

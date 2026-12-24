@@ -26,6 +26,40 @@ describe('parseSaveAttendanceRequest', () => {
     });
   });
 
+  it('reads the optional meal type of a change and leaves it out when it does not come', () => {
+    const MEAL_TYPE = '0192f5a0-0000-7000-8000-0000000000f1';
+
+    expect(
+      parseSaveAttendanceRequest({
+        changes: [
+          { studentId: ANA, attended: true, mealTypeId: MEAL_TYPE },
+          { studentId: LUIS, attended: true },
+        ],
+      }),
+    ).toEqual({
+      success: true,
+      data: {
+        changes: [
+          { studentId: ANA, attended: true, mealTypeId: MEAL_TYPE },
+          { studentId: LUIS, attended: true },
+        ],
+        removals: [],
+      },
+    });
+  });
+
+  it.each([[null], ['abc'], [''], [5]])(
+    'rejects the meal type %j of a change as an invalid format',
+    (mealTypeId) => {
+      expect(
+        parseSaveAttendanceRequest({ changes: [{ studentId: ANA, attended: true, mealTypeId }] }),
+      ).toEqual({
+        success: false,
+        details: [{ field: 'changes[0].mealTypeId', code: 'INVALID_FORMAT' }],
+      });
+    },
+  );
+
   it('reports every invalid field with its position', () => {
     const result = parseSaveAttendanceRequest({
       changes: [{ attended: true }, { studentId: 'no', attended: 'sí' }, { studentId: ANA }],

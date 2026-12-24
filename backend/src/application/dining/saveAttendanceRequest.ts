@@ -43,9 +43,10 @@ function listOf(value: unknown, field: string, details: FieldError[]): unknown[]
 
 /**
  * Valida el cuerpo de `PUT /api/dining/attendance/classes/{classId}/days/{date}`: `changes` (alumnos con su
- * `attended`) y `removals` (alumnos añadidos que se quitan), ambos opcionales, con como mucho 200 elementos,
- * UUID válidos y sin repetidos (`DUPLICATE` en el segundo). Que el alumno sea de la clase lo comprueba el
- * repositorio, bajo el bloqueo.
+ * `attended` y, solo para un alumno añadido, un `mealTypeId` opcional) y `removals` (alumnos añadidos que se
+ * quitan), ambos opcionales, con como mucho 200 elementos, UUID válidos y sin repetidos (`DUPLICATE` en el
+ * segundo). Que el alumno sea de la clase y que el tipo sea del colegio lo comprueba el repositorio, bajo el
+ * bloqueo.
  */
 export function parseSaveAttendanceRequest(body: unknown): ParseSaveAttendanceResult {
   const source = isRecord(body) ? body : {};
@@ -64,6 +65,16 @@ export function parseSaveAttendanceRequest(body: unknown): ParseSaveAttendanceRe
     } else if (typeof attended !== 'boolean') {
       details.push({ field: `${prefix}.attended`, code: 'INVALID_FORMAT' });
     }
+    // El tipo de comida es opcional, pero si viene (incluso `null`) debe ser un UUID.
+    let mealTypeId: string | undefined;
+    if (item.mealTypeId !== undefined) {
+      const parsedMealType = uuid.safeParse(item.mealTypeId);
+      if (parsedMealType.success) {
+        mealTypeId = parsedMealType.data;
+      } else {
+        details.push({ field: `${prefix}.mealTypeId`, code: 'INVALID_FORMAT' });
+      }
+    }
     if (id === undefined) {
       return;
     }
@@ -73,7 +84,11 @@ export function parseSaveAttendanceRequest(body: unknown): ParseSaveAttendanceRe
     }
     seenChanges.add(id);
     if (typeof attended === 'boolean') {
-      changes.push({ studentId: id, attended });
+      changes.push({
+        studentId: id,
+        attended,
+        ...(mealTypeId === undefined ? {} : { mealTypeId }),
+      });
     }
   });
 

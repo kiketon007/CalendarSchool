@@ -168,6 +168,7 @@ describe('CreateStudent', () => {
       details: [
         { field: 'firstName', code: 'REQUIRED' },
         { field: 'scholarship', code: 'REQUIRED' },
+        { field: 'mealTypeId', code: 'REQUIRED' },
       ],
     });
     expect(create).not.toHaveBeenCalled();

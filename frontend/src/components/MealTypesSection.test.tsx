@@ -36,6 +36,7 @@ function mealType(n: number, name: string, color: MealTypeColor = 'blue'): MealT
     id: `0192f5a0-0000-7000-8000-0000000000f${String(n).padStart(2, '0')}`,
     name,
     color,
+    isDefault: false,
     createdAt: '2026-12-19T09:30:00.000Z',
   };
 }
@@ -100,6 +101,7 @@ describe('MealTypesSection', () => {
   let list: MockInstance<typeof mealTypesService.list>;
   let create: MockInstance<typeof mealTypesService.create>;
   let changeColor: MockInstance<typeof mealTypesService.changeColor>;
+  let setDefault: MockInstance<typeof mealTypesService.setDefault>;
 
   beforeEach(() => {
     refresh = vi
@@ -110,6 +112,7 @@ describe('MealTypesSection', () => {
       .mockResolvedValue({ status: 'loaded', mealTypes: [halal, vegetarian] });
     create = vi.spyOn(mealTypesService, 'create');
     changeColor = vi.spyOn(mealTypesService, 'changeColor');
+    setDefault = vi.spyOn(mealTypesService, 'setDefault');
   });
 
   afterEach(() => {
@@ -117,6 +120,7 @@ describe('MealTypesSection', () => {
     list.mockRestore();
     create.mockRestore();
     changeColor.mockRestore();
+    setDefault.mockRestore();
   });
 
   describe('list', () => {
@@ -160,14 +164,16 @@ describe('MealTypesSection', () => {
       expect(namesIn(items)).toEqual(['Árabe', 'Normal', 'Ñoquis']);
     });
 
-    it('has no buttons to edit the name or delete a meal type, only to add and to change the color', async () => {
+    it('has no buttons to edit the name or delete a meal type, only to add, to mark the default and to change the color', async () => {
       renderSection();
 
       await screen.findByRole('list', { name: es.mealTypes.title });
 
       expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual([
         es.mealTypes.form.add,
+        es.mealTypes.default.mark,
         es.mealTypes.color.change,
+        es.mealTypes.default.mark,
         es.mealTypes.color.change,
       ]);
     });
@@ -596,6 +602,159 @@ describe('MealTypesSection', () => {
       });
       expect(await nameField()).toHaveValue('Kosher');
       expect(screen.getAllByText(/máximo de 12/u)).toHaveLength(1);
+    });
+  });
+
+  describe('the default meal type (US-CONFIG-MEALS_e)', () => {
+    const markHalal = () =>
+      screen.findByRole('button', { name: 'Marcar Halal como predeterminado' });
+
+    it('shows «Predeterminado» as text in the row of the default and a button on every row', async () => {
+      list.mockResolvedValue({
+        status: 'loaded',
+        mealTypes: [{ ...halal, isDefault: true }, vegetarian],
+      });
+      renderSection();
+
+      const items = await screen.findByRole('list', { name: es.mealTypes.title });
+      const [first, second] = within(items).getAllByRole('listitem') as [HTMLElement, HTMLElement];
+
+      expect(first).toHaveTextContent(es.mealTypes.default.badge);
+      expect(second).not.toHaveTextContent(es.mealTypes.default.badge);
+      expect(
+        within(first).getByRole('button', { name: 'Quitar Halal como predeterminado' }),
+      ).toHaveTextContent(es.mealTypes.default.unmark);
+      expect(
+        within(second).getByRole('button', { name: 'Marcar Vegetariana como predeterminado' }),
+      ).toHaveTextContent(es.mealTypes.default.mark);
+    });
+
+    it('marks a type, updates the row without asking for the list again and announces it', async () => {
+      setDefault.mockResolvedValue({ status: 'changed', mealType: { ...halal, isDefault: true } });
+      renderSection();
+
+      await userEvent.click(await markHalal());
+
+      expect(setDefault).toHaveBeenCalledExactlyOnceWith(expect.any(Function), halal.id, true);
+      const items = screen.getByRole('list', { name: es.mealTypes.title });
+      expect(within(items).getAllByRole('listitem')[0]).toHaveTextContent(
+        es.mealTypes.default.badge,
+      );
+      expect(screen.getByRole('status')).toHaveTextContent(
+        '«Halal» es ahora el tipo de comida predeterminado',
+      );
+      expect(list).toHaveBeenCalledOnce();
+      await waitFor(() => {
+        expect(
+          screen.getByRole('button', { name: 'Quitar Halal como predeterminado' }),
+        ).toHaveFocus();
+      });
+    });
+
+    it('moves the mark: the previous default stops showing it', async () => {
+      list.mockResolvedValue({
+        status: 'loaded',
+        mealTypes: [{ ...halal, isDefault: true }, vegetarian],
+      });
+      setDefault.mockResolvedValue({
+        status: 'changed',
+        mealType: { ...vegetarian, isDefault: true },
+      });
+      renderSection();
+
+      await userEvent.click(
+        await screen.findByRole('button', { name: 'Marcar Vegetariana como predeterminado' }),
+      );
+
+      const [first, second] = within(
+        screen.getByRole('list', { name: es.mealTypes.title }),
+      ).getAllByRole('listitem') as [HTMLElement, HTMLElement];
+      expect(first).not.toHaveTextContent(es.mealTypes.default.badge);
+      expect(second).toHaveTextContent(es.mealTypes.default.badge);
+      expect(
+        within(first).getByRole('button', { name: 'Marcar Halal como predeterminado' }),
+      ).toBeInTheDocument();
+    });
+
+    it('removes the default and announces it', async () => {
+      list.mockResolvedValue({
+        status: 'loaded',
+        mealTypes: [{ ...halal, isDefault: true }, vegetarian],
+      });
+      setDefault.mockResolvedValue({ status: 'changed', mealType: halal });
+      renderSection();
+
+      await userEvent.click(
+        await screen.findByRole('button', { name: 'Quitar Halal como predeterminado' }),
+      );
+
+      expect(setDefault).toHaveBeenCalledExactlyOnceWith(expect.any(Function), halal.id, false);
+      expect(screen.getByRole('status')).toHaveTextContent(
+        '«Halal» ya no es el tipo de comida predeterminado',
+      );
+      expect(screen.queryByText(es.mealTypes.default.badge)).not.toBeInTheDocument();
+    });
+
+    it('sends a single request when the button is pressed twice and disables it meanwhile', async () => {
+      setDefault.mockReturnValue(pending());
+      renderSection();
+      const button = await markHalal();
+
+      await userEvent.dblClick(button);
+
+      expect(setDefault).toHaveBeenCalledOnce();
+      expect(button).toBeDisabled();
+    });
+
+    it('shows an alert and keeps the list when it fails, and the button is available again', async () => {
+      setDefault.mockResolvedValue({ status: 'unavailable' });
+      renderSection();
+
+      await userEvent.click(await markHalal());
+
+      expect(await screen.findByRole('alert')).toHaveTextContent(
+        es.mealTypes.default.errors.unavailable,
+      );
+      expect(screen.queryByText(es.mealTypes.default.badge)).not.toBeInTheDocument();
+      expect(
+        screen.getByRole('button', { name: 'Marcar Halal como predeterminado' }),
+      ).toBeEnabled();
+    });
+
+    it('shows an alert and asks for the list again when the type no longer exists', async () => {
+      setDefault.mockResolvedValue({ status: 'notFound' });
+      renderSection();
+
+      await userEvent.click(await markHalal());
+
+      expect(await screen.findByRole('alert')).toHaveTextContent(
+        es.mealTypes.default.errors.notFound,
+      );
+      await waitFor(() => {
+        expect(list).toHaveBeenCalledTimes(2);
+      });
+    });
+
+    it('leaves through onForbidden when the role was lost', async () => {
+      setDefault.mockResolvedValue({ status: 'forbidden' });
+      const { onForbidden } = renderSection();
+
+      await userEvent.click(await markHalal());
+
+      await waitFor(() => {
+        expect(onForbidden).toHaveBeenCalledOnce();
+      });
+    });
+
+    it('has no accessibility violations with a default marked', async () => {
+      list.mockResolvedValue({
+        status: 'loaded',
+        mealTypes: [{ ...halal, isDefault: true }, vegetarian],
+      });
+      const { container } = renderSection();
+      await screen.findByRole('list', { name: es.mealTypes.title });
+
+      expect(await wcagViolations(container)).toEqual([]);
     });
   });
 

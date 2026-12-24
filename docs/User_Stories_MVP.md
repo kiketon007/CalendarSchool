@@ -7815,6 +7815,264 @@ Como administrador del colegio, quiero que en la pestaña «Mes» del informe ap
 
 ---
 
+### US-CONFIG-MEALS_d: Tipo de comida para cualquier alumno, coma o no en el comedor
+
+#### Historia de usuario
+
+Como usuario del colegio, quiero poder asignar el tipo de comida a cualquier alumno, tenga marcado o no que come en el comedor, para tenerlo ya registrado cuando se quede algún día o se dé de alta en el comedor.
+
+#### Criterios de aceptación
+
+1. **Selector siempre visible**
+   - Dado que creo o edito un alumno con «¿Come en el comedor?: No»,
+   - Cuando miro el formulario,
+   - Entonces «Tipo de comida» se muestra, con los tipos del colegio, igual que con «Sí».
+
+2. **Se guarda sin comedor**
+   - Dado que tengo un alumno sin comedor,
+   - Cuando le elijo «Vegetariana» y guardo,
+   - Entonces la API responde `200` con `cafeteria: false` y `mealType` «Vegetariana», y al volver a editarlo aparece elegido.
+
+3. **También en el alta**
+   - Dado que doy de alta un alumno sin comedor con «Sin gluten»,
+   - Cuando guardo,
+   - Entonces responde `201` con `mealType` «Sin gluten» (antes quedaba `null`).
+
+4. **Quitar el tipo sin comedor**
+   - Dado que tengo un alumno sin comedor con «Vegetariana»,
+   - Cuando elijo «Sin tipo de comida» y guardo,
+   - Entonces queda sin tipo (`mealTypeId: null`).
+
+5. **El servidor valida el tipo siempre**
+   - Dado que se envía, con `cafeteria: false`, un `mealTypeId` inexistente o de otro colegio,
+   - Cuando se guarda,
+   - Entonces la API responde `400` con `mealTypeId: NOT_FOUND` y no cambia nada (hasta ahora se ignoraba sin error).
+
+6. **La beca no cambia**
+   - Dado que el alumno no tiene comedor,
+   - Cuando miro el formulario o guardo,
+   - Entonces la beca sigue oculta e ignorada como hoy: es siempre de comedor. `[Asumido]`
+
+7. **Campo ausente**
+   - Dado que una edición llega sin `mealTypeId`,
+   - Cuando se guarda,
+   - Entonces se conserva el tipo guardado; solo `null` lo quita. `[Asumido]`
+
+8. **Los dos roles, catálogo vacío y error de carga**
+   - Dado que un `MEMBER` o un `ADMIN` abre el formulario,
+   - Cuando el catálogo está vacío o falla su carga,
+   - Entonces se comporta como hoy con «Sí» (misma ayuda, «Reintentar» y desplegable deshabilitado sin cambiar el tipo actual).
+
+9. **Accesibilidad**
+   - Dado que uso teclado o lector de pantalla,
+   - Cuando llego a «Tipo de comida» con «No»,
+   - Entonces tiene su etiqueta y su ayuda (`aria-describedby`), sin violaciones de `axe`.
+
+**Requisitos no funcionales:** se actualizan el contrato y el requisito «Comedor, beca y tipo de comida» de `school-students`; sin migración (la base de datos ya no impide un tipo sin comedor); ni los logs ni los eventos contienen la relación alumno–tipo de comida.
+
+---
+
+### US-CONFIG-MEALS_e: Tipo de comida predeterminado
+
+#### Historia de usuario
+
+Como administrador del colegio, quiero marcar un tipo de comida como predeterminado en «Configuración», para que, al dar de alta un alumno que se queda al comedor, ese tipo venga ya elegido.
+
+#### Criterios de aceptación
+
+1. **Marcarlo**
+   - Dado que soy `ADMIN` en `/configuracion` con «Normal» y «Vegetariana»,
+   - Cuando marco «Normal» como predeterminado,
+   - Entonces su fila muestra «Predeterminado» (texto, no solo un icono o un color) y se mantiene al recargar. `[Asumido]`
+
+2. **Solo uno por colegio**
+   - Dado que «Normal» es el predeterminado,
+   - Cuando marco «Vegetariana»,
+   - Entonces «Vegetariana» pasa a serlo y «Normal» deja de serlo, en una sola operación. `[Asumido]`
+
+3. **Quitarlo**
+   - Dado que «Normal» es el predeterminado,
+   - Cuando lo desmarco,
+   - Entonces el colegio queda sin predeterminado. `[Asumido]`
+
+4. **Alta con comedor**
+   - Dado que «Normal» es el predeterminado,
+   - Cuando doy de alta un alumno y marco «¿Come en el comedor?: Sí»,
+   - Entonces «Tipo de comida» queda con «Normal» elegido, y puedo cambiarlo antes de guardar.
+
+5. **No pisa lo ya elegido**
+   - Dado que en el alta ya elegí «Sin gluten» con «No» (US-CONFIG-MEALS_d),
+   - Cuando paso a «Sí»,
+   - Entonces se mantiene «Sin gluten». `[Asumido]`
+
+6. **Edición de un alumno sin tipo**
+   - Dado que edito un alumno sin comedor y sin tipo,
+   - Cuando lo paso a «Sí»,
+   - Entonces se elige el predeterminado; si ya tenía un tipo, se conserva. `[Asumido]`
+
+7. **Sin predeterminado**
+   - Dado que el colegio no tiene predeterminado,
+   - Cuando marco «Sí» en el alta,
+   - Entonces el selector queda en «Sin tipo de comida» y hay que elegir uno (US-CONFIG-MEALS_f).
+
+8. **No cambia lo guardado**
+   - Dado que cambio o quito el predeterminado,
+   - Cuando consulto los alumnos existentes,
+   - Entonces ninguno cambia de tipo: solo afecta a lo que propone el formulario. `[Asumido]`
+
+9. **Permisos**
+   - Dado que un `MEMBER` intenta marcar el predeterminado por la API,
+   - Cuando la envía,
+   - Entonces recibe `403`; `GET /api/meal-types` indica a los dos roles cuál es el predeterminado. `[Asumido]`
+
+10. **Aislamiento**
+    - Dado que el colegio B tiene su predeterminado,
+    - Cuando el A marca el suyo,
+    - Entonces el de B no cambia, y un `id` de otro colegio responde `404`. `[Asumido]`
+
+11. **Accesibilidad**
+    - Dado que uso teclado o lector de pantalla,
+    - Cuando marco el predeterminado,
+    - Entonces el control tiene un nombre que incluye el del tipo («Marcar Normal como predeterminado»), el cambio se anuncia (`role="status"`) y un error se muestra con `role="alert"`. `[Asumido]`
+
+**Requisitos no funcionales:** columna `is_default` en `meal_types` con índice único parcial por colegio (`WHERE is_default`); `MealType` devuelve `isDefault` y `PATCH /api/meal-types/{id}` acepta `isDefault` además de `color` `[Asumido]`; `MODELO_DATOS.md`, diagrama y spec `school-meal-types` al día; textos por i18n.
+
+---
+
+### US-CONFIG-MEALS_f: Tipo de comida obligatorio para los alumnos con comedor
+
+#### Historia de usuario
+
+Como usuario del colegio, quiero que no se pueda crear ni guardar un alumno que come en el comedor sin tipo de comida, para que el comedor sepa siempre qué servirle.
+
+#### Criterios de aceptación
+
+1. **Alta bloqueada en el formulario**
+   - Dado que doy de alta un alumno con «Sí» y «Sin tipo de comida»,
+   - Cuando pulso «Guardar»,
+   - Entonces no se envía y el campo muestra «Elige el tipo de comida» (ligado con `aria-describedby`), con el foco en él. `[Asumido]` (el texto)
+
+2. **Edición bloqueada**
+   - Dado que edito un alumno con comedor y sin tipo (p. ej. anterior a esta historia),
+   - Cuando guardo sin elegir uno,
+   - Entonces se muestra el mismo error y no se guarda.
+
+3. **El servidor también lo exige**
+   - Dado que se envía un alta o una edición con `cafeteria: true` y `mealTypeId` `null` o ausente,
+   - Cuando se procesa,
+   - Entonces la API responde `400 VALIDATION_ERROR` con `mealTypeId: REQUIRED` y no se crea ni cambia nada.
+
+4. **Sin comedor sigue siendo opcional**
+   - Dado que el alumno tiene «No»,
+   - Cuando guardo con «Sin tipo de comida»,
+   - Entonces se guarda sin error.
+
+5. **Catálogo vacío**
+   - Dado que el colegio no tiene tipos de comida,
+   - Cuando intento dar de alta un alumno con «Sí»,
+   - Entonces no se puede guardar y la ayuda indica que un administrador debe darlos de alta antes en «Configuración» (enlace solo para el `ADMIN`). `[Asumido]`
+
+6. **Error al cargar los tipos**
+   - Dado que falla `GET /api/meal-types` y el alumno con comedor ya tiene un tipo,
+   - Cuando guardo,
+   - Entonces se guarda con su tipo actual; si no tiene tipo, se muestra el error del criterio 1 junto al aviso con «Reintentar». `[Asumido]`
+
+7. **Datos que ya existen**
+   - Dado que hay alumnos con comedor sin tipo,
+   - Cuando se despliega la historia,
+   - Entonces no se migran ni se les asigna el predeterminado: siguen en pasar lista y en los informes como «Sin tipo de comida» hasta que se les edite.
+
+8. **Pasar lista no se bloquea**
+   - Dado que un alumno con comedor no tiene tipo,
+   - Cuando se pasa lista,
+   - Entonces se le marca y se guarda la lista como hoy: la regla solo aplica al guardar la ficha. `[Asumido]`
+
+**Requisitos no funcionales:** sin `CHECK` en la base de datos (hay datos existentes que no lo cumplen); la regla vive en la validación del backend y del frontend `[Asumido]`; se ajustan los escenarios de la spec `school-students` que usan «Sin tipo de comida» con comedor.
+
+---
+
+### US-COMEDOR-19: Revisar el tipo de comida al añadir a la lista a un alumno sin comedor
+
+#### Historia de usuario
+
+Como usuario del colegio que pasa lista, quiero que, al añadir a la lista a un alumno que no se queda al comedor, se me pregunte si quiero cambiar su tipo de comida cuando tiene el predeterminado, y se me deje asignarlo cuando no tiene ninguno, para servirle lo que le corresponde y dejarlo registrado en su ficha.
+
+#### Criterios de aceptación
+
+1. **Tiene el predeterminado: se pregunta**
+   - Dado que «Normal» es el predeterminado del colegio y Pablo, sin comedor, tiene «Normal»,
+   - Cuando lo añado desde «Añadir un alumno de la clase»,
+   - Entonces queda añadido y marcado con su chip «Normal», y en su fila aparece «Pablo tiene el tipo predeterminado «Normal». ¿Quieres cambiarlo?» con «Cambiar» y «Mantener» (en la propia fila, sin modal). `[Asumido]` (el texto y la forma)
+
+2. **Mantener**
+   - Dado que se muestra la pregunta,
+   - Cuando pulso «Mantener»,
+   - Entonces la pregunta desaparece y Pablo sigue con «Normal».
+
+3. **Cambiar**
+   - Dado que se muestra la pregunta,
+   - Cuando pulso «Cambiar»,
+   - Entonces aparece el desplegable «Tipo de comida de Pablo Mora» con los tipos del colegio y «Normal» elegido; al elegir «Vegetariana», el chip pasa a «Vegetariana». `[Asumido]`
+
+4. **Se guarda en su ficha**
+   - Dado que cambié el tipo de Pablo a «Vegetariana»,
+   - Cuando pulso «Guardar la lista» y el servidor lo acepta,
+   - Entonces Pablo queda añadido con «Vegetariana» y su ficha tiene ese tipo, aunque siga con `cafeteria: false`.
+
+5. **Sin responder**
+   - Dado que no pulso ni «Cambiar» ni «Mantener»,
+   - Cuando guardo la lista,
+   - Entonces se guarda con su tipo actual: la pregunta no bloquea. `[Asumido]`
+
+6. **Tiene otro tipo: no se pregunta**
+   - Dado que Lucía, sin comedor, tiene «Sin gluten», que no es el predeterminado,
+   - Cuando la añado,
+   - Entonces aparece con su chip y sin pregunta, como hoy (US-COMEDOR-9).
+
+7. **Colegio sin predeterminado**
+   - Dado que el colegio no tiene predeterminado,
+   - Cuando añado a un alumno con tipo,
+   - Entonces no se pregunta nada. `[Asumido]`
+
+8. **No tiene tipo: se deja asignarlo**
+   - Dado que Pablo, sin comedor, no tiene tipo,
+   - Cuando lo añado,
+   - Entonces aparece el desplegable «Tipo de comida de Pablo Mora», con el predeterminado elegido si lo hay; es opcional, y con «Sin tipo de comida» queda añadido sin chip. `[Asumido]` (el predeterminado y que sea opcional)
+
+9. **Solo al añadir**
+   - Dado que Pablo ya estaba añadido en la lista guardada,
+   - Cuando vuelvo a abrirla,
+   - Entonces no se le vuelve a preguntar. `[Asumido]`
+
+10. **Quitarlo de la lista**
+    - Dado que cambié el tipo de Pablo y lo quito antes de guardar,
+    - Cuando guardo,
+    - Entonces su tipo no cambia. `[Asumido]`
+
+11. **Validación en el servidor**
+    - Dado que se envía un tipo inexistente o de otro colegio, o un tipo para un alumno con comedor o que no queda añadido,
+    - Cuando se guarda la lista,
+    - Entonces la API responde `400` con `NOT_FOUND` o `NOT_ALLOWED` en ese cambio y no se guarda nada. `[Asumido]`
+
+12. **Los dos roles y los días**
+    - Dado que un `MEMBER` pasa lista de hoy o un `ADMIN` corrige un día pasado,
+    - Cuando añade al alumno,
+    - Entonces los dos ven la pregunta y pueden cambiar el tipo. `[Asumido]`
+
+13. **Error al cargar los tipos**
+    - Dado que falla la carga de los tipos,
+    - Cuando pulso «Cambiar» o añado a un alumno sin tipo,
+    - Entonces se indica que no se pudieron cargar, con «Reintentar», y el alumno queda añadido con su tipo actual. `[Asumido]`
+
+14. **Accesible y sin desbordes**
+    - Dado que uso teclado, lector de pantalla o una pantalla de 360 px,
+    - Cuando aparece la pregunta,
+    - Entonces se anuncia (`role="status"`), los botones y el desplegable miden al menos 44 px y llevan el nombre del alumno («Cambiar el tipo de comida de Pablo Mora»), y la página no se desplaza en horizontal.
+
+**Requisitos no funcionales:** el panel indica cuál es el predeterminado (o la pantalla lo toma de `GET /api/meal-types`); el `PUT` de la lista acepta `mealTypeId` en los cambios de los alumnos añadidos y guarda lista y tipo en una sola transacción `[Asumido]`; ni los logs ni los eventos contienen nombres ni tipos de comida; se actualiza la spec `dining-attendance`; textos por i18n.
+
+---
+
 ## Resumen de Historias por Módulo
 
 | Módulo | Historias | CAs | Status |
@@ -7829,7 +8087,7 @@ Como administrador del colegio, quiero que en la pestaña «Mes» del informe ap
 | **Generación de Horarios (Fase 2)** | US-ALGO-CHECK, US-ALGO-RUN, US-ALGO-VIEW, US-ALGO-VIEW_b, US-ALGO-RUN_b, US-ALGO-CONFIRM, US-ALGO-CONFIRM_b, US-ALGO-ORTOOLS (mejora) | 25+ | Especificadas (8 US); implementadas 7: US-ALGO-CHECK, US-ALGO-RUN (motor y ejecución), US-ALGO-VIEW, US-ALGO-VIEW_b, US-ALGO-CONFIRM, US-ALGO-CONFIRM_b (horarios anteriores) y US-ALGO-RUN_b (mejora con las preferencias). US-ALGO-ORTOOLS está implementada en dos cambios (`us-algo-ortools-motor` y `us-algo-ortools-despliegue`, integrados y desplegados): un segundo motor con OR-Tools, que cada despliegue elige con la variable `SCHEDULE_ENGINE` del entorno `prod` de GitHub; por defecto, el motor actual. El motor por defecto es de TypeScript, en segundo plano con la base de datos (exploración del 2026-11-02) |
 | **Gestión del comedor** | US-COMEDOR-1 (calendario del comedor), US-COMEDOR-2, US-COMEDOR-3, US-COMEDOR-4 a 8 | 97 | US-COMEDOR-1, 2 y 3 implementadas (`us-comedor-calendario`, `us-comedor-asistencia` y `us-comedor-informes`); US-COMEDOR-4 (enlace a «Recuentos y coste» en `/comedor`) implementada (`us-comedor-enlace-informe`); 5 (sin tabla «Clases» en el HTML del día) implementada (`us-comedor-exportar-dia`); 6 (alumnos de cada clase del día, con exportación) implementada (`us-comedor-alumnos-clase`); 7 (días agrupados por meses en «Calendario», con exportación por meses) implementada (`us-comedor-meses-calendario`); 8 (clase por defecto de cada usuario) implementada (`us-comedor-clase-por-defecto`) |
 | **Administración y mejoras de navegación** | US-USERS-MODAL, US-CONFIG-MEALS, US-UI-EDIT_a a e, US-UI-MENU | 68 | Especificadas el 2026-12-18 y validadas por el responsable de producto; US-USERS-MODAL implementada y desplegada (2026-12-19), US-CONFIG-MEALS implementada y desplegada (2026-12-19), US-UI-EDIT_a a e implementadas y desplegadas (2026-12-20), US-UI-MENU implementada y desplegada (2026-12-20) |
-| **Comedor: tipos de comida e informes** | US-CONFIG-MEALS_b, US-CONFIG-MEALS_c, US-COMEDOR-9 a 18 | 70 | Validadas el 2026-12-21 (con colores únicos por colegio). US-CONFIG-MEALS_b implementada (`us-config-meals-color`) y US-CONFIG-MEALS_c implementada (`us-config-meals-catalog-student`; con comedor «No» el tipo se conserva y la migración se cancela si las observaciones superasen los 5000 caracteres); US-COMEDOR-9 implementada (`us-comedor-9-pasar-lista-tipo-comida`: el panel de pasar lista muestra el tipo de comida como chip y ya no la beca); US-COMEDOR-10 implementada (`us-comedor-10-informes`: «Recuentos y coste» pasa a «Informes», y el documento exportado, a «Informe del comedor»); US-COMEDOR-11 implementada (`us-comedor-11-asistentes-tipo-comida`: el informe de un día suma los asistentes por tipo de comida, en pantalla y en el documento); US-COMEDOR-12 implementada (`us-comedor-12-lista-clase-tipo-comida`: la lista de alumnos de una clase en «Día» y su documento muestran el tipo de comida sobre su color y ya no la beca); US-COMEDOR-13 implementada (`us-comedor-13-cuadricula-mes`: en «Mes», cada clase se despliega en una cuadrícula con los días en columnas, los alumnos en filas del color de su tipo y los totales); US-COMEDOR-14 a 18 implementadas (`us-comedor-14-18-retoques-informe`: «Totales por tipo de comida» con la cifra pegada al tipo, el tipo en la línea del nombre, la cuadrícula con todos sus bordes y el color en el nombre y en las «x», su exportación a CSV y «Clases» antes que «Días de comedor» en «Mes») |
+| **Comedor: tipos de comida e informes** | US-CONFIG-MEALS_b a f, US-COMEDOR-9 a 19 | 112 | Validadas el 2026-12-21 (con colores únicos por colegio). US-CONFIG-MEALS_b implementada (`us-config-meals-color`) y US-CONFIG-MEALS_c implementada (`us-config-meals-catalog-student`; con comedor «No» el tipo se conserva y la migración se cancela si las observaciones superasen los 5000 caracteres); US-COMEDOR-9 implementada (`us-comedor-9-pasar-lista-tipo-comida`: el panel de pasar lista muestra el tipo de comida como chip y ya no la beca); US-COMEDOR-10 implementada (`us-comedor-10-informes`: «Recuentos y coste» pasa a «Informes», y el documento exportado, a «Informe del comedor»); US-COMEDOR-11 implementada (`us-comedor-11-asistentes-tipo-comida`: el informe de un día suma los asistentes por tipo de comida, en pantalla y en el documento); US-COMEDOR-12 implementada (`us-comedor-12-lista-clase-tipo-comida`: la lista de alumnos de una clase en «Día» y su documento muestran el tipo de comida sobre su color y ya no la beca); US-COMEDOR-13 implementada (`us-comedor-13-cuadricula-mes`: en «Mes», cada clase se despliega en una cuadrícula con los días en columnas, los alumnos en filas del color de su tipo y los totales); US-COMEDOR-14 a 18 implementadas (`us-comedor-14-18-retoques-informe`: «Totales por tipo de comida» con la cifra pegada al tipo, el tipo en la línea del nombre, la cuadrícula con todos sus bordes y el color en el nombre y en las «x», su exportación a CSV y «Clases» antes que «Días de comedor» en «Mes»); US-CONFIG-MEALS_d a _f y US-COMEDOR-19 especificadas y validadas el 2026-12-24 e implementadas (`us-config-meals-d-f-comedor-19-tipo-comida`: el tipo de comida se elige y se guarda con o sin comedor, un tipo predeterminado por colegio que el formulario propone al elegir «Sí», obligatorio con comedor sin migrar a los alumnos anteriores, y, al añadir a la lista a un alumno sin comedor, la pregunta si cambia el predeterminado o el desplegable si no tiene tipo, guardado en su ficha) |
 | **Interfaz de usuario** | US-UI-THEME, US-UI-SHELL, US-UI-LISTS_a, US-UI-LISTS_b, US-UI-LISTS_c, US-UI-HOME, US-UI-REST | 35+ | Historias técnicas para integrar el diseño de la maqueta (Bootstrap con tema); enriquecidas el 2026-11-06; implementadas 7: US-UI-THEME (tema en Sass, `PageHeader` y clases `cs-`), US-UI-SHELL (barra lateral, cabecera y menú de usuario), US-UI-LISTS_a (`/cursos` y `/calendarios`, con `ListSection`), US-UI-LISTS_b (`/profesores`, `/profesores/resumen` y `/alumnos`) US-UI-LISTS_c (`/asignaturas` y `/reglas`) US-UI-HOME (la portada, con banner y siete secciones enlazadas; con US-UI-MENU, ocho y «Comedor» primero) y US-UI-REST_a (`/horarios`, con insignia de estado y tarjetas de cifras). Orden: THEME → SHELL → LISTS → HOME → REST |
 
 **Total Criterios de Aceptación (MVP):** 281+ CAs  

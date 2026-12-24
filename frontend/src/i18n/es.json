@@ -938,6 +938,7 @@
           "fallback": "La beca no es válida"
         },
         "mealTypeId": {
+          "REQUIRED": "Elige el tipo de comida",
           "NOT_FOUND": "Ese tipo de comida ya no existe. Elige otro",
           "fallback": "El tipo de comida no es válido"
         },
@@ -1292,6 +1293,19 @@
         "inUse": "Ese color ya lo usa otro tipo de comida; elige otro",
         "notFound": "Este tipo de comida ya no existe",
         "unavailable": "No se ha podido cambiar el color. Inténtalo de nuevo."
+      }
+    },
+    "default": {
+      "badge": "Predeterminado",
+      "mark": "Marcar como predeterminado",
+      "markFor": "Marcar {{name}} como predeterminado",
+      "unmark": "Quitar predeterminado",
+      "unmarkFor": "Quitar {{name}} como predeterminado",
+      "marked": "«{{name}}» es ahora el tipo de comida predeterminado",
+      "unmarked": "«{{name}}» ya no es el tipo de comida predeterminado",
+      "errors": {
+        "unavailable": "No se pudo cambiar el tipo de comida predeterminado. Inténtalo de nuevo",
+        "notFound": "Este tipo de comida ya no existe"
       }
     },
     "errors": {
@@ -2113,7 +2127,7 @@
         "count_other": "{{attended}} de {{count}} asistentes",
         "empty": "Esta clase no tiene alumnos que coman en el comedor.",
         "addTitle": "Añadir un alumno de la clase",
-        "addHelp": "Para un alumno que hoy come sin tener comedor: cuenta solo hoy y no cambia su ficha.",
+        "addHelp": "Para un alumno que hoy come sin tener comedor: cuenta solo hoy y no cambia su comedor.",
         "addLabel": "Alumno sin comedor",
         "addPlaceholder": "Elige un alumno",
         "addSubmit": "Añadir a la lista",
@@ -2123,7 +2137,18 @@
         "saveError": "No se ha podido guardar la lista. Inténtalo de nuevo.",
         "notOpenError": "El día ya no admite lista. Se ha recargado el panel.",
         "rejected": "Algún alumno ya no es de esta clase. Se ha recargado el panel con los datos actuales.",
-        "forbidden": "Solo puedes pasar lista del día de hoy."
+        "forbidden": "Solo puedes pasar lista del día de hoy.",
+        "mealType": {
+          "ask": "{{name}} tiene el tipo predeterminado «{{type}}». ¿Quieres cambiarlo?",
+          "change": "Cambiar",
+          "changeFor": "Cambiar el tipo de comida de {{name}}",
+          "keep": "Mantener",
+          "keepFor": "Mantener el tipo de comida de {{name}}",
+          "selectLabel": "Tipo de comida de {{name}}",
+          "none": "Sin tipo de comida",
+          "loadError": "No se pudieron cargar los tipos de comida.",
+          "retry": "Reintentar"
+        }
       },
       "unsaved": {
         "title": "Cambios sin guardar",
