@@ -209,9 +209,9 @@
 
 ## 12. Despliegue y comprobación en producción
 
-- [ ] 12.1 Abrir la PR con los grupos 0–11 y, tras integrarla la persona usuaria, verificar el despliegue automático (con la migración) y el smoke test
-- [ ] 12.2 Comprobar en producción:
+- [x] 12.1 Abrir la PR con los grupos 0–11 y, tras integrarla la persona usuaria, verificar el despliegue automático (con la migración) y el smoke test
+- [x] 12.2 Comprobar en producción:
   - el `index.html` servido referencia un bundle nuevo;
   - `PATCH /api/meal-types/{id}` sin token responde `401`;
   - la persona usuaria, con un navegador real, marca un predeterminado, da de alta un alumno de comedor y añade a la lista un alumno sin comedor con la pregunta.
-- [ ] 12.3 Documentar en `reports/<fecha>-step-12-production-tipo-comida.md`
+- [x] 12.3 Documentar en `reports/2026-12-24-step-12-production-tipo-comida.md`
