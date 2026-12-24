@@ -56,8 +56,8 @@
 
 ## 7. Despliegue y comprobación en producción
 
-- [ ] 7.1 Abrir la PR con los grupos 0–6 y, tras integrarla la persona usuaria, verificar el despliegue automático y el smoke test
-- [ ] 7.2 Comprobar en producción:
+- [x] 7.1 Abrir la PR con los grupos 0–6 y, tras integrarla la persona usuaria, verificar el despliegue automático y el smoke test
+- [x] 7.2 Comprobar en producción:
   - el `index.html` servido referencia un bundle nuevo;
   - la persona usuaria, con un navegador real, abre «Nuevo alumno» y ve «No» marcada.
-- [ ] 7.3 Documentar en `reports/<fecha>-step-7-production-comedor-no.md`
+- [x] 7.3 Documentar en `reports/2026-12-24-step-7-production-comedor-no.md`
