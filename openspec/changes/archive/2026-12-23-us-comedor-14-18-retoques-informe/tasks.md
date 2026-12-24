@@ -119,8 +119,8 @@
 
 ## 11. Despliegue y comprobación en producción
 
-- [ ] 11.1 Abrir la PR con los grupos 0–10 y, tras integrarla la persona usuaria, verificar el despliegue automático y el smoke test
-- [ ] 11.2 Comprobar en producción:
+- [x] 11.1 Abrir la PR con los grupos 0–10 y, tras integrarla la persona usuaria, verificar el despliegue automático y el smoke test
+- [x] 11.2 Comprobar en producción:
   - el `index.html` servido referencia un bundle nuevo, cuyo hash cambia respecto al de US-COMEDOR-13 (`index-C74csTgm.js`), y contiene «Totales por tipo de comida» y «Exportar a CSV»;
   - la persona usuaria, con un navegador real, comprueba los cinco retoques en «Día» y en «Mes».
-- [ ] 11.3 Documentar el resultado en `reports/<fecha>-step-13-production-comedor-14-18.md`
+- [x] 11.3 Documentar el resultado en `reports/<fecha>-step-13-production-comedor-14-18.md`
