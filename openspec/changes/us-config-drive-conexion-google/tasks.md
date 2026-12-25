@@ -74,7 +74,7 @@
 
 ## 12. Despliegue y comprobación en producción
 
-- [ ] 12.1 Abrir la PR con los grupos 0–11 y, tras integrarla la persona usuaria, verificar el despliegue automático (con la migración) y el smoke test
-- [ ] 12.2 Sin variables en SSM: `GET /api/google-drive` sin token responde `401` y la sección dice «no disponible»
-- [ ] 12.3 La persona usuaria añade el `redirect_uri` de producción al cliente OAuth, publica la pantalla de consentimiento y crea los tres parámetros en SSM; tras un nuevo despliegue, conecta la cuenta del colegio con una carpeta en un navegador real y la desconecta
-- [ ] 12.4 Documentar en `reports/<fecha>-step-12-production-google-drive.md`
+- [x] 12.1 Abrir la PR con los grupos 0–11 y, tras integrarla la persona usuaria, verificar el despliegue automático (con la migración) y el smoke test
+- [x] 12.2 Sin variables en SSM: `GET /api/google-drive` sin token responde `401` y la sección dice «no disponible»
+- [x] 12.3 La persona usuaria añade el `redirect_uri` de producción al cliente OAuth, publica la pantalla de consentimiento y crea los tres parámetros en SSM; tras un nuevo despliegue, conecta la cuenta del colegio con una carpeta en un navegador real y la desconecta
+- [x] 12.4 Documentar en `reports/<fecha>-step-12-production-google-drive.md`

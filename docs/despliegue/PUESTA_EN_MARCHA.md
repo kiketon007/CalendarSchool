@@ -156,6 +156,8 @@ Con el registro abierto se puede comprobar el dominio de las claves y el secreto
 
 Cinco parámetros `SecureString` (nivel estándar, gratis) bajo `/calendarschool/prod/`. La Lambda los lee al arrancar en frío (D5).
 
+En Git Bash de Windows, ejecuta antes `export MSYS_NO_PATHCONV=1`: sin él, el nombre que empieza por `/` se convierte en una ruta de Windows y AWS responde «Parameter name must be a fully qualified name».
+
 ```bash
 put() {  # put NOMBRE : pide el valor sin mostrarlo
   read -rs -p "$1: " value; echo
