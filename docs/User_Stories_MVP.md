@@ -8120,6 +8120,205 @@ Como usuario del colegio, quiero que al dar de alta un alumno «¿Come en el com
 
 ---
 
+### US-CONFIG-DRIVE: Conectar la cuenta de Google Drive del colegio en «Configuración»
+
+#### Historia de usuario
+
+Como administrador del colegio, quiero conectar en «Configuración» la cuenta de Google Drive del colegio y elegir su carpeta de destino, para que la aplicación pueda dejar allí los informes del comedor sin que nadie tenga que subirlos a mano.
+
+#### Criterios de aceptación
+
+1. **Sección en «Configuración»**
+   - Dado que soy `ADMIN` y abro `/configuracion`,
+   - Cuando se carga la página,
+   - Entonces veo, tras «Tipos de comida», la sección «Google Drive» con su estado: «No conectado» y el botón «Conectar con Google». `[Asumido]` (posición y textos)
+
+2. **Solo el administrador**
+   - Dado que soy `MEMBER`,
+   - Cuando intento abrir `/configuracion` o llamar a la API de la conexión,
+   - Entonces no accedo (como hoy, `/onboarding`) y la API responde `403`.
+
+3. **Conectar con OAuth**
+   - Dado que pulso «Conectar con Google»,
+   - Cuando inicio sesión con la cuenta del colegio en la pantalla de Google, autorizo el acceso y elijo en ella la carpeta de destino,
+   - Entonces vuelvo a `/configuracion` y la sección muestra «Conectado como {email de la cuenta}» y la fecha de conexión.
+
+4. **Permiso mínimo**
+   - Dado que Google me pide autorización,
+   - Cuando leo los permisos,
+   - Entonces la aplicación solo pide acceso a los ficheros de Drive que ella cree o que yo le elija (`drive.file`), nunca a todo mi Drive; el email de la cuenta lo lee después de Drive. `[Asumido]`
+
+5. **Cancelar en Google**
+   - Dado que en la pantalla de Google pulso «Cancelar» o deniego el permiso,
+   - Cuando vuelvo a la aplicación,
+   - Entonces la sección sigue «No conectado» y muestra «No se ha conectado la cuenta de Google». `[Asumido]`
+
+6. **Elegir la carpeta de destino**
+   - Dado que la cuenta está conectada,
+   - Cuando elijo una carpeta en el selector de Google Drive que aparece al conectar (o pulso «Cambiar carpeta», que vuelve a abrirlo),
+   - Entonces la sección muestra «Carpeta de destino: {nombre}» con un enlace que la abre en Drive en otra pestaña. `[Asumido]` (selector de Google en el mismo paso que la autorización)
+
+7. **Cambiar la carpeta**
+   - Dado que ya hay una carpeta elegida,
+   - Cuando elijo otra,
+   - Entonces la nueva sustituye a la anterior; la hoja del comedor ya creada no se mueve y la siguiente exportación crea una hoja nueva en la carpeta nueva. `[Asumido]`
+
+8. **Sin carpeta elegida**
+   - Dado que la cuenta está conectada y no se eligió ninguna carpeta (o lo elegido no es una carpeta),
+   - Cuando miro la sección,
+   - Entonces dice «Elige una carpeta de destino para poder exportar» y la exportación del comedor no está disponible (US-COMEDOR-20).
+
+9. **Desconectar**
+   - Dado que la cuenta está conectada,
+   - Cuando pulso «Desconectar» y lo confirmo en un diálogo,
+   - Entonces la aplicación revoca el permiso en Google, borra lo que guardaba (permiso, carpeta y hoja recordada) y la sección vuelve a «No conectado»; los ficheros de Drive no se borran. `[Asumido]`
+
+10. **Permiso revocado desde Google**
+    - Dado que alguien quita el acceso a la aplicación desde su cuenta de Google,
+    - Cuando se abre la sección o se intenta exportar,
+    - Entonces la sección muestra «La conexión con Google ya no es válida. Vuelve a conectar la cuenta» con «Conectar con Google». `[Asumido]`
+
+11. **Un colegio, una cuenta**
+    - Dado que el colegio A ha conectado su cuenta,
+    - Cuando un administrador del colegio B abre su configuración,
+    - Entonces ve «No conectado»: cada colegio tiene su propia conexión y nunca usa la de otro.
+
+12. **Accesible**
+    - Dado que uso teclado, lector de pantalla o una pantalla de 360 px,
+    - Cuando uso la sección,
+    - Entonces los botones miden al menos 44 px, el estado se anuncia en un `role="status"`, la página no se desplaza en horizontal y no hay violaciones de `axe`.
+
+**Requisitos no funcionales:** el permiso de Google (token de renovación) se guarda **cifrado** en la base de datos con una clave que vive en SSM, nunca llega al navegador ni aparece en logs ni en respuestas `[Asumido]`; el intercambio OAuth es del backend, con `state` contra CSRF `[Asumido]`; el cliente OAuth (id y secreto) es uno de la aplicación, configurado por despliegue en SSM, no por colegio `[Asumido]`; el selector de carpeta puede requerir ampliar la CSP a los orígenes de Google `[Asumido]`; eventos de log `GOOGLE_DRIVE_CONNECTED` y `GOOGLE_DRIVE_DISCONNECTED` sin email ni tokens `[Asumido]`; la pantalla de consentimiento de Google debe estar publicada para uso fuera de las cuentas de prueba `[Asumido]`; textos por i18n; requiere tabla nueva y cambio de `MODELO_DATOS.md` y de `api-spec.yml`.
+
+---
+
+### US-COMEDOR-20: Exportar el informe del día a Google Drive
+
+#### Historia de usuario
+
+Como administrador del colegio, quiero exportar el informe de un día del comedor a una hoja de cálculo de Google Drive con un botón, para que cocina tenga cada día los recuentos por clase y tipo de comida en la misma hoja de siempre, sin copiarlos a mano.
+
+#### Criterios de aceptación
+
+1. **Botón en la pestaña «Día»**
+   - Dado que soy `ADMIN` y abro la pestaña «Día» del informe del comedor (`/comedor/calendarios/:id/informe`),
+   - Cuando se muestra el día elegido,
+   - Entonces veo «Exportar a Google Drive» al lado de «Exportar a HTML».
+
+2. **Solo en «Día»**
+   - Dado que abro las pestañas «Mes» o «Calendario»,
+   - Cuando miro sus acciones,
+   - Entonces no aparece «Exportar a Google Drive». `[Asumido]`
+
+3. **Sin conexión configurada**
+   - Dado que el colegio no ha conectado Google Drive o no ha elegido carpeta (US-CONFIG-DRIVE),
+   - Cuando miro el botón,
+   - Entonces está deshabilitado y debajo dice «Conecta Google Drive en Configuración para exportar», con un enlace a `/configuracion`. `[Asumido]`
+
+4. **Primera exportación: crea la hoja**
+   - Dado que la cuenta está conectada con carpeta y aún no hay hoja del comedor,
+   - Cuando pulso «Exportar a Google Drive» con el día 24/12/2026 elegido,
+   - Entonces se crea en la carpeta de destino la hoja de cálculo «Comedor · {nombre del colegio}» con los datos de ese día, y la aplicación la recuerda. `[Asumido]` (nombre)
+
+5. **Siguientes exportaciones: siempre la misma hoja**
+   - Dado que la hoja ya existe,
+   - Cuando exporto otro día (o el mismo otra vez),
+   - Entonces se reutiliza esa misma hoja: su contenido se sustituye entero por el del día exportado y no se crea otro fichero.
+
+6. **Lo escrito a mano se pierde al volver a exportar**
+   - Dado que alguien escribió observaciones o filas a mano en la hoja,
+   - Cuando se vuelve a exportar,
+   - Entonces la tabla se reescribe entera y lo escrito a mano desaparece; el botón lo advierte con la ayuda «Sustituye el contenido de la hoja». `[Asumido]`
+
+7. **Cabecera**
+   - Dado que se exporta el 24/12/2026,
+   - Cuando abro la hoja,
+   - Entonces la celda A1 dice «24/12/2026» y la fila 2 tiene, tras una celda vacía, por cada tipo de comida del colegio su nombre y a continuación una columna «Observaciones», y al final «TOTAL».
+
+8. **Orden de los tipos de comida**
+   - Dado que el colegio tiene «Menú general» y «Menú musulmán»,
+   - Cuando se escribe la cabecera,
+   - Entonces los tipos van en el orden en que los da la aplicación (por nombre, en castellano). `[Asumido]`
+
+9. **Alumnos sin tipo**
+   - Dado que algún asistente del día no tiene tipo de comida,
+   - Cuando se exporta,
+   - Entonces aparece una columna «Sin tipo de comida» (con su «Observaciones») antes de «TOTAL»; si no hay ninguno, no aparece. `[Asumido]`
+
+10. **Una fila por clase**
+    - Dado que el colegio tiene cursos con clases,
+    - Cuando se exporta,
+    - Entonces hay una fila por cada clase del colegio, con «{curso} {clase}» en la columna A, en el orden del informe, también las que no tienen lista ese día. `[Asumido]` (orden)
+
+11. **Recuentos**
+    - Dado que en «1º Primaria A» comieron 9 alumnos de «Menú general» y 4 de «Menú musulmán»,
+    - Cuando se exporta,
+    - Entonces su fila dice 9 y 4 en esas columnas y 13 en «TOTAL»; solo cuentan los alumnos que asistieron, incluidos los añadidos, con su tipo de comida actual.
+
+12. **Ceros y clases sin lista**
+    - Dado que una clase no tiene lista o nadie de un tipo comió,
+    - Cuando se exporta,
+    - Entonces la celda de ese tipo queda vacía y «TOTAL» dice 0, como en la hoja de ejemplo. `[Asumido]`
+
+13. **Columnas «Observaciones» vacías**
+    - Dado que se exporta,
+    - Cuando miro las columnas «Observaciones»,
+    - Entonces están vacías para que el personal las rellene a mano: la aplicación no escribe observaciones, nombres ni ningún dato de los alumnos.
+
+14. **Fila TOTAL**
+    - Dado que se exporta,
+    - Cuando miro la última fila,
+    - Entonces dice «TOTAL» con la suma de cada tipo y el total general, que coincide con los asistentes del día del informe. Filas como «LLEVAR», «PROFES», «DIETA BLANDA» o el resumen de texto del ejemplo quedan fuera de alcance.
+
+15. **Día sin comedor**
+    - Dado que el día elegido no tiene comedor (fin de semana, día sin comedor o fuera del periodo),
+    - Cuando miro el botón,
+    - Entonces está deshabilitado, como no hay nada que exportar. `[Asumido]`
+
+16. **Confirmación con enlace**
+    - Dado que la exportación termina,
+    - Cuando vuelve la respuesta,
+    - Entonces veo «Informe del 24/12/2026 exportado a Google Drive» en un `role="status"` con el enlace «Abrir la hoja» (en otra pestaña).
+
+17. **Doble pulsación**
+    - Dado que pulso el botón dos veces seguidas,
+    - Cuando se procesa,
+    - Entonces solo se hace una exportación y el botón dice «Exportando…» y está deshabilitado mientras tanto.
+
+18. **Hoja borrada en Drive**
+    - Dado que alguien borró o envió a la papelera la hoja recordada,
+    - Cuando exporto,
+    - Entonces se crea una hoja nueva en la carpeta de destino y la aplicación pasa a recordar la nueva. `[Asumido]`
+
+19. **Carpeta borrada o sin acceso**
+    - Dado que la carpeta de destino ya no existe o la cuenta ya no tiene acceso,
+    - Cuando exporto,
+    - Entonces no se exporta y veo «La carpeta de destino ya no está disponible. Elige otra en Configuración», con el enlace. `[Asumido]`
+
+20. **Conexión caducada o revocada**
+    - Dado que el permiso de Google ya no es válido,
+    - Cuando exporto,
+    - Entonces no se exporta y veo «La conexión con Google ya no es válida. Vuelve a conectarla en Configuración». `[Asumido]`
+
+21. **Google no responde**
+    - Dado que Google Drive falla o tarda más de 20 s,
+    - Cuando exporto,
+    - Entonces veo «No se pudo exportar a Google Drive. Inténtalo de nuevo» en un `role="alert"` y la hoja queda como estaba o con el contenido completo del día, nunca a medias. `[Asumido]`
+
+22. **Solo el administrador**
+    - Dado que un `MEMBER` llama a la API de exportación,
+    - Cuando se procesa,
+    - Entonces responde `403` (el informe ya es solo del `ADMIN`).
+
+23. **Accesible**
+    - Dado que uso teclado, lector de pantalla o una pantalla de 360 px,
+    - Cuando uso el botón,
+    - Entonces mide al menos 44 px, los avisos se anuncian, los botones se reparten sin desplazamiento horizontal y no hay violaciones de `axe`.
+
+**Requisitos no funcionales:** la exportación la hace el backend con el permiso guardado (`POST` nuevo bajo el informe del día, solo `ADMIN`), nunca el navegador `[Asumido]`; los recuentos por clase y tipo salen del mismo cálculo que el informe del día, así que sus totales coinciden `[Asumido]`; la hoja solo lleva recuentos, sin datos personales de los alumnos; el contenido se escribe en una sola operación de la API de Sheets para que no quede a medias `[Asumido]`; evento de log `DINING_REPORT_DRIVE_EXPORTED` con el día y el número de filas, sin nombres ni ids de Google `[Asumido]`; textos por i18n; se actualizan `api-spec.yml` y la spec `dining-reports`. Depende de US-CONFIG-DRIVE.
+
+---
+
 ## Resumen de Historias por Módulo
 
 | Módulo | Historias | CAs | Status |
@@ -8135,6 +8334,7 @@ Como usuario del colegio, quiero que al dar de alta un alumno «¿Come en el com
 | **Gestión del comedor** | US-COMEDOR-1 (calendario del comedor), US-COMEDOR-2, US-COMEDOR-3, US-COMEDOR-4 a 8 | 97 | US-COMEDOR-1, 2 y 3 implementadas (`us-comedor-calendario`, `us-comedor-asistencia` y `us-comedor-informes`); US-COMEDOR-4 (enlace a «Recuentos y coste» en `/comedor`) implementada (`us-comedor-enlace-informe`); 5 (sin tabla «Clases» en el HTML del día) implementada (`us-comedor-exportar-dia`); 6 (alumnos de cada clase del día, con exportación) implementada (`us-comedor-alumnos-clase`); 7 (días agrupados por meses en «Calendario», con exportación por meses) implementada (`us-comedor-meses-calendario`); 8 (clase por defecto de cada usuario) implementada (`us-comedor-clase-por-defecto`) |
 | **Administración y mejoras de navegación** | US-USERS-MODAL, US-CONFIG-MEALS, US-UI-EDIT_a a e, US-UI-MENU | 68 | Especificadas el 2026-12-18 y validadas por el responsable de producto; US-USERS-MODAL implementada y desplegada (2026-12-19), US-CONFIG-MEALS implementada y desplegada (2026-12-19), US-UI-EDIT_a a e implementadas y desplegadas (2026-12-20), US-UI-MENU implementada y desplegada (2026-12-20) |
 | **Comedor: tipos de comida e informes** | US-CONFIG-MEALS_b a g, US-COMEDOR-9 a 19 | 119 | Validadas el 2026-12-21 (con colores únicos por colegio). US-CONFIG-MEALS_b implementada (`us-config-meals-color`) y US-CONFIG-MEALS_c implementada (`us-config-meals-catalog-student`; con comedor «No» el tipo se conserva y la migración se cancela si las observaciones superasen los 5000 caracteres); US-COMEDOR-9 implementada (`us-comedor-9-pasar-lista-tipo-comida`: el panel de pasar lista muestra el tipo de comida como chip y ya no la beca); US-COMEDOR-10 implementada (`us-comedor-10-informes`: «Recuentos y coste» pasa a «Informes», y el documento exportado, a «Informe del comedor»); US-COMEDOR-11 implementada (`us-comedor-11-asistentes-tipo-comida`: el informe de un día suma los asistentes por tipo de comida, en pantalla y en el documento); US-COMEDOR-12 implementada (`us-comedor-12-lista-clase-tipo-comida`: la lista de alumnos de una clase en «Día» y su documento muestran el tipo de comida sobre su color y ya no la beca); US-COMEDOR-13 implementada (`us-comedor-13-cuadricula-mes`: en «Mes», cada clase se despliega en una cuadrícula con los días en columnas, los alumnos en filas del color de su tipo y los totales); US-COMEDOR-14 a 18 implementadas (`us-comedor-14-18-retoques-informe`: «Totales por tipo de comida» con la cifra pegada al tipo, el tipo en la línea del nombre, la cuadrícula con todos sus bordes y el color en el nombre y en las «x», su exportación a CSV y «Clases» antes que «Días de comedor» en «Mes»); US-CONFIG-MEALS_d a _f y US-COMEDOR-19 especificadas y validadas el 2026-12-24 e implementadas (`us-config-meals-d-f-comedor-19-tipo-comida`: el tipo de comida se elige y se guarda con o sin comedor, un tipo predeterminado por colegio que el formulario propone al elegir «Sí», obligatorio con comedor sin migrar a los alumnos anteriores, y, al añadir a la lista a un alumno sin comedor, la pregunta si cambia el predeterminado o el desplegable si no tiene tipo, guardado en su ficha); US-CONFIG-MEALS_g especificada y validada el 2026-12-24 e implementada (`us-config-meals-g-comedor-no-por-defecto`: el alta de un alumno empieza con «¿Come en el comedor?» en «No») |
+| **Integraciones: Google Drive** | US-CONFIG-DRIVE, US-COMEDOR-20 | 35 | Especificadas y validadas el 2026-12-24; US-CONFIG-DRIVE implementada (`us-config-drive-conexion-google`, pendiente de verificar en producción) y US-COMEDOR-20 pendiente (depende de ella). Fuera del PRD: validadas por el responsable de producto. |
 | **Interfaz de usuario** | US-UI-THEME, US-UI-SHELL, US-UI-LISTS_a, US-UI-LISTS_b, US-UI-LISTS_c, US-UI-HOME, US-UI-REST | 35+ | Historias técnicas para integrar el diseño de la maqueta (Bootstrap con tema); enriquecidas el 2026-11-06; implementadas 7: US-UI-THEME (tema en Sass, `PageHeader` y clases `cs-`), US-UI-SHELL (barra lateral, cabecera y menú de usuario), US-UI-LISTS_a (`/cursos` y `/calendarios`, con `ListSection`), US-UI-LISTS_b (`/profesores`, `/profesores/resumen` y `/alumnos`) US-UI-LISTS_c (`/asignaturas` y `/reglas`) US-UI-HOME (la portada, con banner y siete secciones enlazadas; con US-UI-MENU, ocho y «Comedor» primero) y US-UI-REST_a (`/horarios`, con insignia de estado y tarjetas de cifras). Orden: THEME → SHELL → LISTS → HOME → REST |
 
 **Total Criterios de Aceptación (MVP):** 281+ CAs  

@@ -18,7 +18,7 @@
 | 5. Asignaturas y reglas | `subjects`, `subject_courses`, `scheduling_constraints`, `scheduling_constraint_slots` | Asignaturas, su carga por curso y las reglas de reparto |
 | 6. Horarios generados | `schedules`, `schedule_entries`, `schedule_generations` | Borrador, horario oficial y ejecuciones del generador |
 | 7. Comedor | `dining_calendars`, `dining_closed_days`, `dining_prices`, `dining_attendance_lists`, `dining_attendances` | Calendario del comedor del curso, sus días sin comedor, el precio por tramos y las listas de asistencia diaria por clase |
-| 8. Configuración del colegio | `meal_types` | Catálogo de tipos de comida que ofrece el colegio |
+| 8. Configuración del colegio | `meal_types`, `google_drive_connections`, `google_oauth_states` | Catálogo de tipos de comida que ofrece el colegio y su conexión con Google Drive |
 
 El diagrama entidad-relación está en [`MODELO_DATOS_DIAGRAMA.md`](./MODELO_DATOS_DIAGRAMA.md).
 
@@ -66,6 +66,7 @@ El diagrama entidad-relación está en [`MODELO_DATOS_DIAGRAMA.md`](./MODELO_DAT
 | `meal_types` | `MealType` | `20261219114811_meal_types` | US-CONFIG-MEALS |
 | `meal_types.color` (columna, con relleno e índice único) | `MealType` | `20261221120000_meal_type_color` | US-CONFIG-MEALS_b |
 | `meal_types.is_default` (columna e índice único parcial) | `MealType` | `20261224120000_meal_type_default` | US-CONFIG-MEALS_e |
+| `google_drive_connections` y `google_oauth_states` | `GoogleDriveConnection`, `GoogleOAuthState` | `20261225113749_google_drive_connection` | US-CONFIG-DRIVE |
 | `students.meal_type_id` (sustituye a `students.food_type`, con migración de los textos) | `Student`, `MealType` | `20261222120000_student_meal_type` | US-CONFIG-MEALS_c |
 
 `20261006201558_init` es la migración inicial vacía. US08, US-SUBJECT_b/c, US19, US20, US-PROF-SUMMARY y las historias de ver el horario no tienen migración: reutilizan tablas existentes.
@@ -564,6 +565,34 @@ Tipos de comida que ofrece un colegio (US-CONFIG-MEALS): un catálogo que gestio
 **Migración `20261221120000_meal_type_color`:** escrita a mano en cuatro pasos dentro de la transacción de Prisma (columna con nulos, comprobación de que ningún colegio tiene más de 12 tipos —si lo tiene, la migración falla entera con un mensaje que indica el colegio—, relleno y `SET NOT NULL` con el índice único). El relleno recorre los tipos de cada colegio por `name COLLATE "es-x-icu"` (el castellano de ICU, que existe en `postgres:17` y en Supabase) y el `id`, y les da los colores en el orden del enum; es un relleno único que el administrador puede cambiar después. `mealTypeColorMigration.int.test.ts` ejecuta su SQL.
 
 **Migración `20261222120000_student_meal_type`:** escrita a mano, dentro de la transacción de Prisma: añade `students.meal_type_id` con su clave ajena `RESTRICT` y su índice; enlaza a cada alumno cuyo texto `food_type` coincide con un tipo de **su** colegio con la comparación de los duplicados del catálogo (`normalized_name`: sin distinguir mayúsculas ni espacios sobrantes; las tildes distinguen), también si no come en el comedor; añade al final de las `observations` de los demás «Tipo de comida anterior: {texto}» (el texto es un dato sensible y no se convierte en un nombre del catálogo, que sí puede constar en el log); **falla entera** con un mensaje que solo dice cuántos alumnos son —nunca textos— si alguna observación superase los 5000 caracteres; y retira `food_type`. No se puede deshacer sin una migración nueva. `studentMealTypeMigration.int.test.ts` ejecuta su SQL.
+
+### google_drive_connections
+
+Conexión del colegio con la cuenta de Google que guardará sus informes (US-CONFIG-DRIVE): **una fila por colegio**, que se crea al conectar y se borra al desconectar.
+
+| Columna | Tipo | Restricciones | Descripción |
+|---|---|---|---|
+| `school_id` | UUID | PK, FK → `schools.id` `ON DELETE CASCADE` | Una conexión por colegio |
+| `account_email` | VARCHAR(320) | NOT NULL | Cuenta de Google conectada (dato personal: solo se muestra al `ADMIN`, nunca se registra en el log) |
+| `refresh_token_ciphertext` | BYTEA | NOT NULL | Token de renovación cifrado con AES-256-GCM (`GOOGLE_TOKEN_ENCRYPTION_KEY`): nunca en claro |
+| `folder_id`, `folder_name` | VARCHAR(100), VARCHAR(300) | NULL | Carpeta de destino elegida en la autorización; nulas si no se eligió |
+| `spreadsheet_id` | VARCHAR(100) | NULL | Hoja reutilizable de los informes (la rellenará US-COMEDOR-20) |
+| `invalid_at` | TIMESTAMPTZ | NULL | Cuándo se detectó que Google había revocado el permiso (estado `INVALID`) |
+| `connected_by_id` | UUID | NULL, FK → `users.id` `ON DELETE SET NULL` | Quién conectó |
+| `connected_at`, `updated_at` | TIMESTAMPTZ | NOT NULL | |
+
+### google_oauth_states
+
+`state` de un solo uso de la autorización de Google (10 minutos). Guarda solo el SHA-256.
+
+| Columna | Tipo | Restricciones | Descripción |
+|---|---|---|---|
+| `id` | UUID | PK | UUIDv7 |
+| `state_hash` | CHAR(64) | NOT NULL, UNIQUE | SHA-256 del `state` aleatorio de 32 bytes |
+| `school_id`, `user_id` | UUID | NOT NULL, FK `ON DELETE CASCADE` | Colegio y administrador que inició la conexión |
+| `expires_at` | TIMESTAMPTZ | NOT NULL | Caducidad (10 minutos), con índice |
+| `used_at` | TIMESTAMPTZ | NULL | Se marca al consumirlo con `UPDATE … RETURNING`, de modo que solo una petición lo gasta |
+| `created_at` | TIMESTAMPTZ | NOT NULL | |
 
 ## Reglas de borrado y cascadas
 

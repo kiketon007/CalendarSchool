@@ -72,6 +72,10 @@ export const defaultDependencies: Pick<
   | 'createMealType'
   | 'listMealTypes'
   | 'updateMealType'
+  | 'getGoogleDriveConnection'
+  | 'startGoogleDriveAuthorization'
+  | 'completeGoogleDriveAuthorization'
+  | 'disconnectGoogleDrive'
   | 'listConstraints'
   | 'getScheduleReadiness'
   | 'startGeneration'
@@ -279,6 +283,19 @@ export const defaultDependencies: Pick<
   },
   updateMealType: {
     execute: () => Promise.reject(new Error('updateMealType no debería llamarse')),
+  },
+  getGoogleDriveConnection: {
+    execute: () => Promise.reject(new Error('getGoogleDriveConnection no debería llamarse')),
+  },
+  startGoogleDriveAuthorization: {
+    execute: () => Promise.reject(new Error('startGoogleDriveAuthorization no debería llamarse')),
+  },
+  completeGoogleDriveAuthorization: {
+    execute: () =>
+      Promise.reject(new Error('completeGoogleDriveAuthorization no debería llamarse')),
+  },
+  disconnectGoogleDrive: {
+    execute: () => Promise.reject(new Error('disconnectGoogleDrive no debería llamarse')),
   },
   listConstraints: {
     execute: () => Promise.reject(new Error('listConstraints no debería llamarse')),

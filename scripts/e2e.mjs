@@ -225,6 +225,14 @@ async function main() {
 
   // Entorno del backend de E2E: sin la DATABASE_URL de desarrollo que pudiera heredar.
   const { DATABASE_URL: _devDatabaseUrl, ...inheritedEnv } = process.env;
+  // Sin las variables de Google que pudiera heredar: el E2E recorre siempre la pasarela falsa, sin red.
+  for (const name of [
+    'GOOGLE_OAUTH_CLIENT_ID',
+    'GOOGLE_OAUTH_CLIENT_SECRET',
+    'GOOGLE_TOKEN_ENCRYPTION_KEY',
+  ]) {
+    delete inheritedEnv[name];
+  }
   const backendEnv = {
     ...inheritedEnv,
     DATABASE_URL: testDatabaseUrl,

@@ -38,6 +38,29 @@ const appOriginSchema = z.string().transform((value, context) => {
   return url.origin;
 });
 
+/** Longitud de la clave AES-256 que cifra el token de renovación de Google, en bytes. */
+const GOOGLE_TOKEN_KEY_BYTES = 32;
+
+/** La clave de cifrado: exactamente 32 bytes en base64 canónico. El valor nunca aparece en el error. */
+const encryptionKeySchema = z.string().transform((value, context) => {
+  const key = Buffer.from(value, 'base64');
+  if (key.length !== GOOGLE_TOKEN_KEY_BYTES || key.toString('base64') !== value) {
+    context.addIssue({
+      code: 'custom',
+      message: 'GOOGLE_TOKEN_ENCRYPTION_KEY no son 32 bytes en base64',
+    });
+    return z.NEVER;
+  }
+  return key;
+});
+
+/** Variables de Google Drive: van las tres juntas o ninguna. */
+const GOOGLE_DRIVE_VARIABLES = [
+  'GOOGLE_OAUTH_CLIENT_ID',
+  'GOOGLE_OAUTH_CLIENT_SECRET',
+  'GOOGLE_TOKEN_ENCRYPTION_KEY',
+] as const;
+
 /** Longitud mínima del secreto compartido con CloudFront (cabecera `X-Origin-Verify`). */
 const MIN_ORIGIN_VERIFY_SECRET_LENGTH = 32;
 
@@ -67,6 +90,9 @@ const envSchema = z
       .optional(),
     RECAPTCHA_V3_SECRET: z.string().min(1).optional(),
     RECAPTCHA_V2_SECRET: z.string().min(1).optional(),
+    GOOGLE_OAUTH_CLIENT_ID: z.string().min(1).optional(),
+    GOOGLE_OAUTH_CLIENT_SECRET: z.string().min(1).optional(),
+    GOOGLE_TOKEN_ENCRYPTION_KEY: encryptionKeySchema.optional(),
   })
   .superRefine((env, context) => {
     // Los dos secretos van juntos, y en producción son obligatorios: sin ellos se usaría el
@@ -92,6 +118,14 @@ const envSchema = z
       const other =
         name === 'RECAPTCHA_V3_SECRET' ? env.RECAPTCHA_V2_SECRET : env.RECAPTCHA_V3_SECRET;
       if (env[name] === undefined && (required || other !== undefined)) {
+        context.addIssue({ code: 'custom', path: [name], message: `${name} es obligatoria` });
+      }
+    }
+    // Google Drive es opcional también en producción (sin él, la conexión no está disponible), pero si se
+    // configura, van las tres: un cliente sin clave de cifrado no podría guardar el token.
+    const googleDefined = GOOGLE_DRIVE_VARIABLES.some((name) => env[name] !== undefined);
+    for (const name of GOOGLE_DRIVE_VARIABLES) {
+      if (googleDefined && env[name] === undefined) {
         context.addIssue({ code: 'custom', path: [name], message: `${name} es obligatoria` });
       }
     }
@@ -151,6 +185,11 @@ export interface AppConfig {
    * verificador falso. Nunca se registran en los logs.
    */
   recaptcha: { v3Secret: string; v2Secret: string } | undefined;
+  /**
+   * Cliente OAuth de Google y clave AES-256 (32 bytes) que cifra el token de renovación (US-CONFIG-DRIVE).
+   * Ausente: no hay conexión con Google Drive (en desarrollo y tests, la pasarela falsa). Nunca se registra.
+   */
+  googleDrive: { clientId: string; clientSecret: string; encryptionKey: Buffer } | undefined;
 }
 
 /**
@@ -202,6 +241,16 @@ export function loadConfig(env: Record<string, string | undefined>): AppConfig {
     recaptcha:
       result.data.RECAPTCHA_V3_SECRET !== undefined && result.data.RECAPTCHA_V2_SECRET !== undefined
         ? { v3Secret: result.data.RECAPTCHA_V3_SECRET, v2Secret: result.data.RECAPTCHA_V2_SECRET }
+        : undefined,
+    googleDrive:
+      result.data.GOOGLE_OAUTH_CLIENT_ID !== undefined &&
+      result.data.GOOGLE_OAUTH_CLIENT_SECRET !== undefined &&
+      result.data.GOOGLE_TOKEN_ENCRYPTION_KEY !== undefined
+        ? {
+            clientId: result.data.GOOGLE_OAUTH_CLIENT_ID,
+            clientSecret: result.data.GOOGLE_OAUTH_CLIENT_SECRET,
+            encryptionKey: result.data.GOOGLE_TOKEN_ENCRYPTION_KEY,
+          }
         : undefined,
   };
 }

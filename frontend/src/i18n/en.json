@@ -1260,7 +1260,43 @@
   "settings": {
     "eyebrow": "Administration",
     "title": "Settings",
-    "description": "Your school's options. For now, the types of meal it offers."
+    "description": "Your school's options: the types of meal it offers and the Google Drive connection."
+  },
+  "googleDrive": {
+    "title": "Google Drive",
+    "loading": "Loading the Google Drive connection…",
+    "loadError": "The Google Drive connection could not be loaded. Please try again.",
+    "retry": "Retry",
+    "notAvailable": "Google Drive is not available in this environment.",
+    "disconnected": "Not connected",
+    "disconnectedHelp": "Connect the school's Google account to export reports to a spreadsheet in its Drive.",
+    "connectedAs": "Connected as {{email}}",
+    "connectedOn": "Since {{date}}",
+    "folderLabel": "Destination folder:",
+    "folderLink": "Open the folder {{name}} in Google Drive",
+    "newTab": "(opens in a new tab)",
+    "noFolder": "Choose a destination folder to be able to export.",
+    "invalid": "The connection with Google is no longer valid. Connect the account again.",
+    "connect": "Connect with Google",
+    "changeFolder": "Change folder",
+    "disconnect": "Disconnect",
+    "connecting": "Connecting…",
+    "authorizeError": "The connection with Google could not be started. Please try again.",
+    "disconnectError": "The account could not be disconnected. Please try again.",
+    "confirmDisconnect": {
+      "title": "Disconnect the Google account?",
+      "message": "You will not be able to export to Google Drive until you connect an account again. The files already in your Drive are not deleted.",
+      "cancel": "Cancel",
+      "confirm": "Disconnect",
+      "working": "Disconnecting…"
+    },
+    "result": {
+      "connected": "Google account connected.",
+      "noFolder": "Google account connected without a folder: choose a destination folder.",
+      "cancelled": "The Google account was not connected.",
+      "expired": "The connection link has expired. Please try again.",
+      "failed": "Could not connect with Google. Please try again."
+    }
   },
   "mealTypes": {
     "title": "Meal types",

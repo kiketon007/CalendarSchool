@@ -104,6 +104,7 @@ CalendarSchool resuelve el problema NP-Hard de generar horarios escolares respet
 | **Base de datos** | PostgreSQL 17 (Supabase en producción, Docker en local) + Prisma 7 | ✅ | Migraciones explícitas con `prisma migrate deploy` |
 | **Contrato de la API** | OpenAPI 3.1 (`docs/api-spec.yml`) + `openapi-typescript` | ✅ | Contrato primero; CI falla si los tipos no están al día |
 | **Autenticación** | JWT HS256 (`jose`), Bcrypt (`@node-rs/bcrypt`), reCAPTCHA v3/v2 | ✅ | Ver 9.0 |
+| **Google Drive** | OAuth 2.0 «servidor web» (`drive.file`), token de renovación cifrado con AES-256-GCM | ✅ | Conexión del colegio (US-CONFIG-DRIVE); la exportación del informe del comedor (US-COMEDOR-20) está pendiente. Sistema externo opcional: sin sus tres variables, «no disponible» |
 | **Validación** | Zod en el backend; reglas de campos compartidas con el frontend | ✅ | |
 | **Testing** | Vitest + Testing Library + `axe-core`, Supertest, Cypress | ✅ | Ver 10.0 |
 | **Despliegue** | AWS CDK: CloudFront + S3, API Gateway (HTTP API), Lambda, SSM, CloudWatch | ✅ | Ver 11.1 |

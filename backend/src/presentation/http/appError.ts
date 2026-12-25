@@ -46,6 +46,7 @@ export const ERROR_CODES = [
   'DINING_CALENDAR_ARCHIVED',
   'DINING_DAY_NOT_OPEN',
   'DINING_CALENDAR_DAYS_WITHOUT_LIST',
+  'GOOGLE_DRIVE_NOT_CONFIGURED',
 ] as const;
 
 export type ErrorCode = (typeof ERROR_CODES)[number];

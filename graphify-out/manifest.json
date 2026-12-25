@@ -1,7 +1,7 @@
 {
   ".claude/settings.json": {
-    "mtime": 1798110689.9800155,
-    "seen": 1798116740.3585906,
+    "mtime": 1798198236.7204704,
+    "seen": 1798220593.6176076,
     "ast_hash": "3d1f7f007b4d41af8bc3fd54a81c0f07",
     "semantic_hash": ""
   },
@@ -222,9 +222,9 @@
     "semantic_hash": "d7facc7f3dde6d97bbee9dbb96319fb4"
   },
   "backend/src/app.ts": {
-    "mtime": 1798118452.255877,
-    "seen": 1798129343.7979393,
-    "ast_hash": "1239c608453d7eacf1ce7605f616ed07",
+    "mtime": 1798199565.5342453,
+    "seen": 1798220593.6315868,
+    "ast_hash": "d9808c16f57f66cabd78144afc6277f9",
     "semantic_hash": ""
   },
   "backend/src/application/applicationLogger.ts": {
@@ -1512,9 +1512,9 @@
     "semantic_hash": "c2dad9d0981a6600dbbd9a222146425b"
   },
   "backend/src/composeApp.ts": {
-    "mtime": 1798118452.271884,
-    "seen": 1798129343.858584,
-    "ast_hash": "9d5acfe7337421b12f5355a33ad8f0b5",
+    "mtime": 1798199565.4743772,
+    "seen": 1798220593.69307,
+    "ast_hash": "6e9852fb449667a01d040bd669684e08",
     "semantic_hash": ""
   },
   "backend/src/constraints.int.test.ts": {
@@ -2244,15 +2244,15 @@
     "semantic_hash": "ef80a93374f59f0d31ffbbf58d4a56a1"
   },
   "backend/src/infrastructure/config.test.ts": {
-    "mtime": 1797347406.0443447,
-    "seen": 1797411796.7249746,
-    "ast_hash": "884a5cdbca4a7b6a71f420b90184b6e6",
+    "mtime": 1798198523.6053464,
+    "seen": 1798220593.734832,
+    "ast_hash": "f96f61e668486dc71c338acc72818f2e",
     "semantic_hash": ""
   },
   "backend/src/infrastructure/config.ts": {
-    "mtime": 1797347406.0453446,
-    "seen": 1797411796.7249746,
-    "ast_hash": "36c11e1ed36a6402b71cc878ef8eeac2",
+    "mtime": 1798198556.8716495,
+    "seen": 1798220593.734832,
+    "ast_hash": "273f96669cbc0285bf3913b41e95a58e",
     "semantic_hash": ""
   },
   "backend/src/infrastructure/createCaptchaVerifier.test.ts": {
@@ -2922,9 +2922,9 @@
     "semantic_hash": "cd68f48084889f9801ee9c0c3e298d3d"
   },
   "backend/src/presentation/http/appError.ts": {
-    "mtime": 1797881639.234979,
-    "seen": 1797928140.7277899,
-    "ast_hash": "d0e8b966f75b84b41b5c0d1272050cb5",
+    "mtime": 1798198465.9424367,
+    "seen": 1798220593.7803323,
+    "ast_hash": "a02528bfb6915e8a5d2f7104cae3c9e6",
     "semantic_hash": ""
   },
   "backend/src/presentation/http/errorHandler.test.ts": {
@@ -2934,9 +2934,9 @@
     "semantic_hash": ""
   },
   "backend/src/presentation/http/errorHandler.ts": {
-    "mtime": 1797881639.234979,
-    "seen": 1797928140.7277899,
-    "ast_hash": "d2222264bf59755b87cd68477126719d",
+    "mtime": 1798199566.1835427,
+    "seen": 1798220593.7803323,
+    "ast_hash": "27084fe66345e1ac4d5beac4143579a0",
     "semantic_hash": ""
   },
   "backend/src/presentation/http/noStore.ts": {
@@ -3348,9 +3348,9 @@
     "semantic_hash": "5c286fe972509bf9e226c5bae2cd7677"
   },
   "backend/test/support/appDoubles.ts": {
-    "mtime": 1798118452.3022149,
-    "seen": 1798129343.9307914,
-    "ast_hash": "6c75d04a4989b7f5c4766ba8376fa5a8",
+    "mtime": 1798199567.0045297,
+    "seen": 1798220593.7932115,
+    "ast_hash": "a9d5d92492be5c507af722e781f703a8",
     "semantic_hash": ""
   },
   "backend/test/support/calendarFixtures.ts": {
@@ -3396,9 +3396,9 @@
     "semantic_hash": "6e937b0657f88b5d4f760fcf879de855"
   },
   "backend/test/support/realApp.ts": {
-    "mtime": 1797347406.0554643,
-    "seen": 1797411796.80013,
-    "ast_hash": "562fa6c6781997d85ee841aa3342a83b",
+    "mtime": 1798198596.7548919,
+    "seen": 1798220593.8013268,
+    "ast_hash": "a92ea9fb4010db0d34eeadcee65fb010",
     "semantic_hash": ""
   },
   "backend/test/support/registrationFixtures.ts": {
@@ -3504,9 +3504,9 @@
     "semantic_hash": "a33a5ad5514d069642c4a74a9ef4c14d"
   },
   "docs/api-spec.yml": {
-    "mtime": 1798118452.3158903,
-    "seen": 1798129343.9407413,
-    "ast_hash": "e74e0775d39da0b28558e537c34c5988",
+    "mtime": 1798198465.078528,
+    "seen": 1798220593.805849,
+    "ast_hash": "b2defa9cffdf1ebf8cff7b8ed07736b1",
     "semantic_hash": ""
   },
   "frontend/.lintstagedrc.json": {
@@ -3684,8 +3684,8 @@
     "semantic_hash": "7b047a73839ad78c5bfe7e1691d0bb1a"
   },
   "frontend/cypress/e2e/students.cy.ts": {
-    "mtime": 1798127113.5747337,
-    "seen": 1798129343.9476044,
+    "mtime": 1798130501.996831,
+    "seen": 1798220593.817906,
     "ast_hash": "5c05f10b97150e551b9b197094ef9542",
     "semantic_hash": ""
   },
@@ -3774,9 +3774,9 @@
     "semantic_hash": ""
   },
   "frontend/src/api/generated/schema.ts": {
-    "mtime": 1798118452.3298564,
-    "seen": 1798129343.9502926,
-    "ast_hash": "17feea9f8b575b1cd6a4e4ca10ea0511",
+    "mtime": 1798198475.806185,
+    "seen": 1798220593.81925,
+    "ast_hash": "0b610a8db20ffd761ae212317ed1ad5e",
     "semantic_hash": ""
   },
   "frontend/src/api/schema.test.ts": {
@@ -4446,15 +4446,15 @@
     "semantic_hash": "13d40c302066fe394fc5a0c4e2395b39"
   },
   "frontend/src/i18n/en.json": {
-    "mtime": 1798118452.3393698,
-    "seen": 1798129343.9782977,
-    "ast_hash": "193c15cc34fc25b7ca958dc52faf9749",
+    "mtime": 1798200083.1829486,
+    "seen": 1798220593.8681645,
+    "ast_hash": "a6cd1907a0108a454206f72261f22a92",
     "semantic_hash": ""
   },
   "frontend/src/i18n/es.json": {
-    "mtime": 1798118452.3413692,
-    "seen": 1798129343.9782977,
-    "ast_hash": "ac9004361e61a826dd2acf4a85b2bc8f",
+    "mtime": 1798200150.4996855,
+    "seen": 1798220593.8681645,
+    "ast_hash": "7b003f6d072bdd4d4d59dc05a2d11314",
     "semantic_hash": ""
   },
   "frontend/src/i18n/i18n.ts": {
@@ -4584,14 +4584,14 @@
     "semantic_hash": "7211fbee2504ab793ddd5a89d8dbc3d0"
   },
   "frontend/src/pages/CreateStudentPage.test.tsx": {
-    "mtime": 1798126861.4540155,
-    "seen": 1798129343.9793947,
+    "mtime": 1798130501.996831,
+    "seen": 1798220593.8735876,
     "ast_hash": "47a5903f02abfb58717aaf87dce8d4e2",
     "semantic_hash": ""
   },
   "frontend/src/pages/CreateStudentPage.tsx": {
-    "mtime": 1798126891.7982924,
-    "seen": 1798129343.9793947,
+    "mtime": 1798130501.996831,
+    "seen": 1798220593.8735876,
     "ast_hash": "1338661b215b11c0cc703756852b6485",
     "semantic_hash": ""
   },
@@ -6312,9 +6312,9 @@
     "semantic_hash": "66c13e495a52f857fd7ad5d3fafaf1d8"
   },
   "scripts/e2e.mjs": {
-    "mtime": 1797347406.146891,
-    "seen": 1797411797.0146391,
-    "ast_hash": "89544207ca6bfc5aa6d67534f1874013",
+    "mtime": 1798219729.0999825,
+    "seen": 1798220593.9692178,
+    "ast_hash": "ee7d30355ecff6900535aa1796c03630",
     "semantic_hash": ""
   },
   "scripts/e2eData.d.mts": {
@@ -6612,9 +6612,9 @@
     "semantic_hash": "e5f2569594847a4f97536f903f023e4e"
   },
   "CLAUDE.md": {
-    "mtime": 1798128033.931451,
-    "seen": 1798129344.0569184,
-    "ast_hash": "823502eb29657a62e78fbc01b57f9d8e",
+    "mtime": 1798220484.2939284,
+    "seen": 1798220594.0004678,
+    "ast_hash": "5f7b32f2cf90c439735cd2553301add2",
     "semantic_hash": ""
   },
   "GEMINI.md": {
@@ -6774,9 +6774,9 @@
     "semantic_hash": "3af88e2d5f99b5321c2ed95978e7bab3"
   },
   "backend/CLAUDE.md": {
-    "mtime": 1798118452.2516253,
-    "seen": 1798129344.0633235,
-    "ast_hash": "150eefeabc203cc4ebff389ad5034d79",
+    "mtime": 1798220526.9934294,
+    "seen": 1798220594.0096436,
+    "ast_hash": "1c5d4fc0a8bbd6333216254cb7c3b616",
     "semantic_hash": ""
   },
   "codex.md": {
@@ -6792,15 +6792,15 @@
     "semantic_hash": "0ba139e894cdc17e75c40b7733a363f7"
   },
   "docs/Modelo_de_Datos/MODELO_DATOS.md": {
-    "mtime": 1798118452.305211,
-    "seen": 1798129344.0648463,
-    "ast_hash": "b703c549691eb8d1020c6170897bc1e3",
+    "mtime": 1798220484.2949958,
+    "seen": 1798220594.0096436,
+    "ast_hash": "a741d76225af1018ed1a215c12df16b2",
     "semantic_hash": ""
   },
   "docs/Modelo_de_Datos/MODELO_DATOS_DIAGRAMA.md": {
-    "mtime": 1798118452.3062134,
-    "seen": 1798129344.0648463,
-    "ast_hash": "5de3d3efa00ecdc977ce4ac93a13a4c7",
+    "mtime": 1798220484.2949958,
+    "seen": 1798220594.0096436,
+    "ast_hash": "8c476022efd718c9ae7d676238af2708",
     "semantic_hash": ""
   },
   "docs/Modelo_de_Datos/Readme.md": {
@@ -6828,9 +6828,9 @@
     "semantic_hash": "411e6372fb7fb623d466eb184915ab53"
   },
   "docs/arquitectura/ARQUITECTURA_COMPLETA.md": {
-    "mtime": 1797699069.382499,
-    "seen": 1797710084.92718,
-    "ast_hash": "805cfea653d3c563a585c81143aea4a9",
+    "mtime": 1798220526.9934294,
+    "seen": 1798220594.0096436,
+    "ast_hash": "9c42836004e4ded366c70ca527f618d1",
     "semantic_hash": ""
   },
   "docs/arquitectura/DIAGRAMA_C4.md": {
@@ -6852,10 +6852,10 @@
     "semantic_hash": "c9c36560d06e0678dac9552214a0d1ed"
   },
   "docs/despliegue/PUESTA_EN_MARCHA.md": {
-    "mtime": 1794342552.2013042,
-    "seen": 1794388725.7956996,
-    "ast_hash": "b7f60a93d2982ecada7ad154464e6a80",
-    "semantic_hash": "b7f60a93d2982ecada7ad154464e6a80"
+    "mtime": 1798220526.9934294,
+    "seen": 1798220594.0096436,
+    "ast_hash": "3712bf1a8dac2a16836c6899607086ae",
+    "semantic_hash": ""
   },
   "docs/frontend-standards.md": {
     "mtime": 1797419256.8954098,
@@ -6894,9 +6894,9 @@
     "semantic_hash": ""
   },
   "frontend/CLAUDE.md": {
-    "mtime": 1798128033.935047,
-    "seen": 1798129344.0648463,
-    "ast_hash": "08f12e1afa826e49b7ee8823b6f09a53",
+    "mtime": 1798220526.9934294,
+    "seen": 1798220594.0096436,
+    "ast_hash": "ac75a3b705229d4948268e7f42370a24",
     "semantic_hash": ""
   },
   "frontend/index.html": {
@@ -10968,9 +10968,9 @@
     "semantic_hash": ""
   },
   "openspec/specs/school-students/spec.md": {
-    "mtime": 1798126241.6728263,
-    "seen": 1798129344.216753,
-    "ast_hash": "303b99443ea165b66854d4905a297ec1",
+    "mtime": 1798135590.2462635,
+    "seen": 1798220594.243228,
+    "ast_hash": "ee9f821835a20476cbde7b206eb0e097",
     "semantic_hash": ""
   },
   "openspec/specs/school-subjects/spec.md": {
@@ -11058,9 +11058,9 @@
     "semantic_hash": "ed6142d0439d566f382ef0ce655cb556"
   },
   "docs/User_Stories_MVP.md": {
-    "mtime": 1798128023.6112952,
-    "seen": 1798129344.0648463,
-    "ast_hash": "fad59fd9414f7178232b1f8f85d88b4a",
+    "mtime": 1798220484.2906325,
+    "seen": 1798220594.0096436,
+    "ast_hash": "a3215b37e1c31064808ce6051a6369d8",
     "semantic_hash": ""
   },
   "docs/base-standards-castellano.md": {
@@ -12606,9 +12606,9 @@
     "semantic_hash": ""
   },
   "frontend/cypress/e2e/settings.cy.ts": {
-    "mtime": 1798118452.3158903,
-    "seen": 1798129343.9476044,
-    "ast_hash": "73bfd98b1024d1f5b143beea640d675a",
+    "mtime": 1798219730.384759,
+    "seen": 1798220593.816894,
+    "ast_hash": "0c8605e68fb840b47656ecfe17708346",
     "semantic_hash": ""
   },
   "frontend/src/components/MealTypesSection.test.tsx": {
@@ -12630,15 +12630,15 @@
     "semantic_hash": ""
   },
   "frontend/src/pages/SettingsPage.test.tsx": {
-    "mtime": 1798118452.3469405,
-    "seen": 1798129343.9935503,
-    "ast_hash": "9732a9c7f0cda10d82056856d4a1eb0b",
+    "mtime": 1798200068.808402,
+    "seen": 1798220593.8853986,
+    "ast_hash": "e6a186b9d6ca99cf7943eff7fb865e45",
     "semantic_hash": ""
   },
   "frontend/src/pages/SettingsPage.tsx": {
-    "mtime": 1797699069.4152153,
-    "seen": 1797710084.8575802,
-    "ast_hash": "9467faf532f2d05a7bb0a524b191c663",
+    "mtime": 1798200068.7703485,
+    "seen": 1798220593.8853986,
+    "ast_hash": "00c6f47eea99a6732e41e034c18032c8",
     "semantic_hash": ""
   },
   "frontend/src/services/mealTypesService.test.ts": {
@@ -13637,12 +13637,6 @@
     "ast_hash": "2553a59472964f787498bb6431aca704",
     "semantic_hash": ""
   },
-  "openspec/changes/us-config-meals-g-comedor-no-por-defecto/.openspec.yaml": {
-    "mtime": 1798126735.064112,
-    "seen": 1798129344.047473,
-    "ast_hash": "2553a59472964f787498bb6431aca704",
-    "semantic_hash": ""
-  },
   "openspec/changes/archive/2026-12-24-us-config-meals-d-f-comedor-19-tipo-comida/design.md": {
     "mtime": 1798126241.6644287,
     "seen": 1798129344.2100468,
@@ -13679,24 +13673,6 @@
     "ast_hash": "94330ef8a6a546ac0d66833b5c8133e0",
     "semantic_hash": ""
   },
-  "openspec/changes/us-config-meals-g-comedor-no-por-defecto/proposal.md": {
-    "mtime": 1798126801.4332712,
-    "seen": 1798129344.2100468,
-    "ast_hash": "1fd327617dc7731f357a83690915fbe1",
-    "semantic_hash": ""
-  },
-  "openspec/changes/us-config-meals-g-comedor-no-por-defecto/specs/school-students/spec.md": {
-    "mtime": 1798126802.232486,
-    "seen": 1798129344.2100468,
-    "ast_hash": "15d1f2cf723a124a95aa3af33adc65fa",
-    "semantic_hash": ""
-  },
-  "openspec/changes/us-config-meals-g-comedor-no-por-defecto/tasks.md": {
-    "mtime": 1798129312.5674648,
-    "seen": 1798129344.2100468,
-    "ast_hash": "3c278075a6964c60446deaa2fd0d7ef5",
-    "semantic_hash": ""
-  },
   "reports/2026-12-24-step-12-production-tipo-comida.md": {
     "mtime": 1798126241.6728263,
     "seen": 1798129344.231165,
@@ -13704,21 +13680,327 @@
     "semantic_hash": ""
   },
   "reports/2026-12-24-step-3-unit-test-and-db-verification-comedor-no.md": {
-    "mtime": 1798127745.8136263,
-    "seen": 1798129344.231165,
+    "mtime": 1798130502.081687,
+    "seen": 1798220594.2656074,
     "ast_hash": "920d6b12ecc0ed46e5caae820de708c9",
     "semantic_hash": ""
   },
   "reports/2026-12-24-step-4-curl-manual-testing-comedor-no.md": {
-    "mtime": 1798127921.4677994,
-    "seen": 1798129344.231165,
+    "mtime": 1798130502.082209,
+    "seen": 1798220594.2656074,
     "ast_hash": "323d0147fbe96a78a70f49f3dd30c37a",
     "semantic_hash": ""
   },
   "reports/2026-12-24-step-5-e2e-cypress-comedor-no.md": {
-    "mtime": 1798129311.2142284,
-    "seen": 1798129344.231165,
+    "mtime": 1798130502.0827327,
+    "seen": 1798220594.2656074,
     "ast_hash": "4ba0998ceec17173ca353bf7d0d6a6bb",
+    "semantic_hash": ""
+  },
+  "backend/prisma/migrations/20261225113749_google_drive_connection/migration.sql": {
+    "mtime": 1798198669.761983,
+    "seen": 1798220593.6310365,
+    "ast_hash": "e699d16fc645684d14249dca01a6ff01",
+    "semantic_hash": ""
+  },
+  "backend/src/application/googleDrive/completeGoogleDriveAuthorization.test.ts": {
+    "mtime": 1798199720.1214325,
+    "seen": 1798220593.6511693,
+    "ast_hash": "2e98fa31087c28a102281339213c1a26",
+    "semantic_hash": ""
+  },
+  "backend/src/application/googleDrive/completeGoogleDriveAuthorization.ts": {
+    "mtime": 1798199720.1525013,
+    "seen": 1798220593.6511693,
+    "ast_hash": "a90ccc9f1ec895c74d8a2b9480d84cf3",
+    "semantic_hash": ""
+  },
+  "backend/src/application/googleDrive/disconnectGoogleDrive.test.ts": {
+    "mtime": 1798199309.6951194,
+    "seen": 1798220593.6511693,
+    "ast_hash": "75d95c8a11c81c8415245328a28e3a5e",
+    "semantic_hash": ""
+  },
+  "backend/src/application/googleDrive/disconnectGoogleDrive.ts": {
+    "mtime": 1798199310.4567616,
+    "seen": 1798220593.6511693,
+    "ast_hash": "44195ef8c7c77ebbb1eca8612f1ba6a3",
+    "semantic_hash": ""
+  },
+  "backend/src/application/googleDrive/getGoogleDriveConnection.test.ts": {
+    "mtime": 1798199312.9538875,
+    "seen": 1798220593.6511693,
+    "ast_hash": "22ca8b04f1f141fa3100f5473b42124a",
+    "semantic_hash": ""
+  },
+  "backend/src/application/googleDrive/getGoogleDriveConnection.ts": {
+    "mtime": 1798199308.933597,
+    "seen": 1798220593.6511693,
+    "ast_hash": "56e2ecd0a2277d6fb7efab30ab831107",
+    "semantic_hash": ""
+  },
+  "backend/src/application/googleDrive/googleDriveGateway.ts": {
+    "mtime": 1798199720.2143426,
+    "seen": 1798220593.6511693,
+    "ast_hash": "7aac7e07dd0930db2e1eabdea744266e",
+    "semantic_hash": ""
+  },
+  "backend/src/application/googleDrive/startGoogleDriveAuthorization.test.ts": {
+    "mtime": 1798199189.575788,
+    "seen": 1798220593.6511693,
+    "ast_hash": "0b9d937019f8d163c178e4ed77905918",
+    "semantic_hash": ""
+  },
+  "backend/src/application/googleDrive/startGoogleDriveAuthorization.ts": {
+    "mtime": 1798199171.767884,
+    "seen": 1798220593.6511693,
+    "ast_hash": "88fb2165c7e563ebff40a3464ea415e0",
+    "semantic_hash": ""
+  },
+  "backend/src/application/googleDrive/tokenCipher.ts": {
+    "mtime": 1798198721.4792933,
+    "seen": 1798220593.6511693,
+    "ast_hash": "cc82d740d2f9e298956f41e2f593fb2b",
+    "semantic_hash": ""
+  },
+  "backend/src/domain/googleDrive/connectionStatus.test.ts": {
+    "mtime": 1798198884.6386352,
+    "seen": 1798220593.7140577,
+    "ast_hash": "d2d16ee3adff8a95aa2ad3393df29e31",
+    "semantic_hash": ""
+  },
+  "backend/src/domain/googleDrive/connectionStatus.ts": {
+    "mtime": 1798198885.8441525,
+    "seen": 1798220593.7140577,
+    "ast_hash": "1c72add3a84b03caaa8bebe214f7ecc9",
+    "semantic_hash": ""
+  },
+  "backend/src/domain/googleDrive/googleDriveConnectionRepository.ts": {
+    "mtime": 1798199168.6142104,
+    "seen": 1798220593.7140577,
+    "ast_hash": "a451ba4974db1d52a3d0634ae78c460e",
+    "semantic_hash": ""
+  },
+  "backend/src/domain/googleDrive/googleErrors.ts": {
+    "mtime": 1798199170.2819178,
+    "seen": 1798220593.7140577,
+    "ast_hash": "6d8aebed2b1484f24ac86104e2f16b4b",
+    "semantic_hash": ""
+  },
+  "backend/src/domain/googleDrive/googleOAuthStateRepository.ts": {
+    "mtime": 1798199169.485252,
+    "seen": 1798220593.7140577,
+    "ast_hash": "b59dc34ef2edd2f1430ba826fbcadc82",
+    "semantic_hash": ""
+  },
+  "backend/src/googleDrive.int.test.ts": {
+    "mtime": 1798199670.4606924,
+    "seen": 1798220593.734832,
+    "ast_hash": "09ceb2bef521a2b4bb1f45a1a1826dae",
+    "semantic_hash": ""
+  },
+  "backend/src/infrastructure/aesGcmTokenCipher.test.ts": {
+    "mtime": 1798198762.038721,
+    "seen": 1798220593.734832,
+    "ast_hash": "51a876e1ffe93c41170d2a79cbbb2e5f",
+    "semantic_hash": ""
+  },
+  "backend/src/infrastructure/aesGcmTokenCipher.ts": {
+    "mtime": 1798198732.1068728,
+    "seen": 1798220593.734832,
+    "ast_hash": "2c863c96b0ef331dd0583c4520684a09",
+    "semantic_hash": ""
+  },
+  "backend/src/infrastructure/createGoogleDriveGateway.test.ts": {
+    "mtime": 1798199013.8489423,
+    "seen": 1798220593.734832,
+    "ast_hash": "01aa8ca5a8022d5447615d23f98c9b87",
+    "semantic_hash": ""
+  },
+  "backend/src/infrastructure/createGoogleDriveGateway.ts": {
+    "mtime": 1798199014.5702937,
+    "seen": 1798220593.734832,
+    "ast_hash": "7a0766a82a663a068fa71feae010ec33",
+    "semantic_hash": ""
+  },
+  "backend/src/infrastructure/fakeGoogleDriveGateway.test.ts": {
+    "mtime": 1798199016.9202583,
+    "seen": 1798220593.734832,
+    "ast_hash": "5301370c85d5e4a6d77fcbdfee59a6aa",
+    "semantic_hash": ""
+  },
+  "backend/src/infrastructure/fakeGoogleDriveGateway.ts": {
+    "mtime": 1798199720.2735653,
+    "seen": 1798220593.734832,
+    "ast_hash": "4ddd105da497b90df28250788f5ae666",
+    "semantic_hash": ""
+  },
+  "backend/src/infrastructure/httpGoogleDriveGateway.test.ts": {
+    "mtime": 1798199720.3020205,
+    "seen": 1798220593.734832,
+    "ast_hash": "0d37f111cc14ade4d46d627dc03d8f69",
+    "semantic_hash": ""
+  },
+  "backend/src/infrastructure/httpGoogleDriveGateway.ts": {
+    "mtime": 1798199720.323311,
+    "seen": 1798220593.734832,
+    "ast_hash": "b234d24a7793c742e40947efc2da4061",
+    "semantic_hash": ""
+  },
+  "backend/src/infrastructure/prisma/googleDriveSchema.int.test.ts": {
+    "mtime": 1798198736.8676927,
+    "seen": 1798220593.7471156,
+    "ast_hash": "ed54d7ca33cd2f941590891a8803e821",
+    "semantic_hash": ""
+  },
+  "backend/src/infrastructure/prisma/prismaActiveAdminChecker.ts": {
+    "mtime": 1798199383.2295902,
+    "seen": 1798220593.7481132,
+    "ast_hash": "d5f6f5d914e992947c7b0bc128f60ace",
+    "semantic_hash": ""
+  },
+  "backend/src/infrastructure/prisma/prismaGoogleDrive.int.test.ts": {
+    "mtime": 1798199384.0802383,
+    "seen": 1798220593.7564197,
+    "ast_hash": "4a18428f1e3dd8e70546a51660ac0948",
+    "semantic_hash": ""
+  },
+  "backend/src/infrastructure/prisma/prismaGoogleDriveConnectionRepository.ts": {
+    "mtime": 1798199433.1784747,
+    "seen": 1798220593.7564197,
+    "ast_hash": "50e1433e8da8f103d0a1c56e1b170ef1",
+    "semantic_hash": ""
+  },
+  "backend/src/infrastructure/prisma/prismaGoogleOAuthStateRepository.ts": {
+    "mtime": 1798199386.550114,
+    "seen": 1798220593.7564197,
+    "ast_hash": "b2c6110e19bf6943d1ecce623b25230b",
+    "semantic_hash": ""
+  },
+  "backend/src/presentation/googleDrive/googleDriveRoute.test.ts": {
+    "mtime": 1798199582.741108,
+    "seen": 1798220593.7803323,
+    "ast_hash": "be29e9dc217b46775bcc0947f3f6f0b6",
+    "semantic_hash": ""
+  },
+  "backend/src/presentation/googleDrive/googleDriveRouter.ts": {
+    "mtime": 1798199566.0848255,
+    "seen": 1798220593.7803323,
+    "ast_hash": "da46345d784afbbc3f4f9f1567e941ab",
+    "semantic_hash": ""
+  },
+  "frontend/src/components/ConfirmDisconnectGoogleDriveModal.tsx": {
+    "mtime": 1798200016.5988617,
+    "seen": 1798220593.8302956,
+    "ast_hash": "c5dca606b7dae748908a489ff3b654a6",
+    "semantic_hash": ""
+  },
+  "frontend/src/components/GoogleDriveSection.test.tsx": {
+    "mtime": 1798199984.011832,
+    "seen": 1798220593.8415184,
+    "ast_hash": "cff1eccd6ad7da0f8b07da4535a5263c",
+    "semantic_hash": ""
+  },
+  "frontend/src/components/GoogleDriveSection.tsx": {
+    "mtime": 1798200016.540461,
+    "seen": 1798220593.8415184,
+    "ast_hash": "037f6f311feb208f4032b8de707e9062",
+    "semantic_hash": ""
+  },
+  "frontend/src/services/googleDriveService.test.ts": {
+    "mtime": 1798219869.5592787,
+    "seen": 1798220593.8961475,
+    "ast_hash": "bc21e9221baa2abcc9fd78a0a8837287",
+    "semantic_hash": ""
+  },
+  "frontend/src/services/googleDriveService.ts": {
+    "mtime": 1798219869.5682878,
+    "seen": 1798220593.8961475,
+    "ast_hash": "7e6a4586d85e7755d6aac50d95056689",
+    "semantic_hash": ""
+  },
+  "openspec/changes/archive/2026-12-24-us-config-meals-g-comedor-no-por-defecto/.openspec.yaml": {
+    "mtime": 1798135590.2422519,
+    "seen": 1798220593.9692178,
+    "ast_hash": "2553a59472964f787498bb6431aca704",
+    "semantic_hash": ""
+  },
+  "openspec/changes/us-config-drive-conexion-google/.openspec.yaml": {
+    "mtime": 1798135744.693764,
+    "seen": 1798220593.9692178,
+    "ast_hash": "2553a59472964f787498bb6431aca704",
+    "semantic_hash": ""
+  },
+  "openspec/changes/archive/2026-12-24-us-config-meals-g-comedor-no-por-defecto/proposal.md": {
+    "mtime": 1798135590.2432632,
+    "seen": 1798220594.233629,
+    "ast_hash": "1fd327617dc7731f357a83690915fbe1",
+    "semantic_hash": ""
+  },
+  "openspec/changes/archive/2026-12-24-us-config-meals-g-comedor-no-por-defecto/specs/school-students/spec.md": {
+    "mtime": 1798135590.2442617,
+    "seen": 1798220594.233629,
+    "ast_hash": "15d1f2cf723a124a95aa3af33adc65fa",
+    "semantic_hash": ""
+  },
+  "openspec/changes/archive/2026-12-24-us-config-meals-g-comedor-no-por-defecto/tasks.md": {
+    "mtime": 1798135590.245262,
+    "seen": 1798220594.233629,
+    "ast_hash": "af7357c80cd4ec403abca06fba41be98",
+    "semantic_hash": ""
+  },
+  "openspec/changes/us-config-drive-conexion-google/design.md": {
+    "mtime": 1798219857.4603624,
+    "seen": 1798220594.233629,
+    "ast_hash": "790a7e2b95e98d4c8e4e201b4009050d",
+    "semantic_hash": ""
+  },
+  "openspec/changes/us-config-drive-conexion-google/proposal.md": {
+    "mtime": 1798135899.6572587,
+    "seen": 1798220594.233629,
+    "ast_hash": "8ca7ec08579bd570b1ce298f01bdb210",
+    "semantic_hash": ""
+  },
+  "openspec/changes/us-config-drive-conexion-google/specs/app-configuration/spec.md": {
+    "mtime": 1798135952.7485213,
+    "seen": 1798220594.2351568,
+    "ast_hash": "b2fcb79d6df717efe459ea981e51855f",
+    "semantic_hash": ""
+  },
+  "openspec/changes/us-config-drive-conexion-google/specs/school-google-drive/spec.md": {
+    "mtime": 1798219857.4593465,
+    "seen": 1798220594.2351568,
+    "ast_hash": "3df73c3d48b7656a577c62311ed1bbeb",
+    "semantic_hash": ""
+  },
+  "openspec/changes/us-config-drive-conexion-google/tasks.md": {
+    "mtime": 1798220527.0429997,
+    "seen": 1798220594.2351568,
+    "ast_hash": "4b77c5c74a3df902eaf26af6e6853f8c",
+    "semantic_hash": ""
+  },
+  "reports/2026-12-24-step-7-production-comedor-no.md": {
+    "mtime": 1798135590.2462635,
+    "seen": 1798220594.2656074,
+    "ast_hash": "c696989adf1940b87382bdbb7f277856",
+    "semantic_hash": ""
+  },
+  "reports/2026-12-25-step-1-google-picker-check.md": {
+    "mtime": 1798198225.1715093,
+    "seen": 1798220594.2666829,
+    "ast_hash": "686f789115ffdd470819dede1a44fc62",
+    "semantic_hash": ""
+  },
+  "reports/2026-12-25-step-8-unit-test-and-db-verification-google-drive.md": {
+    "mtime": 1798200920.4719632,
+    "seen": 1798220594.2666829,
+    "ast_hash": "be31fe510f39ff33c18b4d002b1332b6",
+    "semantic_hash": ""
+  },
+  "reports/2026-12-25-step-9-curl-manual-testing-google-drive.md": {
+    "mtime": 1798219680.0245123,
+    "seen": 1798220594.2666829,
+    "ast_hash": "700003a8d55692c276857acd934370ec",
     "semantic_hash": ""
   },
   "package-lock.json": {

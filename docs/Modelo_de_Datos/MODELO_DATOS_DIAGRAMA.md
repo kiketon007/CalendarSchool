@@ -29,6 +29,10 @@ erDiagram
     schools ||--o{ dining_calendars : "school_id"
     schools ||--o{ meal_types : "school_id"
     meal_types |o--o{ students : "meal_type_id (RESTRICT)"
+    schools ||--o| google_drive_connections : "school_id (CASCADE)"
+    schools ||--o{ google_oauth_states : "school_id (CASCADE)"
+    users ||--o{ google_oauth_states : "user_id (CASCADE)"
+    users |o--o{ google_drive_connections : "connected_by_id (SET NULL)"
     dining_calendars ||--o{ dining_closed_days : "calendar_id (CASCADE)"
     dining_calendars ||--o{ dining_prices : "calendar_id (CASCADE)"
     dining_calendars ||--o{ dining_attendance_lists : "calendar_id"
@@ -184,6 +188,21 @@ erDiagram
         enum color "paleta de 12, UK con school_id"
         boolean is_default "como mucho uno por colegio (UK parcial)"
     }
+    google_drive_connections {
+        uuid school_id PK
+        varchar account_email
+        bytea refresh_token_ciphertext "cifrado AES-256-GCM"
+        varchar folder_id
+        timestamptz invalid_at
+    }
+    google_oauth_states {
+        uuid id PK
+        uuid school_id FK
+        uuid user_id FK
+        char state_hash "UK, SHA-256"
+        timestamptz expires_at
+        timestamptz used_at
+    }
     subjects {
         uuid id PK
         uuid school_id FK
@@ -254,7 +273,7 @@ erDiagram
 | 5. Asignaturas y reglas | `subjects`, `subject_courses`, `scheduling_constraints`, `scheduling_constraint_slots` | `subject_courses` (clave `(subject_id, course_id)`) es la pareja de la que cuelgan reglas y asignaciones |
 | 6. Horarios generados | `schedules`, `schedule_entries`, `schedule_generations` | La generación produce un borrador (`schedules`) con sus entradas |
 | 7. Comedor | `dining_calendars`, `dining_closed_days`, `dining_prices` | Un calendario vigente por colegio (índice parcial); los días y los tramos de precio cuelgan de él con `CASCADE` |
-| 8. Configuración del colegio | `meal_types` | Catálogo de tipos de comida del colegio; el nombre normalizado y el color (paleta de 12) son únicos por colegio y uno de ellos puede ser el predeterminado (índice único parcial) |
+| 8. Configuración del colegio | `meal_types`, `google_drive_connections`, `google_oauth_states` | Conexión con Google Drive (una por colegio, token cifrado, `state` de un solo uso) y catálogo de tipos de comida del colegio; el nombre normalizado y el color (paleta de 12) son únicos por colegio y uno de ellos puede ser el predeterminado (índice único parcial) |
 
 ## 3. Flujos de datos principales
 
