@@ -35,6 +35,10 @@ import type { UpdateCalendar } from './application/calendars/updateCalendar.js';
 import type { UpdateMealType } from './application/mealTypes/updateMealType.js';
 import type { CreateMealType } from './application/mealTypes/createMealType.js';
 import type { ListMealTypes } from './application/mealTypes/listMealTypes.js';
+import type { GetGoogleDriveConnection } from './application/googleDrive/getGoogleDriveConnection.js';
+import type { StartGoogleDriveAuthorization } from './application/googleDrive/startGoogleDriveAuthorization.js';
+import type { CompleteGoogleDriveAuthorization } from './application/googleDrive/completeGoogleDriveAuthorization.js';
+import type { DisconnectGoogleDrive } from './application/googleDrive/disconnectGoogleDrive.js';
 import type { CreateSubject } from './application/subjects/createSubject.js';
 import type { GetSubject } from './application/subjects/getSubject.js';
 import type { ListSubjects } from './application/subjects/listSubjects.js';
@@ -84,6 +88,7 @@ import { calendarsRouter } from './presentation/calendars/calendarsRouter.js';
 import { diningCalendarsRouter } from './presentation/dining/diningCalendarsRouter.js';
 import { diningAttendanceRouter } from './presentation/dining/diningAttendanceRouter.js';
 import { mealTypesRouter } from './presentation/mealTypes/mealTypesRouter.js';
+import { googleDriveRouter } from './presentation/googleDrive/googleDriveRouter.js';
 import { subjectsRouter } from './presentation/subjects/subjectsRouter.js';
 import { constraintsRouter } from './presentation/constraints/constraintsRouter.js';
 import type { CancelGeneration } from './application/schedule/cancelGeneration.js';
@@ -174,6 +179,10 @@ export interface AppDependencies {
   createMealType: Pick<CreateMealType, 'execute'>;
   listMealTypes: Pick<ListMealTypes, 'execute'>;
   updateMealType: Pick<UpdateMealType, 'execute'>;
+  getGoogleDriveConnection: Pick<GetGoogleDriveConnection, 'execute'>;
+  startGoogleDriveAuthorization: Pick<StartGoogleDriveAuthorization, 'execute'>;
+  completeGoogleDriveAuthorization: Pick<CompleteGoogleDriveAuthorization, 'execute'>;
+  disconnectGoogleDrive: Pick<DisconnectGoogleDrive, 'execute'>;
   listConstraints: Pick<ListConstraints, 'execute'>;
   getScheduleReadiness: Pick<GetScheduleReadiness, 'execute'>;
   startGeneration: Pick<StartGeneration, 'execute'>;
@@ -280,6 +289,10 @@ export function createApp({
   createMealType,
   listMealTypes,
   updateMealType,
+  getGoogleDriveConnection,
+  startGoogleDriveAuthorization,
+  completeGoogleDriveAuthorization,
+  disconnectGoogleDrive,
   listConstraints,
   getScheduleReadiness,
   startGeneration,
@@ -495,6 +508,20 @@ export function createApp({
       createMealType,
       listMealTypes,
       updateMealType,
+      logger,
+    }),
+  );
+  // La conexión del colegio con Google Drive (US-CONFIG-DRIVE): solo para el `ADMIN`; el retorno de Google es
+  // público y siempre redirige a `/configuracion`.
+  api.use(
+    '/google-drive',
+    googleDriveRouter({
+      authenticateRequest,
+      getGoogleDriveConnection,
+      startGoogleDriveAuthorization,
+      completeGoogleDriveAuthorization,
+      disconnectGoogleDrive,
+      appOrigin,
       logger,
     }),
   );

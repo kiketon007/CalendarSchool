@@ -1074,6 +1074,96 @@ export interface paths {
         patch: operations["updateMealType"];
         trace?: never;
     };
+    "/api/google-drive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Consulta la conexión del colegio con Google Drive
+         * @description **Solo para el rol `ADMIN`** (`403 FORBIDDEN` a un `MEMBER`). Devuelve el estado de la conexión del
+         *     colegio de la sesión, y solo la suya:
+         *     - `NOT_CONFIGURED`: el despliegue no tiene credenciales de Google (no hay nada que conectar).
+         *     - `DISCONNECTED`: el colegio no ha conectado ninguna cuenta.
+         *     - `INVALID`: la conexión está marcada como no válida (el permiso se revocó en Google).
+         *     - `CONNECTED`: con el email de la cuenta, la carpeta de destino (`null` si no se eligió ninguna) y la fecha.
+         *
+         *     Con una conexión que no está marcada, el servidor pide a Google un access token: si Google responde que el
+         *     permiso ya no vale (o el token guardado no se puede descifrar), la marca como no válida y responde `INVALID`;
+         *     si Google no responde, devuelve lo guardado. **Ninguna respuesta lleva tokens de Google.**
+         */
+        get: operations["getGoogleDriveConnection"];
+        put?: never;
+        post?: never;
+        /**
+         * Desconecta la cuenta de Google Drive del colegio
+         * @description **Solo para el rol `ADMIN`**. Pide a Google que revoque el permiso (si Google no responde, sigue) y borra la
+         *     conexión del colegio. Es idempotente: responde `204` también si no había ninguna conexión. Los ficheros del
+         *     Drive no se tocan.
+         */
+        delete: operations["disconnectGoogleDrive"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/google-drive/authorization": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Empieza la autorización con Google (conectar o cambiar la carpeta)
+         * @description **Solo para el rol `ADMIN`**, sin cuerpo. Guarda un `state` aleatorio de un solo uso (solo su SHA-256, con el
+         *     colegio y el usuario, 10 minutos) y devuelve la URL de autorización de Google, a la que el navegador debe
+         *     ir en la misma pestaña. Pide únicamente el permiso `drive.file` y hace que Google muestre el selector de
+         *     carpeta dentro de la propia autorización. Sin credenciales de Google en el despliegue responde
+         *     `409 GOOGLE_DRIVE_NOT_CONFIGURED` y no guarda nada.
+         */
+        post: operations["startGoogleDriveAuthorization"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/google-drive/oauth/callback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Retorno de Google tras la autorización
+         * @description **Endpoint público**: lo abre el navegador al volver de Google, sin cabecera `Authorization` (la identidad sale del
+         *     `state`). Siempre responde `303` a `/configuracion?googleDrive=<resultado>`, sin ningún dato de la cuenta en la URL.
+         *     Pasos, en este orden:
+         *     1. consume el `state` de forma atómica (sin usar y sin caducar); si no vale, `expired`;
+         *     2. comprueba que su usuario sigue siendo `ADMIN` activo de su colegio; si no, `expired`;
+         *     3. con `error=access_denied`, `cancelled` sin cambiar nada;
+         *     4. intercambia el `code` por el token de renovación; si falla o Google no responde, `failed`;
+         *     5. lee el email de la cuenta y, del primer `picked_file_ids`, la carpeta (si no viene o no es una carpeta, la
+         *        conexión se guarda sin carpeta);
+         *     6. guarda o sustituye la conexión del colegio (el token, cifrado) y responde `connected`, o `noFolder` si no hay carpeta.
+         *
+         *     Google añade otros parámetros (`iss`, `scope`, …) que se ignoran. Si falta `state`, es `expired`.
+         */
+        get: operations["googleDriveOAuthCallback"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/constraints": {
         parameters: {
             query?: never;
@@ -3804,6 +3894,41 @@ export interface components {
             };
         };
         /**
+         * @description Estado de la conexión del colegio con Google Drive. `NOT_CONFIGURED`: el despliegue no tiene credenciales;
+         *     `DISCONNECTED`: sin cuenta; `INVALID`: el permiso ya no vale; `CONNECTED`: lista para usarse.
+         * @enum {string}
+         */
+        GoogleDriveConnectionStatus: "NOT_CONFIGURED" | "DISCONNECTED" | "CONNECTED" | "INVALID";
+        GoogleDriveFolder: {
+            /** @description Identificador de la carpeta en Google Drive */
+            id: string;
+            name: string;
+        };
+        GoogleDriveConnection: {
+            status: components["schemas"]["GoogleDriveConnectionStatus"];
+            /** @description Email de la cuenta de Google conectada; `null` si no hay conexión */
+            accountEmail: string | null;
+            /** @description Carpeta de destino; `null` si no hay conexión o no se eligió ninguna */
+            folder: components["schemas"]["GoogleDriveFolder"] | null;
+            /** Format: date-time */
+            connectedAt: string | null;
+        };
+        GoogleDriveConnectionResponse: {
+            /** @constant */
+            success: true;
+            data: {
+                connection: components["schemas"]["GoogleDriveConnection"];
+            };
+        };
+        GoogleDriveAuthorizationResponse: {
+            /** @constant */
+            success: true;
+            data: {
+                /** @description URL de autorización de Google a la que el navegador va en la misma pestaña */
+                authorizationUrl: string;
+            };
+        };
+        /**
          * Format: date
          * @description Fecha de calendario `AAAA-MM-DD`, sin hora ni zona horaria. El «hoy» de las reglas del comedor es el de
          *     Europe/Madrid, fijo para todos los colegios.
@@ -4137,7 +4262,7 @@ export interface components {
          * @description Código de error estable que el frontend traduce por i18n
          * @enum {string}
          */
-        ErrorCode: "NOT_FOUND" | "INVALID_JSON" | "PAYLOAD_TOO_LARGE" | "UNSUPPORTED_MEDIA_TYPE" | "INTERNAL_ERROR" | "REQUEST_TIMEOUT" | "DATABASE_UNAVAILABLE" | "VALIDATION_ERROR" | "EMAIL_ALREADY_REGISTERED" | "SCHOOL_ALREADY_REGISTERED" | "CAPTCHA_CHALLENGE_REQUIRED" | "CAPTCHA_FAILED" | "TOO_MANY_REQUESTS" | "INVALID_SESSION" | "ORIGIN_NOT_ALLOWED" | "CAPTCHA_UNAVAILABLE" | "INVALID_CREDENTIALS" | "ACCOUNT_SUSPENDED" | "FORBIDDEN" | "LAST_ADMIN_REQUIRED" | "CANNOT_SUSPEND_SELF" | "USER_NOT_ACTIVE" | "ACCESS_LINK_INVALID" | "COURSE_ALREADY_EXISTS" | "COURSE_CHANGED" | "CLASS_ALREADY_HAS_TUTOR" | "PROFESSOR_ALREADY_TUTOR" | "CALENDAR_ALREADY_EXISTS" | "SUBJECT_ALREADY_EXISTS" | "SUBJECT_CODE_ALREADY_EXISTS" | "MEAL_TYPE_ALREADY_EXISTS" | "MEAL_TYPE_COLOR_IN_USE" | "MEAL_TYPE_LIMIT_REACHED" | "COURSE_HAS_NO_CALENDAR" | "SCHEDULE_NOT_READY" | "GENERATION_IN_PROGRESS" | "GENERATION_NOT_CANCELLABLE" | "SCHEDULE_NOT_DRAFT" | "DINING_CALENDAR_ALREADY_EXISTS" | "DINING_CALENDAR_ALREADY_ACTIVE" | "DINING_CALENDAR_ARCHIVED" | "DINING_DAY_NOT_OPEN" | "DINING_CALENDAR_DAYS_WITHOUT_LIST";
+        ErrorCode: "NOT_FOUND" | "INVALID_JSON" | "PAYLOAD_TOO_LARGE" | "UNSUPPORTED_MEDIA_TYPE" | "INTERNAL_ERROR" | "REQUEST_TIMEOUT" | "DATABASE_UNAVAILABLE" | "VALIDATION_ERROR" | "EMAIL_ALREADY_REGISTERED" | "SCHOOL_ALREADY_REGISTERED" | "CAPTCHA_CHALLENGE_REQUIRED" | "CAPTCHA_FAILED" | "TOO_MANY_REQUESTS" | "INVALID_SESSION" | "ORIGIN_NOT_ALLOWED" | "CAPTCHA_UNAVAILABLE" | "INVALID_CREDENTIALS" | "ACCOUNT_SUSPENDED" | "FORBIDDEN" | "LAST_ADMIN_REQUIRED" | "CANNOT_SUSPEND_SELF" | "USER_NOT_ACTIVE" | "ACCESS_LINK_INVALID" | "COURSE_ALREADY_EXISTS" | "COURSE_CHANGED" | "CLASS_ALREADY_HAS_TUTOR" | "PROFESSOR_ALREADY_TUTOR" | "CALENDAR_ALREADY_EXISTS" | "SUBJECT_ALREADY_EXISTS" | "SUBJECT_CODE_ALREADY_EXISTS" | "MEAL_TYPE_ALREADY_EXISTS" | "MEAL_TYPE_COLOR_IN_USE" | "MEAL_TYPE_LIMIT_REACHED" | "COURSE_HAS_NO_CALENDAR" | "SCHEDULE_NOT_READY" | "GENERATION_IN_PROGRESS" | "GENERATION_NOT_CANCELLABLE" | "SCHEDULE_NOT_DRAFT" | "DINING_CALENDAR_ALREADY_EXISTS" | "DINING_CALENDAR_ALREADY_ACTIVE" | "DINING_CALENDAR_ARCHIVED" | "DINING_DAY_NOT_OPEN" | "DINING_CALENDAR_DAYS_WITHOUT_LIST" | "GOOGLE_DRIVE_NOT_CONFIGURED";
         ErrorResponse: {
             /** @constant */
             success: false;
@@ -7490,6 +7615,132 @@ export interface operations {
             };
             500: components["responses"]["InternalError"];
             503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    getGoogleDriveConnection: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Estado de la conexión */
+            200: {
+                headers: {
+                    "Cache-Control": components["headers"]["NoStore"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoogleDriveConnectionResponse"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    disconnectGoogleDrive: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Desconectado; sin cuerpo */
+            204: {
+                headers: {
+                    "Cache-Control": components["headers"]["NoStore"];
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    startGoogleDriveAuthorization: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description URL a la que enviar al navegador */
+            200: {
+                headers: {
+                    "Cache-Control": components["headers"]["NoStore"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "success": true,
+                     *       "data": {
+                     *         "authorizationUrl": "https://accounts.google.com/o/oauth2/v2/auth?client_id=…&scope=https%3A%2F%2Fwww.googleapis.com%2Fauth%2Fdrive.file&state=…"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["GoogleDriveAuthorizationResponse"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            /** @description El despliegue no tiene credenciales de Google */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "success": false,
+                     *       "error": {
+                     *         "code": "GOOGLE_DRIVE_NOT_CONFIGURED",
+                     *         "message": "La conexión con Google Drive no está configurada en este entorno"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    googleDriveOAuthCallback: {
+        parameters: {
+            query?: {
+                state?: string;
+                code?: string;
+                error?: string;
+                /** @description Identificadores de lo elegido en el selector de Google, separados por comas; se usa el primero */
+                picked_file_ids?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Redirección a la pantalla de configuración con el resultado */
+            303: {
+                headers: {
+                    /** @description `/configuracion?googleDrive=<connected|noFolder|cancelled|expired|failed>` sobre el origen de la aplicación */
+                    Location?: string;
+                    "Cache-Control": components["headers"]["NoStore"];
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
         };
     };
     listConstraints: {

@@ -157,6 +157,8 @@ model School {
   scheduleGenerations       ScheduleGeneration[]
   diningCalendars           DiningCalendar[]
   diningAttendanceLists     DiningAttendanceList[]
+  googleDriveConnection     GoogleDriveConnection?
+  googleOAuthStates         GoogleOAuthState[]
 
   @@unique([normalizedName, municipalityCode])
   @@map("schools")
@@ -165,37 +167,41 @@ model School {
 /// Usuarios con cuenta. Cada usuario pertenece a un único colegio.
 model User {
   /// UUIDv7 generado por la aplicación.
-  id                       String                 @id @db.Uuid
-  schoolId                 String                 @map("school_id") @db.Uuid
+  id                       String                  @id @db.Uuid
+  schoolId                 String                  @map("school_id") @db.Uuid
   /// Email normalizado (sin espacios y en minúsculas), único en todo el sistema.
-  email                    String                 @unique @db.VarChar(320)
+  email                    String                  @unique @db.VarChar(320)
   /// Hash Bcrypt (cost 12).
-  passwordHash             String                 @map("password_hash") @db.VarChar(60)
-  firstName                String                 @map("first_name") @db.VarChar(100)
-  lastName                 String                 @map("last_name") @db.VarChar(100)
+  passwordHash             String                  @map("password_hash") @db.VarChar(60)
+  firstName                String                  @map("first_name") @db.VarChar(100)
+  lastName                 String                  @map("last_name") @db.VarChar(100)
   role                     UserRole
-  status                   UserStatus             @default(ACTIVE)
+  status                   UserStatus              @default(ACTIVE)
   /// Instante en que se aceptó la política de privacidad. Va con `privacyPolicyVersion`: las dos o ninguna (CHECK en la migración).
-  privacyPolicyAcceptedAt  DateTime?              @map("privacy_policy_accepted_at") @db.Timestamptz()
+  privacyPolicyAcceptedAt  DateTime?               @map("privacy_policy_accepted_at") @db.Timestamptz()
   /// Versión (AAAA-MM-DD) de la política aceptada.
-  privacyPolicyVersion     String?                @map("privacy_policy_version") @db.VarChar(20)
-  createdAt                DateTime               @default(now()) @map("created_at") @db.Timestamptz()
-  updatedAt                DateTime               @updatedAt @map("updated_at") @db.Timestamptz()
-  school                   School                 @relation(fields: [schoolId], references: [id])
+  privacyPolicyVersion     String?                 @map("privacy_policy_version") @db.VarChar(20)
+  createdAt                DateTime                @default(now()) @map("created_at") @db.Timestamptz()
+  updatedAt                DateTime                @updatedAt @map("updated_at") @db.Timestamptz()
+  school                   School                  @relation(fields: [schoolId], references: [id])
   refreshTokens            RefreshToken[]
   /// Enlaces de acceso que afectan a este usuario (restablecimientos de contraseña).
-  accessLinks              AccessLink[]           @relation("AccessLinkUser")
+  accessLinks              AccessLink[]            @relation("AccessLinkUser")
   /// Enlaces de acceso que este usuario generó.
-  createdAccessLinks       AccessLink[]           @relation("AccessLinkCreator")
+  createdAccessLinks       AccessLink[]            @relation("AccessLinkCreator")
   /// Horarios y generaciones que este usuario inició (US-ALGO-RUN).
-  createdSchedules         Schedule[]             @relation("ScheduleCreatedBy")
+  createdSchedules         Schedule[]              @relation("ScheduleCreatedBy")
   /// Horarios que este usuario confirmó como oficiales (US-ALGO-CONFIRM).
-  confirmedSchedules       Schedule[]             @relation("ScheduleConfirmedBy")
+  confirmedSchedules       Schedule[]              @relation("ScheduleConfirmedBy")
   createdGenerations       ScheduleGeneration[]
   /// Listas de asistencia del comedor que este usuario creó y guardó por última vez (US-COMEDOR-2).
-  createdDiningLists       DiningAttendanceList[] @relation("DiningListCreatedBy")
-  updatedDiningLists       DiningAttendanceList[] @relation("DiningListUpdatedBy")
+  createdDiningLists       DiningAttendanceList[]  @relation("DiningListCreatedBy")
+  updatedDiningLists       DiningAttendanceList[]  @relation("DiningListUpdatedBy")
   updatedDiningAttendances DiningAttendance[]
+  /// Conexiones con Google Drive que este usuario hizo (US-CONFIG-DRIVE); la fila sobrevive a su borrado.
+  googleDriveConnections   GoogleDriveConnection[]
+  /// Autorizaciones de Google que este usuario empezó y aún no han caducado ni se han usado.
+  googleOAuthStates        GoogleOAuthState[]
 
   /// Clase que `/comedor` le muestra elegida en «Pasar lista» (US-COMEDOR-8). Se vacía sola al borrar la clase o su curso.
   defaultClassId String?      @map("default_class_id") @db.Uuid
@@ -438,12 +444,12 @@ model CalendarPeriod {
 /// lo usa ningún alumno (`students.food_type` sigue siendo un texto libre).
 model MealType {
   /// UUIDv7 generado por la aplicación.
-  id             String   @id @db.Uuid
-  schoolId       String   @map("school_id") @db.Uuid
+  id             String       @id @db.Uuid
+  schoolId       String       @map("school_id") @db.Uuid
   /// Nombre tal como se muestra: recortado y con los espacios colapsados.
-  name           String   @db.VarChar(100)
+  name           String       @db.VarChar(100)
   /// Nombre en minúsculas, recortado y con los espacios colapsados; sirve para la unicidad.
-  normalizedName String   @map("normalized_name") @db.VarChar(100)
+  normalizedName String       @map("normalized_name") @db.VarChar(100)
   /// Color de la paleta de las asignaturas (US-CONFIG-MEALS_b). A diferencia de ellas, es único por colegio
   /// (de ahí el máximo de 12 tipos): lo asigna la aplicación al crear el tipo y se cambia con un PATCH.
   color          SubjectColor
@@ -451,10 +457,10 @@ model MealType {
   /// único parcial `meal_types_school_default_key` sobre `school_id` donde `is_default` (escrito a mano en la
   /// migración: Prisma no expresa los índices parciales). Solo es una propuesta del formulario del alumno y de
   /// pasar lista: cambiarlo no toca el tipo de ningún alumno.
-  isDefault      Boolean  @default(false) @map("is_default")
-  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz()
-  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz()
-  school         School   @relation(fields: [schoolId], references: [id])
+  isDefault      Boolean      @default(false) @map("is_default")
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz()
+  updatedAt      DateTime     @updatedAt @map("updated_at") @db.Timestamptz()
+  school         School       @relation(fields: [schoolId], references: [id])
   students       Student[]
 
   @@unique([schoolId, normalizedName])
@@ -822,4 +828,50 @@ model DiningAttendance {
 
   @@id([listId, studentId])
   @@map("dining_attendances")
+}
+
+/// Conexión de un colegio con una cuenta de Google Drive (US-CONFIG-DRIVE): una por colegio.
+/// Nunca guarda el token en claro ni ningún otro secreto de Google.
+model GoogleDriveConnection {
+  schoolId               String    @id @map("school_id") @db.Uuid
+  /// Email de la cuenta de Google conectada. Dato personal: no sale en los logs.
+  accountEmail           String    @map("account_email") @db.VarChar(320)
+  /// Token de renovación cifrado con AES-256-GCM (IV + etiqueta + texto cifrado).
+  refreshTokenCiphertext Bytes     @map("refresh_token_ciphertext")
+  /// Carpeta de destino elegida en el selector de Google; nula si no se eligió ninguna.
+  folderId               String?   @map("folder_id") @db.VarChar(100)
+  folderName             String?   @map("folder_name") @db.VarChar(300)
+  /// Hoja de cálculo que reutiliza la exportación (US-COMEDOR-20); nula hasta la primera exportación.
+  spreadsheetId          String?   @map("spreadsheet_id") @db.VarChar(100)
+  /// Instante en que Google dijo que el permiso ya no vale; nulo mientras la conexión es válida.
+  invalidAt              DateTime? @map("invalid_at") @db.Timestamptz()
+  connectedById          String?   @map("connected_by_id") @db.Uuid
+  connectedAt            DateTime  @default(now()) @map("connected_at") @db.Timestamptz()
+  updatedAt              DateTime  @updatedAt @map("updated_at") @db.Timestamptz()
+  school                 School    @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  connectedBy            User?     @relation(fields: [connectedById], references: [id], onDelete: SetNull)
+
+  @@index([connectedById])
+  @@map("google_drive_connections")
+}
+
+/// `state` de un solo uso de una autorización de Google en curso (US-CONFIG-DRIVE). Solo guarda su SHA-256.
+model GoogleOAuthState {
+  /// UUIDv7 generado por la aplicación.
+  id        String    @id @db.Uuid
+  /// SHA-256 del `state` en hexadecimal. Nunca el `state`.
+  stateHash String    @unique @map("state_hash") @db.Char(64)
+  schoolId  String    @map("school_id") @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  /// Creación + 10 minutos.
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz()
+  usedAt    DateTime? @map("used_at") @db.Timestamptz()
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz()
+  school    School    @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([schoolId])
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("google_oauth_states")
 }

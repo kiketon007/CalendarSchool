@@ -97,6 +97,7 @@ export function realApp({
       originVerifySecret: undefined,
       businessDateOverride: businessDate,
       recaptcha: undefined,
+      googleDrive: undefined,
     },
     { logger, prisma, now, captchaVerifier, ...(scheduleSolver ? { scheduleSolver } : {}) },
   );

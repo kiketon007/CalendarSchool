@@ -1,3 +1,4 @@
+import { GoogleDriveNotConfigured } from '../../domain/googleDrive/googleErrors.js';
 import type { ErrorRequestHandler, RequestHandler } from 'express';
 import {
   CaptchaChallengeRequired,
@@ -176,6 +177,9 @@ function domainError(error: unknown): AppError | undefined {
   }
   if (error instanceof GenerationNotCancellable) {
     return new AppError('GENERATION_NOT_CANCELLABLE', 409, error.message);
+  }
+  if (error instanceof GoogleDriveNotConfigured) {
+    return new AppError('GOOGLE_DRIVE_NOT_CONFIGURED', 409, error.message);
   }
   if (error instanceof MealTypeNotFound) {
     // Otro colegio, inexistente o un id mal formado: no se distingue el caso.

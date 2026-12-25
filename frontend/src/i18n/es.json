@@ -1260,7 +1260,43 @@
   "settings": {
     "eyebrow": "Administración",
     "title": "Configuración",
-    "description": "Las opciones de tu colegio. Por ahora, los tipos de comida que ofrece."
+    "description": "Las opciones de tu colegio: los tipos de comida que ofrece y la conexión con Google Drive."
+  },
+  "googleDrive": {
+    "title": "Google Drive",
+    "loading": "Cargando la conexión con Google Drive…",
+    "loadError": "No se ha podido cargar la conexión con Google Drive. Inténtalo de nuevo.",
+    "retry": "Reintentar",
+    "notAvailable": "Google Drive no está disponible en este entorno.",
+    "disconnected": "No conectado",
+    "disconnectedHelp": "Conecta la cuenta de Google del colegio para exportar los informes a una hoja de cálculo de su Drive.",
+    "connectedAs": "Conectado como {{email}}",
+    "connectedOn": "Desde el {{date}}",
+    "folderLabel": "Carpeta de destino:",
+    "folderLink": "Abrir la carpeta {{name}} en Google Drive",
+    "newTab": "(se abre en otra pestaña)",
+    "noFolder": "Elige una carpeta de destino para poder exportar.",
+    "invalid": "La conexión con Google ya no es válida. Vuelve a conectar la cuenta.",
+    "connect": "Conectar con Google",
+    "changeFolder": "Cambiar carpeta",
+    "disconnect": "Desconectar",
+    "connecting": "Conectando…",
+    "authorizeError": "No se ha podido iniciar la conexión con Google. Inténtalo de nuevo.",
+    "disconnectError": "No se ha podido desconectar la cuenta. Inténtalo de nuevo.",
+    "confirmDisconnect": {
+      "title": "¿Desconectar la cuenta de Google?",
+      "message": "Dejarás de poder exportar a Google Drive hasta que vuelvas a conectar una cuenta. Los ficheros que ya están en tu Drive no se borran.",
+      "cancel": "Cancelar",
+      "confirm": "Desconectar",
+      "working": "Desconectando…"
+    },
+    "result": {
+      "connected": "Cuenta de Google conectada.",
+      "noFolder": "Cuenta de Google conectada sin carpeta: elige una carpeta de destino.",
+      "cancelled": "No se ha conectado la cuenta de Google.",
+      "expired": "El enlace de conexión ha caducado. Vuelve a intentarlo.",
+      "failed": "No se pudo conectar con Google. Inténtalo de nuevo."
+    }
   },
   "mealTypes": {
     "title": "Tipos de comida",

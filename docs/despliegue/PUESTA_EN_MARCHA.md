@@ -179,6 +179,22 @@ aws ssm get-parameters-by-path --region eu-central-1 --path /calendarschool/prod
 
 La última orden lista los nombres (no los valores): deben ser cinco.
 
+### Google Drive (opcional, US-CONFIG-DRIVE)
+
+Sin estos tres parámetros la sección «Google Drive» de `/configuracion` dice «no disponible» y el resto funciona igual. Para activarla:
+
+1. En Google Cloud, en el cliente OAuth de tipo «Aplicación web», añade el URI de redirección `https://app.<dominio>/api/google-drive/oauth/callback` (el mismo origen que `APP_ORIGIN`).
+2. **Publica** la pantalla de consentimiento («En producción»): en modo «Pruebas» el token de renovación caduca a los 7 días. El permiso `drive.file` no es sensible y no exige verificación.
+3. Crea los tres parámetros (sin mostrarlos ni pegarlos en ningún chat) y vuelve a desplegar para que la Lambda los lea en frío:
+
+```bash
+put GOOGLE_OAUTH_CLIENT_ID
+put GOOGLE_OAUTH_CLIENT_SECRET
+aws ssm put-parameter --region eu-central-1 --name "/calendarschool/prod/GOOGLE_TOKEN_ENCRYPTION_KEY"   --type SecureString --value "$(openssl rand -base64 32)" --overwrite > /dev/null
+```
+
+La clave de cifrado se genera aquí y nadie la ve. **No la rotes sin más**: los tokens ya guardados dejarían de poder descifrarse y habría que volver a conectar la cuenta.
+
 ## Paso 5. Certificado y CNAME de validación
 
 ```bash

@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 // Raíz de composición compartida por los puntos de entrada (`server.ts` y `lambda.ts`): construye
 // el cliente Prisma, los repositorios, los casos de uso y la aplicación a partir de la configuración.
 // Como ellos, conoce todas las capas y no pertenece a ninguna; la lógica de arranque (escuchar en
@@ -107,6 +108,15 @@ import { BcryptPasswordHasher } from './infrastructure/bcryptPasswordHasher.js';
 import type { AppConfig } from './infrastructure/config.js';
 import { CryptoSecretTokenGenerator } from './infrastructure/cryptoSecretTokenGenerator.js';
 import { createCaptchaVerifier } from './infrastructure/createCaptchaVerifier.js';
+import { createGoogleDriveGateway } from './infrastructure/createGoogleDriveGateway.js';
+import { AesGcmTokenCipher } from './infrastructure/aesGcmTokenCipher.js';
+import { GetGoogleDriveConnection } from './application/googleDrive/getGoogleDriveConnection.js';
+import { StartGoogleDriveAuthorization } from './application/googleDrive/startGoogleDriveAuthorization.js';
+import { CompleteGoogleDriveAuthorization } from './application/googleDrive/completeGoogleDriveAuthorization.js';
+import { DisconnectGoogleDrive } from './application/googleDrive/disconnectGoogleDrive.js';
+import { PrismaGoogleDriveConnectionRepository } from './infrastructure/prisma/prismaGoogleDriveConnectionRepository.js';
+import { PrismaGoogleOAuthStateRepository } from './infrastructure/prisma/prismaGoogleOAuthStateRepository.js';
+import { PrismaActiveAdminChecker } from './infrastructure/prisma/prismaActiveAdminChecker.js';
 import type { ScheduleSolver } from './domain/schedule/scheduleSolver.js';
 import { createScheduleSolver } from './infrastructure/createScheduleSolver.js';
 import { JoseTokenIssuer } from './infrastructure/joseTokenIssuer.js';
@@ -143,6 +153,14 @@ import { PrismaGenerationRepository } from './infrastructure/prisma/prismaGenera
 import { PrismaScheduleReadRepository } from './infrastructure/prisma/prismaScheduleReadRepository.js';
 import { PrismaScheduleRepository } from './infrastructure/prisma/prismaScheduleRepository.js';
 import { UuidV7IdGenerator } from './infrastructure/uuidV7IdGenerator.js';
+
+/**
+ * Clave de cifrado de la pasarela falsa (sin credenciales de Google): solo protege tokens ficticios, es
+ * pública a propósito y nunca se usa con la real, que exige `GOOGLE_TOKEN_ENCRYPTION_KEY`.
+ */
+const FAKE_GOOGLE_TOKEN_KEY = createHash('sha256')
+  .update('calendarschool-fake-google-token-key')
+  .digest();
 
 export interface ComposeAppOptions {
   logger: Logger;
@@ -236,6 +254,14 @@ export function composeApp(
   );
   const subjectRepository = new PrismaSubjectRepository(prisma);
   const mealTypeRepository = new PrismaMealTypeRepository(prisma);
+  // Google Drive (US-CONFIG-DRIVE): la pasarela real con las tres variables, la falsa sin ellas fuera de
+  // producción y ninguna en producción. El cifrado solo existe con credenciales: sin ellas no hay token que guardar.
+  const googleDriveGateway = createGoogleDriveGateway(config);
+  const googleTokenCipher = new AesGcmTokenCipher(
+    config.googleDrive?.encryptionKey ?? FAKE_GOOGLE_TOKEN_KEY,
+  );
+  const googleDriveConnectionRepository = new PrismaGoogleDriveConnectionRepository(prisma);
+  const googleOAuthStateRepository = new PrismaGoogleOAuthStateRepository(prisma);
   const constraintListRepository = new PrismaConstraintListRepository(prisma);
   const professorsSummaryRepository = new PrismaProfessorsSummaryRepository(prisma);
   const schedulingProblemRepository = new PrismaSchedulingProblemRepository(prisma);
@@ -423,6 +449,36 @@ export function composeApp(
     createMealType: new CreateMealType({ mealTypeRepository, idGenerator, logger }),
     listMealTypes: new ListMealTypes({ mealTypeRepository }),
     updateMealType: new UpdateMealType({ mealTypeRepository, logger }),
+    getGoogleDriveConnection: new GetGoogleDriveConnection({
+      gateway: googleDriveGateway,
+      connectionRepository: googleDriveConnectionRepository,
+      tokenCipher: googleTokenCipher,
+      clock,
+      logger,
+    }),
+    startGoogleDriveAuthorization: new StartGoogleDriveAuthorization({
+      gateway: googleDriveGateway,
+      stateRepository: googleOAuthStateRepository,
+      secretTokenGenerator,
+      idGenerator,
+      clock,
+    }),
+    completeGoogleDriveAuthorization: new CompleteGoogleDriveAuthorization({
+      gateway: googleDriveGateway,
+      stateRepository: googleOAuthStateRepository,
+      connectionRepository: googleDriveConnectionRepository,
+      adminChecker: new PrismaActiveAdminChecker(prisma),
+      secretTokenGenerator,
+      tokenCipher: googleTokenCipher,
+      clock,
+      logger,
+    }),
+    disconnectGoogleDrive: new DisconnectGoogleDrive({
+      gateway: googleDriveGateway,
+      connectionRepository: googleDriveConnectionRepository,
+      tokenCipher: googleTokenCipher,
+      logger,
+    }),
     listConstraints: new ListConstraints({ constraintListRepository }),
     getScheduleReadiness: new GetScheduleReadiness({ schedulingProblemRepository }),
     startGeneration: new StartGeneration({

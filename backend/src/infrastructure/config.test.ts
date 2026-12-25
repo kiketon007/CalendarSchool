@@ -297,6 +297,86 @@ describe('loadConfig', () => {
     });
   });
 
+  describe('Google Drive settings', () => {
+    const encryptionKey = Buffer.alloc(32, 7).toString('base64');
+    const google = {
+      GOOGLE_OAUTH_CLIENT_ID: 'client-id-value.apps.googleusercontent.com',
+      GOOGLE_OAUTH_CLIENT_SECRET: 'client-secret-value',
+      GOOGLE_TOKEN_ENCRYPTION_KEY: encryptionKey,
+    };
+
+    function configError(env: Record<string, string>): ConfigError | undefined {
+      try {
+        loadConfig(env);
+      } catch (e) {
+        return e as ConfigError;
+      }
+      return undefined;
+    }
+
+    it('exposes the client and the key when the three variables are valid', () => {
+      const config = loadConfig({ ...validEnv, ...google });
+
+      expect(config.googleDrive).toEqual({
+        clientId: google.GOOGLE_OAUTH_CLIENT_ID,
+        clientSecret: google.GOOGLE_OAUTH_CLIENT_SECRET,
+        encryptionKey: Buffer.alloc(32, 7),
+      });
+    });
+
+    it('has no Google Drive configuration without any of them, also in production', () => {
+      expect(loadConfig(validEnv).googleDrive).toBeUndefined();
+      expect(
+        loadConfig({
+          ...validEnv,
+          NODE_ENV: 'production',
+          ORIGIN_VERIFY_SECRET: originVerifySecret,
+          RECAPTCHA_V3_SECRET: 'v3-secret-value',
+          RECAPTCHA_V2_SECRET: 'v2-secret-value',
+        }).googleDrive,
+      ).toBeUndefined();
+    });
+
+    it('fails naming the other two variables when only one is defined, without showing any value', () => {
+      const error = configError({
+        ...validEnv,
+        GOOGLE_OAUTH_CLIENT_ID: google.GOOGLE_OAUTH_CLIENT_ID,
+      });
+
+      expect(error).toBeInstanceOf(ConfigError);
+      expect(error?.invalidVariables).toEqual([
+        'GOOGLE_OAUTH_CLIENT_SECRET',
+        'GOOGLE_TOKEN_ENCRYPTION_KEY',
+      ]);
+      expect(error?.message).not.toContain(google.GOOGLE_OAUTH_CLIENT_ID);
+    });
+
+    it('fails naming the missing one when two are defined', () => {
+      const { GOOGLE_TOKEN_ENCRYPTION_KEY: _omitted, ...withoutKey } = google;
+
+      expect(configError({ ...validEnv, ...withoutKey })?.invalidVariables).toEqual([
+        'GOOGLE_TOKEN_ENCRYPTION_KEY',
+      ]);
+    });
+
+    it.each([
+      ['is not base64 of 32 bytes', Buffer.alloc(16, 7).toString('base64')],
+      ['is longer than 32 bytes', Buffer.alloc(33, 7).toString('base64')],
+      ['is not base64', 'esto no es base64!!'],
+    ])('fails naming the encryption key when it %s, without showing its value', (_name, value) => {
+      const error = configError({ ...validEnv, ...google, GOOGLE_TOKEN_ENCRYPTION_KEY: value });
+
+      expect(error?.invalidVariables).toEqual(['GOOGLE_TOKEN_ENCRYPTION_KEY']);
+      expect(error?.message).not.toContain(value);
+    });
+
+    it('fails naming an empty client id', () => {
+      expect(
+        configError({ ...validEnv, ...google, GOOGLE_OAUTH_CLIENT_ID: '' })?.invalidVariables,
+      ).toEqual(['GOOGLE_OAUTH_CLIENT_ID']);
+    });
+  });
+
   describe('schedule generation settings', () => {
     it('defaults to 120 seconds and no worker function', () => {
       const config = loadConfig(validEnv);
@@ -553,6 +633,14 @@ describe('loadConfig', () => {
 
     expect(template).toMatch(/^# RECAPTCHA_V3_SECRET=$/m);
     expect(template).toMatch(/^# RECAPTCHA_V2_SECRET=$/m);
+  });
+
+  it('documents the Google Drive variables, commented out, in the .env.example template', () => {
+    const template = readFileSync(envExampleUrl, 'utf8');
+
+    expect(template).toMatch(/^# GOOGLE_OAUTH_CLIENT_ID=$/m);
+    expect(template).toMatch(/^# GOOGLE_OAUTH_CLIENT_SECRET=$/m);
+    expect(template).toMatch(/^# GOOGLE_TOKEN_ENCRYPTION_KEY=$/m);
   });
 
   it('accepts the versioned .env.example template', () => {

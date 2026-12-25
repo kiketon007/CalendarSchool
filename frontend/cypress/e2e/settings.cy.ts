@@ -425,3 +425,93 @@ describe('settings: meal types', () => {
     });
   });
 });
+
+describe('settings: Google Drive connection', () => {
+  const section = () => cy.get('section[aria-labelledby="google-drive-title"]');
+  const connectButton = () => section().contains('button', es.googleDrive.connect);
+
+  beforeEach(() => {
+    cy.intercept('GET', '/api/google-drive').as('getGoogleDrive');
+    cy.intercept('POST', '/api/google-drive/authorization').as('authorize');
+    cy.intercept('DELETE', '/api/google-drive').as('disconnect');
+  });
+
+  it('connects the account, comes back with the account and the folder and disconnects after confirming', () => {
+    registerViaApi(uniqueAdmin());
+    cy.visit('/configuracion');
+    cy.wait('@getGoogleDrive').its('response.statusCode').should('equal', 200);
+    section().should('contain', es.googleDrive.disconnected);
+
+    connectButton().click();
+
+    cy.wait('@authorize').its('response.statusCode').should('equal', 200);
+    cy.location('pathname').should('equal', '/configuracion');
+    cy.location('search').should('equal', '');
+    cy.contains('[role="status"]', es.googleDrive.result.connected);
+    section().should('contain', 'cuenta.falsa@example.com');
+    section().contains('a', 'Carpeta de prueba').should('have.attr', 'target', '_blank');
+    section().contains('button', es.googleDrive.changeFolder).should('be.visible');
+
+    section().contains('button', es.googleDrive.disconnect).click();
+    cy.get('[role="dialog"]').should('contain', es.googleDrive.confirmDisconnect.title);
+    cy.get('[role="dialog"]').contains('button', es.googleDrive.confirmDisconnect.cancel).click();
+    cy.get('[role="dialog"]').should('not.exist');
+    section().should('contain', 'cuenta.falsa@example.com');
+
+    section().contains('button', es.googleDrive.disconnect).click();
+    cy.get('[role="dialog"]').contains('button', es.googleDrive.confirmDisconnect.confirm).click();
+
+    cy.wait('@disconnect').its('response.statusCode').should('equal', 204);
+    section().should('contain', es.googleDrive.disconnected);
+    section().should('not.contain', 'cuenta.falsa@example.com');
+  });
+
+  it('changes the folder from a connected account', () => {
+    registerViaApi(uniqueAdmin());
+    cy.visit('/configuracion');
+    connectButton().click();
+    cy.contains('[role="status"]', es.googleDrive.result.connected);
+
+    section().contains('button', es.googleDrive.changeFolder).click();
+
+    cy.wait('@authorize').its('response.statusCode').should('equal', 200);
+    cy.contains('[role="status"]', es.googleDrive.result.connected);
+    section().should('contain', 'Carpeta de prueba');
+  });
+
+  it('shows the notice of an expired link when the return is repeated', () => {
+    registerViaApi(uniqueAdmin());
+    cy.visit('/configuracion');
+    connectButton().click();
+    cy.contains('[role="status"]', es.googleDrive.result.connected);
+
+    cy.visit('/configuracion?googleDrive=expired');
+
+    cy.contains('[role="status"]', es.googleDrive.result.expired);
+    cy.location('search').should('equal', '');
+  });
+
+  it('does not offer the section to a member and answers 403 to the API', () => {
+    const admin = uniqueAdmin();
+    registerViaApi(admin);
+    loginAsMember(admin);
+
+    cy.visit('/configuracion');
+
+    cy.location('pathname').should('equal', '/onboarding');
+    cy.request({ url: '/api/google-drive', failOnStatusCode: false })
+      .its('status')
+      .should('be.oneOf', [401, 403]);
+  });
+
+  it('fits the section in a 360 px viewport without horizontal scroll', () => {
+    registerViaApi(uniqueAdmin());
+    cy.viewport(360, 740);
+    cy.visit('/configuracion');
+    connectButton().click();
+    cy.contains('[role="status"]', es.googleDrive.result.connected);
+
+    section().contains('button', es.googleDrive.disconnect).should('be.visible');
+    expectNoHorizontalScroll();
+  });
+});
