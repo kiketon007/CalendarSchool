@@ -186,8 +186,9 @@ La última orden lista los nombres (no los valores): deben ser cinco.
 Sin estos tres parámetros la sección «Google Drive» de `/configuracion` dice «no disponible» y el resto funciona igual. Para activarla:
 
 1. En Google Cloud, en el cliente OAuth de tipo «Aplicación web», añade el URI de redirección `https://app.<dominio>/api/google-drive/oauth/callback` (el mismo origen que `APP_ORIGIN`).
-2. **Publica** la pantalla de consentimiento («En producción»): en modo «Pruebas» el token de renovación caduca a los 7 días. El permiso `drive.file` no es sensible y no exige verificación.
-3. Crea los tres parámetros (sin mostrarlos ni pegarlos en ningún chat) y vuelve a desplegar para que la Lambda los lea en frío:
+2. **Habilita la API de Google Sheets** en el mismo proyecto de Google Cloud (_APIs y servicios_ → _Biblioteca_ → «Google Sheets API» → _Habilitar_), además de la de Drive: la exportación del informe del comedor (US-COMEDOR-20) escribe la hoja con ella. No hace falta tocar el cliente OAuth ni volver a conectar la cuenta: el permiso `drive.file` no cambia. Sin ella, exportar responde «No se pudo exportar a Google Drive».
+3. **Publica** la pantalla de consentimiento («En producción»): en modo «Pruebas» el token de renovación caduca a los 7 días. El permiso `drive.file` no es sensible y no exige verificación.
+4. Crea los tres parámetros (sin mostrarlos ni pegarlos en ningún chat) y vuelve a desplegar para que la Lambda los lea en frío:
 
 ```bash
 put GOOGLE_OAUTH_CLIENT_ID

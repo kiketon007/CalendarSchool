@@ -192,6 +192,86 @@ describe('Google Drive repositories', () => {
       await expect(connections.find(SCHOOL_ID)).resolves.toBeNull();
       await expect(connections.find(OTHER_SCHOOL_ID)).resolves.not.toBeNull();
     });
+
+    describe('replaceSpreadsheet', () => {
+      const spreadsheetOf = async (schoolId: string) =>
+        (await connections.find(schoolId))?.spreadsheetId;
+
+      it('remembers the first spreadsheet when there is none', async () => {
+        await connections.save(newConnection());
+
+        await expect(connections.replaceSpreadsheet(SCHOOL_ID, null, 'sheet-1')).resolves.toBe(
+          true,
+        );
+
+        await expect(spreadsheetOf(SCHOOL_ID)).resolves.toBe('sheet-1');
+      });
+
+      it('replaces the remembered spreadsheet only when it is still the expected one', async () => {
+        await connections.save(newConnection());
+        await connections.replaceSpreadsheet(SCHOOL_ID, null, 'sheet-1');
+
+        await expect(connections.replaceSpreadsheet(SCHOOL_ID, 'sheet-1', 'sheet-2')).resolves.toBe(
+          true,
+        );
+        await expect(connections.replaceSpreadsheet(SCHOOL_ID, 'sheet-1', 'sheet-3')).resolves.toBe(
+          false,
+        );
+        await expect(connections.replaceSpreadsheet(SCHOOL_ID, null, 'sheet-4')).resolves.toBe(
+          false,
+        );
+
+        await expect(spreadsheetOf(SCHOOL_ID)).resolves.toBe('sheet-2');
+      });
+
+      it('does nothing without a connection', async () => {
+        await expect(connections.replaceSpreadsheet(SCHOOL_ID, null, 'sheet-1')).resolves.toBe(
+          false,
+        );
+        await expect(testPrisma.googleDriveConnection.count()).resolves.toBe(0);
+      });
+
+      it('only touches the connection of its own school', async () => {
+        await connections.save(newConnection());
+        await connections.save(
+          newConnection({ schoolId: OTHER_SCHOOL_ID, connectedById: ADMIN_ID }),
+        );
+
+        await connections.replaceSpreadsheet(SCHOOL_ID, null, 'sheet-1');
+
+        await expect(spreadsheetOf(OTHER_SCHOOL_ID)).resolves.toBeNull();
+      });
+
+      it('forgets the spreadsheet when the account is connected again, so a late claim of the old one fails', async () => {
+        await connections.save(newConnection());
+        await connections.replaceSpreadsheet(SCHOOL_ID, null, 'sheet-1');
+
+        await connections.save(newConnection({ folder: { id: 'folder-2', name: 'Otra' } }));
+
+        await expect(spreadsheetOf(SCHOOL_ID)).resolves.toBeNull();
+        await expect(connections.replaceSpreadsheet(SCHOOL_ID, 'sheet-1', 'sheet-2')).resolves.toBe(
+          false,
+        );
+      });
+
+      it('lets only one of several simultaneous claims from "no spreadsheet" win', async () => {
+        for (let round = 0; round < 5; round += 1) {
+          await connections.save(newConnection());
+
+          const results = await Promise.all(
+            ['a', 'b', 'c', 'd'].map((name) =>
+              connections.replaceSpreadsheet(SCHOOL_ID, null, `sheet-${round}-${name}`),
+            ),
+          );
+
+          expect(results.filter(Boolean)).toHaveLength(1);
+          const winner = results.indexOf(true);
+          await expect(spreadsheetOf(SCHOOL_ID)).resolves.toBe(
+            `sheet-${round}-${['a', 'b', 'c', 'd'][winner]}`,
+          );
+        }
+      });
+    });
   });
 
   describe('PrismaActiveAdminChecker', () => {

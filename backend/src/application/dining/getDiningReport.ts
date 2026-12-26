@@ -9,7 +9,7 @@ import { parseReportRange } from './reportRangeRequest.js';
 
 export interface GetDiningReportDependencies {
   diningCalendarRepository: Pick<DiningCalendarRepository, 'findById'>;
-  diningReportRepository: DiningReportRepository;
+  diningReportRepository: Pick<DiningReportRepository, 'getData'>;
   clock: Clock;
 }
 

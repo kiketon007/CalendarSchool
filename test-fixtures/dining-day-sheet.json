@@ -1,0 +1,210 @@
+{
+  "description": "Hoja de Google del informe de un día del comedor (US-COMEDOR-20). `expected` es la matriz de celdas: un texto es una celda de texto, un número una celda numérica y null una celda vacía. `counts` son los asistentes por clase y tipo (`mealTypeId` null = sin tipo).",
+  "cases": [
+    {
+      "name": "cabecera y recuentos con dos tipos",
+      "date": "2026-12-24",
+      "mealTypes": [
+        { "id": "g", "name": "Menú general" },
+        { "id": "m", "name": "Menú musulmán" }
+      ],
+      "classes": [{ "classId": "c1", "courseName": "1º Primaria", "className": "A" }],
+      "counts": [
+        { "classId": "c1", "mealTypeId": "g", "attendees": 9 },
+        { "classId": "c1", "mealTypeId": "m", "attendees": 4 }
+      ],
+      "expected": [
+        ["24/12/2026", null, null, null, null, null],
+        [null, "Menú general", "Observaciones", "Menú musulmán", "Observaciones", "TOTAL"],
+        ["1º Primaria A", 9, null, 4, null, 13],
+        ["TOTAL", 9, null, 4, null, 13]
+      ],
+      "rowCount": 1
+    },
+    {
+      "name": "una clase sin lista queda con TOTAL 0 y las columnas de tipo vacías",
+      "date": "2026-12-24",
+      "mealTypes": [
+        { "id": "g", "name": "Menú general" },
+        { "id": "m", "name": "Menú musulmán" }
+      ],
+      "classes": [
+        { "classId": "c1", "courseName": "1º Primaria", "className": "A" },
+        { "classId": "c2", "courseName": "2º Primaria", "className": "B" }
+      ],
+      "counts": [{ "classId": "c1", "mealTypeId": "g", "attendees": 3 }],
+      "expected": [
+        ["24/12/2026", null, null, null, null, null],
+        [null, "Menú general", "Observaciones", "Menú musulmán", "Observaciones", "TOTAL"],
+        ["1º Primaria A", 3, null, null, null, 3],
+        ["2º Primaria B", null, null, null, null, 0],
+        ["TOTAL", 3, null, null, null, 3]
+      ],
+      "rowCount": 2
+    },
+    {
+      "name": "los asistentes sin tipo añaden su columna antes de TOTAL",
+      "date": "2026-12-24",
+      "mealTypes": [{ "id": "g", "name": "Menú general" }],
+      "classes": [
+        { "classId": "c1", "courseName": "1º Primaria", "className": "A" },
+        { "classId": "c2", "courseName": "2º Primaria", "className": "B" }
+      ],
+      "counts": [
+        { "classId": "c1", "mealTypeId": "g", "attendees": 4 },
+        { "classId": "c1", "mealTypeId": null, "attendees": 2 },
+        { "classId": "c2", "mealTypeId": "g", "attendees": 1 }
+      ],
+      "expected": [
+        ["24/12/2026", null, null, null, null, null],
+        [null, "Menú general", "Observaciones", "Sin tipo de comida", "Observaciones", "TOTAL"],
+        ["1º Primaria A", 4, null, 2, null, 6],
+        ["2º Primaria B", 1, null, null, null, 1],
+        ["TOTAL", 5, null, 2, null, 7]
+      ],
+      "rowCount": 2
+    },
+    {
+      "name": "un tipo sin asistentes conserva su columna vacía",
+      "date": "2026-12-24",
+      "mealTypes": [
+        { "id": "g", "name": "Menú general" },
+        { "id": "s", "name": "Sin gluten" }
+      ],
+      "classes": [{ "classId": "c1", "courseName": "1º Primaria", "className": "A" }],
+      "counts": [{ "classId": "c1", "mealTypeId": "g", "attendees": 5 }],
+      "expected": [
+        ["24/12/2026", null, null, null, null, null],
+        [null, "Menú general", "Observaciones", "Sin gluten", "Observaciones", "TOTAL"],
+        ["1º Primaria A", 5, null, null, null, 5],
+        ["TOTAL", 5, null, null, null, 5]
+      ],
+      "rowCount": 1
+    },
+    {
+      "name": "los nombres que parecen fórmulas son texto",
+      "date": "2026-12-24",
+      "mealTypes": [{ "id": "f", "name": "=SUMA(A1)" }],
+      "classes": [{ "classId": "c1", "courseName": "=1+1", "className": "A" }],
+      "counts": [{ "classId": "c1", "mealTypeId": "f", "attendees": 2 }],
+      "expected": [
+        ["24/12/2026", null, null, null],
+        [null, "=SUMA(A1)", "Observaciones", "TOTAL"],
+        ["=1+1 A", 2, null, 2],
+        ["TOTAL", 2, null, 2]
+      ],
+      "rowCount": 1
+    },
+    {
+      "name": "sin clases solo quedan la cabecera y la fila TOTAL con 0",
+      "date": "2026-12-24",
+      "mealTypes": [{ "id": "g", "name": "Menú general" }],
+      "classes": [],
+      "counts": [],
+      "expected": [
+        ["24/12/2026", null, null, null],
+        [null, "Menú general", "Observaciones", "TOTAL"],
+        ["TOTAL", null, null, 0]
+      ],
+      "rowCount": 0
+    },
+    {
+      "name": "con el catálogo vacío y asistentes sin tipo solo está su columna",
+      "date": "2026-12-24",
+      "mealTypes": [],
+      "classes": [{ "classId": "c1", "courseName": "1º Primaria", "className": "A" }],
+      "counts": [{ "classId": "c1", "mealTypeId": null, "attendees": 3 }],
+      "expected": [
+        ["24/12/2026", null, null, null],
+        [null, "Sin tipo de comida", "Observaciones", "TOTAL"],
+        ["1º Primaria A", 3, null, 3],
+        ["TOTAL", 3, null, 3]
+      ],
+      "rowCount": 1
+    },
+    {
+      "name": "con el catálogo vacío y sin asistentes solo está TOTAL",
+      "date": "2026-12-24",
+      "mealTypes": [],
+      "classes": [{ "classId": "c1", "courseName": "1º Primaria", "className": "A" }],
+      "counts": [],
+      "expected": [
+        ["24/12/2026", null],
+        [null, "TOTAL"],
+        ["1º Primaria A", 0],
+        ["TOTAL", 0]
+      ],
+      "rowCount": 1
+    },
+    {
+      "name": "un tipo que no está en el catálogo cuenta como sin tipo",
+      "date": "2026-12-24",
+      "mealTypes": [{ "id": "g", "name": "Menú general" }],
+      "classes": [{ "classId": "c1", "courseName": "1º Primaria", "className": "A" }],
+      "counts": [
+        { "classId": "c1", "mealTypeId": "g", "attendees": 1 },
+        { "classId": "c1", "mealTypeId": "desconocido", "attendees": 2 },
+        { "classId": "c1", "mealTypeId": null, "attendees": 1 }
+      ],
+      "expected": [
+        ["24/12/2026", null, null, null, null, null],
+        [null, "Menú general", "Observaciones", "Sin tipo de comida", "Observaciones", "TOTAL"],
+        ["1º Primaria A", 1, null, 3, null, 4],
+        ["TOTAL", 1, null, 3, null, 4]
+      ],
+      "rowCount": 1
+    },
+    {
+      "name": "los recuentos de una clase que no está en la lista de clases se ignoran",
+      "date": "2026-12-24",
+      "mealTypes": [{ "id": "g", "name": "Menú general" }],
+      "classes": [{ "classId": "c1", "courseName": "1º Primaria", "className": "A" }],
+      "counts": [
+        { "classId": "c1", "mealTypeId": "g", "attendees": 1 },
+        { "classId": "otra", "mealTypeId": "g", "attendees": 5 }
+      ],
+      "expected": [
+        ["24/12/2026", null, null, null],
+        [null, "Menú general", "Observaciones", "TOTAL"],
+        ["1º Primaria A", 1, null, 1],
+        ["TOTAL", 1, null, 1]
+      ],
+      "rowCount": 1
+    },
+    {
+      "name": "la fecha lleva ceros a la izquierda",
+      "date": "2026-01-05",
+      "mealTypes": [{ "id": "g", "name": "Menú general" }],
+      "classes": [{ "classId": "c1", "courseName": "1º Primaria", "className": "A" }],
+      "counts": [{ "classId": "c1", "mealTypeId": "g", "attendees": 1 }],
+      "expected": [
+        ["05/01/2026", null, null, null],
+        [null, "Menú general", "Observaciones", "TOTAL"],
+        ["1º Primaria A", 1, null, 1],
+        ["TOTAL", 1, null, 1]
+      ],
+      "rowCount": 1
+    },
+    {
+      "name": "las clases salen en el orden recibido",
+      "date": "2026-12-24",
+      "mealTypes": [{ "id": "g", "name": "Menú general" }],
+      "classes": [
+        { "classId": "b", "courseName": "2º Primaria", "className": "B" },
+        { "classId": "a", "courseName": "1º Primaria", "className": "A" }
+      ],
+      "counts": [
+        { "classId": "a", "mealTypeId": "g", "attendees": 1 },
+        { "classId": "b", "mealTypeId": "g", "attendees": 2 }
+      ],
+      "expected": [
+        ["24/12/2026", null, null, null],
+        [null, "Menú general", "Observaciones", "TOTAL"],
+        ["2º Primaria B", 2, null, 2],
+        ["1º Primaria A", 1, null, 1],
+        ["TOTAL", 3, null, 3]
+      ],
+      "rowCount": 2
+    }
+  ]
+}

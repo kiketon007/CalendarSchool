@@ -2323,6 +2323,17 @@
         "docTitle": "Canteen report · {{calendar}}",
         "note": "The registered cost only adds up the days with a list and uses the price of each day.",
         "archived": "Archived calendar"
+      },
+      "drive": {
+        "button": "Export to Google Drive",
+        "exporting": "Exporting…",
+        "hint": "Replaces the sheet's content",
+        "notConnected": "Connect Google Drive in <settings>Settings</settings> to export",
+        "connectionInvalid": "The Google connection is no longer valid. Reconnect it in <settings>Settings</settings>",
+        "folderUnavailable": "The destination folder is no longer available. Choose another one in <settings>Settings</settings>",
+        "failed": "Could not export to Google Drive. Try again",
+        "exported": "Report for {{date}} exported to Google Drive",
+        "openSheet": "Open the sheet"
       }
     }
   }

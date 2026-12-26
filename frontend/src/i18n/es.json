@@ -2323,6 +2323,17 @@
         "docTitle": "Informe del comedor · {{calendar}}",
         "note": "El coste registrado solo suma los días con lista y se calcula con el precio de cada día.",
         "archived": "Calendario archivado"
+      },
+      "drive": {
+        "button": "Exportar a Google Drive",
+        "exporting": "Exportando…",
+        "hint": "Sustituye el contenido de la hoja",
+        "notConnected": "Conecta Google Drive en <settings>Configuración</settings> para exportar",
+        "connectionInvalid": "La conexión con Google ya no es válida. Vuelve a conectarla en <settings>Configuración</settings>",
+        "folderUnavailable": "La carpeta de destino ya no está disponible. Elige otra en <settings>Configuración</settings>",
+        "failed": "No se pudo exportar a Google Drive. Inténtalo de nuevo",
+        "exported": "Informe del {{date}} exportado a Google Drive",
+        "openSheet": "Abrir la hoja"
       }
     }
   }

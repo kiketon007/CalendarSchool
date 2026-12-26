@@ -4,6 +4,7 @@ import type { AuthenticateRequest } from '../../application/authentication/authe
 import type { ArchiveDiningCalendar } from '../../application/dining/archiveDiningCalendar.js';
 import type { ChangeDiningPrice } from '../../application/dining/changeDiningPrice.js';
 import type { CreateDiningCalendar } from '../../application/dining/createDiningCalendar.js';
+import type { ExportDiningDayToGoogleDrive } from '../../application/dining/exportDiningDayToGoogleDrive.js';
 import type { GetDiningCalendar } from '../../application/dining/getDiningCalendar.js';
 import type { GetDiningClassList } from '../../application/dining/getDiningClassList.js';
 import type { GetDiningClassMonth } from '../../application/dining/getDiningClassMonth.js';
@@ -49,6 +50,7 @@ export interface DiningCalendarsRouterDependencies {
   getDiningReport: Pick<GetDiningReport, 'execute'>;
   getDiningClassList: Pick<GetDiningClassList, 'execute'>;
   getDiningClassMonth: Pick<GetDiningClassMonth, 'execute'>;
+  exportDiningDayToGoogleDrive: Pick<ExportDiningDayToGoogleDrive, 'execute'>;
   updateDiningCalendar: Pick<UpdateDiningCalendar, 'execute'>;
   replaceDiningClosedDays: Pick<ReplaceDiningClosedDays, 'execute'>;
   changeDiningPrice: Pick<ChangeDiningPrice, 'execute'>;
@@ -72,6 +74,7 @@ export function diningCalendarsRouter({
   getDiningReport,
   getDiningClassList,
   getDiningClassMonth,
+  exportDiningDayToGoogleDrive,
   updateDiningCalendar,
   replaceDiningClosedDays,
   changeDiningPrice,
@@ -139,6 +142,20 @@ export function diningCalendarsRouter({
       month: req.params.month,
     });
     sendSuccess(res, { classMonth });
+  });
+
+  // Exportar el informe de un día a la hoja de Google del colegio (US-COMEDOR-20). El `id` se valida antes que
+  // la fecha, que valida el caso de uso (antes de mirar la conexión con Google). El enlace de la hoja es lo
+  // único que sale de Google y solo hacia el `ADMIN`.
+  router.post('/:id/report/days/:date/google-drive-export', async (req, res) => {
+    const { schoolId, userId: actorId } = getAuthenticatedUser(res);
+    const result = await exportDiningDayToGoogleDrive.execute({
+      schoolId,
+      actorId,
+      calendarId: parseCalendarId(req.params.id),
+      date: req.params.date,
+    });
+    sendSuccess(res, { export: result });
   });
 
   router.patch('/:id', async (req, res) => {

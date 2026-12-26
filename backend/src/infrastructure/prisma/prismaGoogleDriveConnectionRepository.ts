@@ -63,4 +63,20 @@ export class PrismaGoogleDriveConnectionRepository implements GoogleDriveConnect
       this.prisma.googleDriveConnection.deleteMany({ where: { schoolId } }),
     );
   }
+
+  async replaceSpreadsheet(
+    schoolId: string,
+    expected: string | null,
+    next: string,
+  ): Promise<boolean> {
+    // Un solo `UPDATE … WHERE spreadsheet_id IS NOT DISTINCT FROM expected`: con dos a la vez, el segundo espera
+    // el bloqueo de la fila, vuelve a evaluar el filtro con lo que dejó el primero y no actualiza nada.
+    const { count } = await translateDatabaseErrors(() =>
+      this.prisma.googleDriveConnection.updateMany({
+        where: { schoolId, spreadsheetId: expected },
+        data: { spreadsheetId: next },
+      }),
+    );
+    return count > 0;
+  }
 }

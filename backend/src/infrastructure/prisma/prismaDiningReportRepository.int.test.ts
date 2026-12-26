@@ -413,6 +413,111 @@ describe('PrismaDiningReportRepository', () => {
     });
   });
 
+  describe('attendees by class and meal type of a single day (US-COMEDOR-20)', () => {
+    const DAY = '2026-11-09';
+    const byClassAndType = (
+      counts: readonly { classId: string; mealTypeId: string | null; attendees: number }[],
+    ) =>
+      [...counts].sort(
+        (a, b) =>
+          a.classId.localeCompare(b.classId) ||
+          (a.mealTypeId ?? '').localeCompare(b.mealTypeId ?? ''),
+      );
+
+    it('counts the attendees of each class by the meal type of their record, those without one apart', async () => {
+      const glutenFree = await seedMealType(SCHOOL_ID, 'Sin gluten', 'blue');
+      const vegetarian = await seedMealType(SCHOOL_ID, 'Vegetariana', 'green');
+      await seedMealType(SCHOOL_ID, 'Halal', 'red');
+      await seedStudentList(DAY, classA, [
+        { studentId: await seedStudent(SCHOOL_ID, glutenFree) },
+        { studentId: await seedStudent(SCHOOL_ID, glutenFree) },
+        { studentId: await seedStudent(SCHOOL_ID, vegetarian) },
+        { studentId: await seedStudent(SCHOOL_ID, null) },
+      ]);
+      await seedStudentList(DAY, classB, [
+        { studentId: await seedStudent(SCHOOL_ID, vegetarian) },
+        { studentId: await seedStudent(SCHOOL_ID, glutenFree) },
+      ]);
+
+      const counts = await repository.getDayMealTypesByClass(SCHOOL_ID, CALENDAR_ID, DAY);
+
+      expect(byClassAndType(counts)).toEqual(
+        byClassAndType([
+          { classId: classA, mealTypeId: glutenFree, attendees: 2 },
+          { classId: classA, mealTypeId: vegetarian, attendees: 1 },
+          { classId: classA, mealTypeId: null, attendees: 1 },
+          { classId: classB, mealTypeId: vegetarian, attendees: 1 },
+          { classId: classB, mealTypeId: glutenFree, attendees: 1 },
+        ]),
+      );
+    });
+
+    it('does not count who did not attend, and counts the added students and their record type', async () => {
+      const vegetarian = await seedMealType(SCHOOL_ID, 'Vegetariana', 'green');
+      const absent = await seedStudent(SCHOOL_ID, vegetarian);
+      const added = await seedStudent(SCHOOL_ID, vegetarian, false);
+      await seedStudentList(DAY, classA, [
+        { studentId: absent, attended: false },
+        { studentId: added, added: true },
+      ]);
+
+      const counts = await repository.getDayMealTypesByClass(SCHOOL_ID, CALENDAR_ID, DAY);
+
+      expect(counts).toEqual([{ classId: classA, mealTypeId: vegetarian, attendees: 1 }]);
+    });
+
+    it('counts a deleted student and one of another school, or with a type of another school, as without type', async () => {
+      const foreignType = await seedMealType(OTHER_SCHOOL_ID, 'Ajeno', 'red');
+      const foreignStudent = await seedStudent(OTHER_SCHOOL_ID, foreignType);
+      await seedStudentList(DAY, classA, [{ studentId: nextId() }, { studentId: foreignStudent }]);
+
+      const counts = await repository.getDayMealTypesByClass(SCHOOL_ID, CALENDAR_ID, DAY);
+
+      expect(counts).toEqual([{ classId: classA, mealTypeId: null, attendees: 2 }]);
+    });
+
+    it('is empty for a day without lists and ignores other days and other calendars', async () => {
+      const ana = await seedStudent(SCHOOL_ID, null);
+      await seedStudentList('2026-11-10', classA, [{ studentId: ana }]);
+      await seedStudentList(DAY, classA, [{ studentId: ana }], OTHER_CALENDAR_ID);
+
+      await expect(repository.getDayMealTypesByClass(SCHOOL_ID, CALENDAR_ID, DAY)).resolves.toEqual(
+        [],
+      );
+    });
+
+    it('never counts the lists of another school', async () => {
+      const ana = await seedStudent(OTHER_SCHOOL_ID, null);
+      await seedStudentList(DAY, classA, [{ studentId: ana }]);
+
+      await expect(
+        repository.getDayMealTypesByClass(OTHER_SCHOOL_ID, CALENDAR_ID, DAY),
+      ).resolves.toEqual([]);
+    });
+
+    it('adds up to the attendees of the day of the report, class by class', async () => {
+      const vegetarian = await seedMealType(SCHOOL_ID, 'Vegetariana', 'green');
+      await seedStudentList(DAY, classA, [
+        { studentId: await seedStudent(SCHOOL_ID, vegetarian) },
+        { studentId: await seedStudent(SCHOOL_ID, null) },
+        { studentId: nextId() },
+        { studentId: await seedStudent(SCHOOL_ID, vegetarian), attended: false },
+      ]);
+      await seedStudentList(DAY, classB, [{ studentId: await seedStudent(SCHOOL_ID, vegetarian) }]);
+
+      const counts = await repository.getDayMealTypesByClass(SCHOOL_ID, CALENDAR_ID, DAY);
+      const { lists } = await repository.getData(SCHOOL_ID, CALENDAR_ID, DAY, DAY);
+
+      for (const list of lists) {
+        const sum = counts
+          .filter(({ classId }) => classId === list.classId)
+          .reduce((total, { attendees }) => total + attendees, 0);
+        expect(sum, list.className).toBe(list.attendees);
+      }
+      expect(counts.reduce((total, { attendees }) => total + attendees, 0)).toBe(4);
+    });
+  });
+
   describe('a full calendar of a school of 1000 students', () => {
     it('adds up 40 classes and 180 days of lists in less than one second', async () => {
       const classIds = Array.from({ length: 40 }, () => nextId());

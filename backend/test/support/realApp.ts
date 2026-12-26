@@ -75,7 +75,7 @@ export function realApp({
   });
   const logger = createLogger('info', stream);
 
-  const { app, tokenIssuer, runGeneration } = composeApp(
+  const { app, tokenIssuer, runGeneration, googleDriveGateway } = composeApp(
     {
       nodeEnv: 'test',
       port: 0,
@@ -101,5 +101,5 @@ export function realApp({
     },
     { logger, prisma, now, captchaVerifier, ...(scheduleSolver ? { scheduleSolver } : {}) },
   );
-  return { app, tokenIssuer, runGeneration, logOutput: () => lines.join('') };
+  return { app, tokenIssuer, runGeneration, googleDriveGateway, logOutput: () => lines.join('') };
 }

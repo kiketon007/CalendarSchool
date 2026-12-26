@@ -1005,6 +1005,106 @@ describe('dining reports', () => {
     });
   });
 
+  describe('export to Google Drive (US-COMEDOR-20)', () => {
+    const drive = report.drive;
+    const driveBlock = () => cy.get('[data-testid="dining-drive-export"]');
+    const driveButton = () =>
+      cy.contains('[data-testid="dining-drive-export"] button', drive.button);
+
+    /** El último sábado anterior a la fecha dada. */
+    function previousSaturday(date: string): string {
+      let day = addDays(date, -1);
+      while (new Date(`${day}T00:00:00Z`).getUTCDay() !== 6) {
+        day = addDays(day, -1);
+      }
+      return day;
+    }
+
+    function connectGoogle() {
+      cy.visit('/configuracion');
+      cy.contains('button', es.googleDrive.connect).click();
+      cy.contains('[role="status"]', es.googleDrive.result.connected);
+    }
+
+    it('shows the button disabled without a connection, with the link to Settings, and exports once connected, twice in the same sheet', () => {
+      const admin = uniqueAdmin();
+      registerViaApi(admin);
+      seedSchool(admin, ({ calendarId, listed, half }) => {
+        cy.visit(`/comedor/calendarios/${calendarId}/informe?vista=dia&fecha=${listed}`);
+        cy.contains('button', report.export.button).should('be.visible');
+        driveButton().should('be.disabled');
+        driveBlock().should('contain', 'Conecta Google Drive en');
+        driveBlock().contains('a', 'Configuración').should('have.attr', 'href', '/configuracion');
+
+        connectGoogle();
+        cy.visit(`/comedor/calendarios/${calendarId}/informe?vista=dia&fecha=${listed}`);
+        driveButton().should('be.enabled').and('have.attr', 'aria-describedby');
+        cy.contains(drive.hint).should('be.visible');
+
+        cy.intercept('POST', '/api/dining/calendars/*/report/days/*/google-drive-export').as(
+          'exportDay',
+        );
+        driveButton().click();
+        cy.wait('@exportDay').its('response.statusCode').should('equal', 200);
+        cy.get('@exportDay')
+          .its('response.body.data.export')
+          .should('include', { date: listed, rowCount: 2, createdSpreadsheet: true });
+        driveBlock()
+          .find('[role="status"]')
+          .should('contain', 'exportado a Google Drive')
+          .find('a')
+          .should('have.text', drive.openSheet)
+          .and('have.attr', 'target', '_blank')
+          .and('have.attr', 'rel', 'noopener noreferrer')
+          .invoke('attr', 'href')
+          .then((first) => {
+            cy.visit(`/comedor/calendarios/${calendarId}/informe?vista=dia&fecha=${half}`);
+            driveBlock().find('[role="status"]').should('not.exist');
+            driveButton().click();
+            cy.wait('@exportDay').its('response.body.data.export').should('include', {
+              date: half,
+              rowCount: 2,
+              createdSpreadsheet: false,
+            });
+            driveBlock().find('[role="status"] a').should('have.attr', 'href', first);
+          });
+      });
+    });
+
+    it('is not in the month tab and is disabled on a day without dining', () => {
+      const admin = uniqueAdmin();
+      registerViaApi(admin);
+      seedSchool(admin, ({ calendarId, listed, today }) => {
+        connectGoogle();
+        cy.visit(`/comedor/calendarios/${calendarId}/informe?vista=mes&mes=${listed.slice(0, 7)}`);
+        cy.contains('button', report.export.button).should('be.visible');
+        cy.get('[data-testid="dining-drive-export"]').should('not.exist');
+
+        cy.visit(
+          `/comedor/calendarios/${calendarId}/informe?vista=dia&fecha=${previousSaturday(today)}`,
+        );
+        driveButton().should('be.disabled');
+      });
+    });
+
+    it('keeps both buttons at least 44 px high and the page without horizontal scroll at 360 px', () => {
+      cy.viewport(360, 740);
+      const admin = uniqueAdmin();
+      registerViaApi(admin);
+      seedSchool(admin, ({ calendarId, listed }) => {
+        connectGoogle();
+        cy.visit(`/comedor/calendarios/${calendarId}/informe?vista=dia&fecha=${listed}`);
+        driveButton().click();
+        driveBlock().find('[role="status"]').should('be.visible');
+
+        expectNoHorizontalScroll();
+        for (const name of [report.export.button, drive.button]) {
+          cy.contains('button', name).invoke('outerHeight').should('be.at.least', 44);
+        }
+      });
+    });
+  });
+
   it('lets a member see the total of today and not open the report', () => {
     const admin = uniqueAdmin();
     registerViaApi(admin);

@@ -55,6 +55,7 @@ import type { CreateDiningCalendar } from './application/dining/createDiningCale
 import type { ListDiningCalendars } from './application/dining/listDiningCalendars.js';
 import type { GetDiningCalendar } from './application/dining/getDiningCalendar.js';
 import type { GetDiningClassList } from './application/dining/getDiningClassList.js';
+import type { ExportDiningDayToGoogleDrive } from './application/dining/exportDiningDayToGoogleDrive.js';
 import type { GetDiningClassMonth } from './application/dining/getDiningClassMonth.js';
 import type { GetDiningReport } from './application/dining/getDiningReport.js';
 import type { UpdateDiningCalendar } from './application/dining/updateDiningCalendar.js';
@@ -167,6 +168,7 @@ export interface AppDependencies {
   getDiningReport: Pick<GetDiningReport, 'execute'>;
   getDiningClassList: Pick<GetDiningClassList, 'execute'>;
   getDiningClassMonth: Pick<GetDiningClassMonth, 'execute'>;
+  exportDiningDayToGoogleDrive: Pick<ExportDiningDayToGoogleDrive, 'execute'>;
   updateDiningCalendar: Pick<UpdateDiningCalendar, 'execute'>;
   replaceDiningClosedDays: Pick<ReplaceDiningClosedDays, 'execute'>;
   changeDiningPrice: Pick<ChangeDiningPrice, 'execute'>;
@@ -277,6 +279,7 @@ export function createApp({
   getDiningReport,
   getDiningClassList,
   getDiningClassMonth,
+  exportDiningDayToGoogleDrive,
   updateDiningCalendar,
   replaceDiningClosedDays,
   changeDiningPrice,
@@ -469,6 +472,7 @@ export function createApp({
       getDiningReport,
       getDiningClassList,
       getDiningClassMonth,
+      exportDiningDayToGoogleDrive,
       updateDiningCalendar,
       replaceDiningClosedDays,
       changeDiningPrice,

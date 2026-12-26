@@ -29,4 +29,11 @@ export interface GoogleDriveConnectionRepository {
 
   /** Borra la conexión; sin efecto si no existe. */
   delete(schoolId: string): Promise<void>;
+
+  /**
+   * Recuerda la hoja del comedor (US-COMEDOR-20) comparando y sustituyendo: solo cambia `spreadsheetId` si
+   * todavía es `expected` (`null` si aún no había). Devuelve `false` si ya era otra (otra exportación ganó, o
+   * se volvió a conectar la cuenta) o si el colegio no tiene conexión; no hay bloqueos mientras se llama a Google.
+   */
+  replaceSpreadsheet(schoolId: string, expected: string | null, next: string): Promise<boolean>;
 }

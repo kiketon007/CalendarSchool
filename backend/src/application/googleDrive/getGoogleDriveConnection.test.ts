@@ -72,7 +72,7 @@ describe('GetGoogleDriveConnection', () => {
     });
     expect(find).toHaveBeenCalledExactlyOnceWith('school-1');
     expect(decrypt).toHaveBeenCalledExactlyOnceWith(record.refreshTokenCiphertext);
-    expect(accessToken).toHaveBeenCalledExactlyOnceWith('refresh-1');
+    expect(accessToken).toHaveBeenCalledExactlyOnceWith('refresh-1', undefined);
   });
 
   it('is CONNECTED with a null folder when none was chosen', async () => {

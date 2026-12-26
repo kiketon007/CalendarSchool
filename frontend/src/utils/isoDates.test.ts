@@ -46,3 +46,11 @@ describe('formatIsoDate', () => {
     expect(formatIsoDate('2026-12-31', 'en')).toMatch(/Dec.* 31, 2026/u);
   });
 });
+
+describe('formatNumericDate', () => {
+  it('writes day, month and year with leading zeros, the same in every language', async () => {
+    const { formatNumericDate } = await import('./isoDates');
+    expect(formatNumericDate('2026-12-24')).toBe('24/12/2026');
+    expect(formatNumericDate('2026-01-05')).toBe('05/01/2026');
+  });
+});

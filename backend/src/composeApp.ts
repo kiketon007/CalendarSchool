@@ -61,6 +61,8 @@ import { PrismaDiningCalendarRepository } from './infrastructure/prisma/prismaDi
 import { PrismaDiningAttendanceRepository } from './infrastructure/prisma/prismaDiningAttendanceRepository.js';
 import { GetDiningToday } from './application/dining/getDiningToday.js';
 import { GetDiningClassList } from './application/dining/getDiningClassList.js';
+import { ExportDiningDayToGoogleDrive } from './application/dining/exportDiningDayToGoogleDrive.js';
+import { PrismaSchoolNameReader } from './infrastructure/prisma/prismaSchoolNameReader.js';
 import { GetDiningClassMonth } from './application/dining/getDiningClassMonth.js';
 import { GetDiningReport } from './application/dining/getDiningReport.js';
 import { PrismaDiningClassListRepository } from './infrastructure/prisma/prismaDiningClassListRepository.js';
@@ -108,6 +110,7 @@ import { BcryptPasswordHasher } from './infrastructure/bcryptPasswordHasher.js';
 import type { AppConfig } from './infrastructure/config.js';
 import { CryptoSecretTokenGenerator } from './infrastructure/cryptoSecretTokenGenerator.js';
 import { createCaptchaVerifier } from './infrastructure/createCaptchaVerifier.js';
+import type { GoogleDriveGateway } from './application/googleDrive/googleDriveGateway.js';
 import { createGoogleDriveGateway } from './infrastructure/createGoogleDriveGateway.js';
 import { AesGcmTokenCipher } from './infrastructure/aesGcmTokenCipher.js';
 import { GetGoogleDriveConnection } from './application/googleDrive/getGoogleDriveConnection.js';
@@ -192,6 +195,11 @@ export interface ComposedApp {
    * generación; en local y en los tests lo invoca el lanzador en memoria.
    */
   runGeneration: RunGeneration;
+  /**
+   * La pasarela de Google del despliegue (ausente en producción sin credenciales). Los tests de integración
+   * leen de la falsa lo que escribió la exportación del comedor.
+   */
+  googleDriveGateway: GoogleDriveGateway | undefined;
 }
 
 /** Compone la aplicación real a partir de una configuración ya validada. */
@@ -256,6 +264,7 @@ export function composeApp(
   const mealTypeRepository = new PrismaMealTypeRepository(prisma);
   // Google Drive (US-CONFIG-DRIVE): la pasarela real con las tres variables, la falsa sin ellas fuera de
   // producción y ninguna en producción. El cifrado solo existe con credenciales: sin ellas no hay token que guardar.
+  const diningReportRepository = new PrismaDiningReportRepository(prisma);
   const googleDriveGateway = createGoogleDriveGateway(config);
   const googleTokenCipher = new AesGcmTokenCipher(
     config.googleDrive?.encryptionKey ?? FAKE_GOOGLE_TOKEN_KEY,
@@ -425,12 +434,23 @@ export function composeApp(
     archiveDiningCalendar: new ArchiveDiningCalendar({ diningCalendarRepository, clock, logger }),
     getDiningReport: new GetDiningReport({
       diningCalendarRepository,
-      diningReportRepository: new PrismaDiningReportRepository(prisma),
+      diningReportRepository,
       clock,
     }),
     getDiningClassList: new GetDiningClassList({
       diningCalendarRepository,
       diningClassListRepository: new PrismaDiningClassListRepository(prisma),
+    }),
+    exportDiningDayToGoogleDrive: new ExportDiningDayToGoogleDrive({
+      diningCalendarRepository,
+      diningReportRepository,
+      mealTypeRepository,
+      schoolNameReader: new PrismaSchoolNameReader(prisma),
+      connectionRepository: googleDriveConnectionRepository,
+      tokenCipher: googleTokenCipher,
+      gateway: googleDriveGateway,
+      clock,
+      logger,
     }),
     getDiningClassMonth: new GetDiningClassMonth({
       diningCalendarRepository,
@@ -560,5 +580,5 @@ export function composeApp(
     originVerifySecret: config.originVerifySecret,
   });
 
-  return { app, prisma, tokenIssuer, runGeneration };
+  return { app, prisma, tokenIssuer, runGeneration, googleDriveGateway };
 }

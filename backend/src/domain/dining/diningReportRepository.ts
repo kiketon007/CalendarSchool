@@ -1,5 +1,6 @@
 import type { IsoDate } from '../time/isoDate.js';
 import type { ReportClass, ReportList, ReportMealTypeCount } from './diningReport.js';
+import type { DaySheetCount } from './diningDaySheet.js';
 
 /** Lo que el informe necesita de la base de datos, además del calendario. */
 export interface DiningReportData {
@@ -25,4 +26,16 @@ export interface DiningReportRepository {
     from: IsoDate,
     to: IsoDate,
   ): Promise<DiningReportData>;
+
+  /**
+   * Los asistentes de un día por clase y tipo de comida (el de la ficha de hoy), para la hoja de Google
+   * (US-COMEDOR-20): el mismo cálculo que el recuento por tipo del informe, agrupado también por clase. Un
+   * alumno sin tipo, con la ficha borrada o con un tipo de otro colegio va con `mealTypeId: null`, así que
+   * la suma de todos los grupos es el total de asistentes del día del informe.
+   */
+  getDayMealTypesByClass(
+    schoolId: string,
+    calendarId: string,
+    date: IsoDate,
+  ): Promise<readonly DaySheetCount[]>;
 }
