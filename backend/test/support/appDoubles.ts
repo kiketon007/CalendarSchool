@@ -60,6 +60,7 @@ export const defaultDependencies: Pick<
   | 'getDiningReport'
   | 'getDiningClassList'
   | 'getDiningClassMonth'
+  | 'exportDiningDayToGoogleDrive'
   | 'updateDiningCalendar'
   | 'replaceDiningClosedDays'
   | 'changeDiningPrice'
@@ -247,6 +248,9 @@ export const defaultDependencies: Pick<
   },
   getDiningClassMonth: {
     execute: () => Promise.reject(new Error('getDiningClassMonth no debería llamarse')),
+  },
+  exportDiningDayToGoogleDrive: {
+    execute: () => Promise.reject(new Error('exportDiningDayToGoogleDrive no debería llamarse')),
   },
   updateDiningCalendar: {
     execute: () => Promise.reject(new Error('updateDiningCalendar no debería llamarse')),

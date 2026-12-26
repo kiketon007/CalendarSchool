@@ -5858,6 +5858,88 @@ paths:
           $ref: '#/components/responses/InternalError'
         '503':
           $ref: '#/components/responses/ServiceUnavailable'
+  /api/dining/calendars/{id}/report/days/{date}/google-drive-export:
+    parameters:
+      - $ref: '#/components/parameters/DiningCalendarId'
+      - $ref: '#/components/parameters/DiningAttendanceDate'
+    post:
+      tags: [Dining]
+      operationId: exportDiningDayToGoogleDrive
+      summary: Exporta el informe de un día a la hoja de Google del colegio
+      security:
+        - bearerAuth: []
+      description: |
+        Escribe los recuentos del día por clase y tipo de comida en la hoja de cálculo de Google del colegio
+        (US-COMEDOR-20), sin cuerpo. **Solo el rol `ADMIN`**: un `MEMBER` recibe `403` antes de leer los
+        parámetros. Es un calendario del colegio, vigente o archivado.
+
+        Orden de las comprobaciones: `403`; `404` (el calendario no es del colegio, no existe o el `id` no es un
+        UUID); `400` de la fecha (`INVALID_FORMAT`, `OUT_OF_RANGE` fuera del periodo y `NOT_ALLOWED` en sábado,
+        domingo o día sin comedor); `409 GOOGLE_DRIVE_NOT_CONFIGURED`, `GOOGLE_DRIVE_NOT_CONNECTED` (sin conexión o
+        sin carpeta), `GOOGLE_DRIVE_CONNECTION_INVALID` (conexión marcada como no válida, token que no se puede
+        descifrar o permiso revocado en Google, que además la marca como no válida) y
+        `GOOGLE_DRIVE_FOLDER_UNAVAILABLE` (la carpeta ya no existe, está en la papelera o la cuenta ya no tiene
+        acceso); y `503 GOOGLE_DRIVE_UNAVAILABLE` si Google falla o el conjunto de llamadas supera 8 s. Una fecha
+        mala nunca llama a Google.
+
+        La primera exportación crea en la carpeta de destino la hoja «Comedor · {nombre del colegio}» y la
+        aplicación la recuerda; las siguientes sustituyen el contenido entero de su primera pestaña, en una sola
+        operación de la API de Sheets (la hoja queda como estaba o con el día completo, nunca a medias). Si la hoja
+        se borró o está en la papelera, se crea otra. La hoja solo lleva recuentos: la fecha en A1, una columna por
+        tipo de comida con su «Observaciones», «Sin tipo de comida» si hace falta, «TOTAL», una fila por clase y
+        una fila final «TOTAL». Los textos de la hoja van siempre en castellano. La respuesta lleva `no-store`.
+      responses:
+        '200':
+          description: Día exportado
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NoStore'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DiningDriveExportResponse'
+              example:
+                success: true
+                data:
+                  export:
+                    date: '2026-12-24'
+                    spreadsheetUrl: https://docs.google.com/spreadsheets/d/1AbC…/edit
+                    rowCount: 12
+                    createdSpreadsheet: false
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/DiningCalendarNotFound'
+        '409':
+          description: |
+            No se puede exportar por el estado de Google Drive: `GOOGLE_DRIVE_NOT_CONFIGURED`,
+            `GOOGLE_DRIVE_NOT_CONNECTED`, `GOOGLE_DRIVE_CONNECTION_INVALID` o `GOOGLE_DRIVE_FOLDER_UNAVAILABLE`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                success: false
+                error:
+                  code: GOOGLE_DRIVE_FOLDER_UNAVAILABLE
+                  message: La carpeta de destino ya no está disponible
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          description: Google Drive no responde o tarda más de 8 s (`GOOGLE_DRIVE_UNAVAILABLE`), o la base de datos no está disponible
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                success: false
+                error:
+                  code: GOOGLE_DRIVE_UNAVAILABLE
+                  message: Google Drive no está disponible
   /api/dining/today:
     get:
       tags: [Dining]
@@ -9578,6 +9660,40 @@ components:
           properties:
             classMonth:
               $ref: '#/components/schemas/DiningClassMonth'
+    DiningDriveExport:
+      type: object
+      required: [date, spreadsheetUrl, rowCount, createdSpreadsheet]
+      additionalProperties: false
+      properties:
+        date:
+          $ref: '#/components/schemas/IsoDate'
+        spreadsheetUrl:
+          type: string
+          format: uri
+          pattern: '^https://docs\.google\.com/spreadsheets/d/[^/]+/edit$'
+          description: Enlace de la hoja de cálculo de Google del colegio
+        rowCount:
+          type: integer
+          minimum: 0
+          description: Filas de clase escritas (sin la cabecera ni la fila «TOTAL»)
+        createdSpreadsheet:
+          type: boolean
+          description: '`true` si esta exportación creó la hoja (la primera, o tras borrarla o enviarla a la papelera)'
+    DiningDriveExportResponse:
+      type: object
+      required: [success, data]
+      additionalProperties: false
+      properties:
+        success:
+          type: boolean
+          const: true
+        data:
+          type: object
+          required: [export]
+          additionalProperties: false
+          properties:
+            export:
+              $ref: '#/components/schemas/DiningDriveExport'
     DiningToday:
       type: object
       required: [date, status, attendees]
@@ -9780,6 +9896,10 @@ components:
         - DINING_DAY_NOT_OPEN
         - DINING_CALENDAR_DAYS_WITHOUT_LIST
         - GOOGLE_DRIVE_NOT_CONFIGURED
+        - GOOGLE_DRIVE_NOT_CONNECTED
+        - GOOGLE_DRIVE_CONNECTION_INVALID
+        - GOOGLE_DRIVE_FOLDER_UNAVAILABLE
+        - GOOGLE_DRIVE_UNAVAILABLE
     ErrorResponse:
       type: object
       required: [success, error]

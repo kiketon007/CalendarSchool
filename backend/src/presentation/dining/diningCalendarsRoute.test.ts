@@ -13,6 +13,13 @@ import {
   DiningCalendarNotFound,
   DiningClassNotFound,
 } from '../../domain/dining/diningErrors.js';
+import {
+  GoogleDriveConnectionInvalid,
+  GoogleDriveFolderUnavailable,
+  GoogleDriveNotConfigured,
+  GoogleDriveNotConnected,
+  GoogleDriveUnavailable,
+} from '../../domain/googleDrive/googleErrors.js';
 import { InvalidSession } from '../../domain/session/sessionErrors.js';
 import type { UserRole } from '../../domain/user/user.js';
 import { createApp, type AppDependencies } from '../../app.js';
@@ -49,6 +56,7 @@ type Operation =
   | 'getDiningReport'
   | 'getDiningClassList'
   | 'getDiningClassMonth'
+  | 'exportDiningDayToGoogleDrive'
   | 'updateDiningCalendar'
   | 'replaceDiningClosedDays'
   | 'changeDiningPrice'
@@ -123,6 +131,14 @@ describe('dining calendars routes', () => {
           days: [],
           students: [],
         }),
+      exportDiningDayToGoogleDrive: vi
+        .fn<AppDependencies['exportDiningDayToGoogleDrive']['execute']>()
+        .mockResolvedValue({
+          date: '2026-12-24',
+          spreadsheetUrl: 'https://docs.google.com/spreadsheets/d/sheet-1/edit',
+          rowCount: 12,
+          createdSpreadsheet: true,
+        }),
       updateDiningCalendar: vi
         .fn<AppDependencies['updateDiningCalendar']['execute']>()
         .mockResolvedValue(CALENDAR),
@@ -145,6 +161,7 @@ describe('dining calendars routes', () => {
       getDiningReport: { execute: useCases.getDiningReport },
       getDiningClassList: { execute: useCases.getDiningClassList },
       getDiningClassMonth: { execute: useCases.getDiningClassMonth },
+      exportDiningDayToGoogleDrive: { execute: useCases.exportDiningDayToGoogleDrive },
       updateDiningCalendar: { execute: useCases.updateDiningCalendar },
       replaceDiningClosedDays: { execute: useCases.replaceDiningClosedDays },
       changeDiningPrice: { execute: useCases.changeDiningPrice },
@@ -198,6 +215,13 @@ describe('dining calendars routes', () => {
       operation: 'getDiningClassMonth',
       method: 'get',
       path: (id) => `/${id}/report/classes/${CLASS_ID}/months/2026-12`,
+      status: 200,
+    },
+    {
+      name: 'google drive export',
+      operation: 'exportDiningDayToGoogleDrive',
+      method: 'post',
+      path: (id) => `/${id}/report/days/2026-12-24/google-drive-export`,
       status: 200,
     },
     {
@@ -414,6 +438,79 @@ describe('dining calendars routes', () => {
       expect(response.body).toMatchObject({
         error: { code: 'VALIDATION_ERROR', details: [{ field: 'to', code: 'INVALID_RANGE' }] },
       });
+    });
+  });
+
+  describe('google drive export', () => {
+    const url = `/api/dining/calendars/${CALENDAR_ID}/report/days/2026-12-24/google-drive-export`;
+    const post = (path = url) =>
+      request(app).post(path).set('Authorization', `Bearer ${ACCESS_TOKEN}`);
+
+    it('gives the use case the school, the actor, the calendar and the date as they come', async () => {
+      await post(`/api/dining/calendars/${CALENDAR_ID}/report/days/2026-02-30/google-drive-export`);
+
+      expect(useCases.exportDiningDayToGoogleDrive).toHaveBeenCalledExactlyOnceWith({
+        schoolId: SCHOOL_ID,
+        actorId: 'user-1',
+        calendarId: CALENDAR_ID,
+        date: '2026-02-30',
+      });
+    });
+
+    it('answers with the export under data.export', async () => {
+      const response = await post();
+
+      expect(response.status).toBe(200);
+      expect(response.body).toEqual({
+        success: true,
+        data: {
+          export: {
+            date: '2026-12-24',
+            spreadsheetUrl: 'https://docs.google.com/spreadsheets/d/sheet-1/edit',
+            rowCount: 12,
+            createdSpreadsheet: true,
+          },
+        },
+      });
+    });
+
+    it('responds 403 FORBIDDEN to a MEMBER even with a date that is not valid', async () => {
+      authenticate.mockResolvedValue(identityWith('MEMBER'));
+
+      const response = await post(
+        `/api/dining/calendars/not-a-uuid/report/days/nonsense/google-drive-export`,
+      );
+
+      expect(response.status).toBe(403);
+      expect(useCases.exportDiningDayToGoogleDrive).not.toHaveBeenCalled();
+    });
+
+    it('responds 400 with the details of the date', async () => {
+      useCases.exportDiningDayToGoogleDrive.mockRejectedValue(
+        new ValidationError([{ field: 'date', code: 'NOT_ALLOWED' }]),
+      );
+
+      const response = await post();
+
+      expect(response.status).toBe(400);
+      expect(response.body).toMatchObject({
+        error: { code: 'VALIDATION_ERROR', details: [{ field: 'date', code: 'NOT_ALLOWED' }] },
+      });
+    });
+
+    it.each([
+      ['GOOGLE_DRIVE_NOT_CONFIGURED', new GoogleDriveNotConfigured(), 409],
+      ['GOOGLE_DRIVE_NOT_CONNECTED', new GoogleDriveNotConnected(), 409],
+      ['GOOGLE_DRIVE_CONNECTION_INVALID', new GoogleDriveConnectionInvalid(), 409],
+      ['GOOGLE_DRIVE_FOLDER_UNAVAILABLE', new GoogleDriveFolderUnavailable(), 409],
+      ['GOOGLE_DRIVE_UNAVAILABLE', new GoogleDriveUnavailable(), 503],
+    ])('responds %s with its status', async (code, error, status) => {
+      useCases.exportDiningDayToGoogleDrive.mockRejectedValue(error);
+
+      const response = await post();
+
+      expect(response.status).toBe(status);
+      expect(response.body).toMatchObject({ success: false, error: { code } });
     });
   });
 

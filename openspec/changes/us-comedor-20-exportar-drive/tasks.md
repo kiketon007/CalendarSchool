@@ -11,27 +11,27 @@
 
 ## 2. Contrato
 
-- [ ] 2.1 `docs/api-spec.yml`: el endpoint `POST /dining/calendars/{id}/report/days/{date}/google-drive-export`, el esquema `DiningDriveExport` y los códigos `GOOGLE_DRIVE_NOT_CONNECTED`, `GOOGLE_DRIVE_CONNECTION_INVALID`, `GOOGLE_DRIVE_FOLDER_UNAVAILABLE` y `GOOGLE_DRIVE_UNAVAILABLE`; añadirlos a `ERROR_CODES` en `appError.ts`; regenerar `schema.ts` y ver que `appError.test.ts` y `api:types:check` pasan
+- [x] 2.1 `docs/api-spec.yml`: el endpoint `POST /dining/calendars/{id}/report/days/{date}/google-drive-export`, el esquema `DiningDriveExport` y los códigos `GOOGLE_DRIVE_NOT_CONNECTED`, `GOOGLE_DRIVE_CONNECTION_INVALID`, `GOOGLE_DRIVE_FOLDER_UNAVAILABLE` y `GOOGLE_DRIVE_UNAVAILABLE`; añadirlos a `ERROR_CODES` en `appError.ts`; regenerar `schema.ts` y ver que `appError.test.ts` y `api:types:check` pasan
 
 ## 3. Backend: dominio (TDD)
 
-- [ ] 3.1 `test-fixtures/dining-day-sheet.json` con los casos de la spec (cabecera con dos tipos, clase sin lista, sin tipo sí/no, tipo sin asistentes, ceros vacíos y «TOTAL» 0, fila «TOTAL», colegio sin clases, catálogo vacío) y `diningDaySheet.test.ts` que la recorre. Ver que falla
-- [ ] 3.2 Implementar `buildDiningDaySheet` (`domain/dining/diningDaySheet.ts`, pura) hasta que pase
-- [ ] 3.3 Errores de dominio `GoogleFileNotFound`, `GoogleDriveNotConnected`, `GoogleDriveConnectionInvalid`, `GoogleDriveFolderUnavailable` y `GoogleDriveUnavailable`
+- [x] 3.1 `test-fixtures/dining-day-sheet.json` con los casos de la spec (cabecera con dos tipos, clase sin lista, sin tipo sí/no, tipo sin asistentes, ceros vacíos y «TOTAL» 0, fila «TOTAL», colegio sin clases, catálogo vacío) y `diningDaySheet.test.ts` que la recorre. Ver que falla
+- [x] 3.2 Implementar `buildDiningDaySheet` (`domain/dining/diningDaySheet.ts`, pura) hasta que pase
+- [x] 3.3 Errores de dominio `GoogleFileNotFound`, `GoogleDriveNotConnected`, `GoogleDriveConnectionInvalid`, `GoogleDriveFolderUnavailable` y `GoogleDriveUnavailable`
 
 ## 4. Backend: pasarela (TDD)
 
-- [ ] 4.1 `httpGoogleDriveGateway.test.ts`, tests que fallan: `fileState` (disponible, `trashed`, `404`, `403`), `createSpreadsheet` (cuerpo exacto con `parents` y `mimeType`, `404` de la carpeta → `GoogleFileNotFound`), `writeFirstSheet` (localiza la primera pestaña por `index`, añade `appendDimension` solo si faltan filas o columnas, `updateCells` con `range` de la pestaña entera, `fields: "userEnteredValue"`, `stringValue`/`numberValue`, vacías sin valor), `deleteFile`, 5xx/`429`/red → `GoogleUnavailable`, y el `signal` del llamante aborta (→ `GoogleUnavailable`). Implementar
-- [ ] 4.2 `FakeGoogleDriveGateway`: hojas en memoria (crear, leer lo escrito, papelera), carpeta `fake-folder-missing` no disponible, y las mismas reglas de errores; con sus tests
+- [x] 4.1 `httpGoogleDriveGateway.test.ts`, tests que fallan: `fileState` (disponible, `trashed`, `404`, `403`), `createSpreadsheet` (cuerpo exacto con `parents` y `mimeType`, `404` de la carpeta → `GoogleFileNotFound`), `writeFirstSheet` (localiza la primera pestaña por `index`, añade `appendDimension` solo si faltan filas o columnas, `updateCells` con `range` de la pestaña entera, `fields: "userEnteredValue"`, `stringValue`/`numberValue`, vacías sin valor), `deleteFile`, 5xx/`429`/red → `GoogleUnavailable`, y el `signal` del llamante aborta (→ `GoogleUnavailable`). Implementar
+- [x] 4.2 `FakeGoogleDriveGateway`: hojas en memoria (crear, leer lo escrito, papelera), carpeta `fake-folder-missing` no disponible, y las mismas reglas de errores; con sus tests
 
 ## 5. Backend: casos de uso, repositorios y ruta (TDD, dominio → aplicación → infraestructura → presentación)
 
-- [ ] 5.1 Extraer `googleAccessTokenFor` (descifrar → renovar → con `GoogleGrantInvalid`, `markInvalid`) de `GetGoogleDriveConnection` sin cambiar su comportamiento (sus tests siguen pasando) y con tests propios
-- [ ] 5.2 `exportDiningDayToGoogleDrive.test.ts`, tests que fallan con dobles en memoria: el orden de D2 (fecha antes que conexión), los cinco rechazos con su evento, primera exportación (crea y recuerda), reutilización, hoja en la papelera (crea otra), carrera perdida en `replaceSpreadsheet` (borra la sobrante y escribe en la recordada; borrado fallido solo `warn`), plazo de 8 s agotado → `GoogleDriveUnavailable`, y eventos sin nombres ni ids de Google. Implementar `ExportDiningDayToGoogleDrive`
-- [ ] 5.3 `PrismaDiningReportRepository.getDayMealTypesByClass` con test de integración: cruce por clase y tipo, añadidos, borrados y tipo de otro colegio en el grupo nulo, y la suma igual a los asistentes del día del informe
-- [ ] 5.4 `PrismaGoogleDriveConnectionRepository.replaceSpreadsheet` (compara y sustituye, filtrado por colegio) con test de integración, incluidas dos llamadas simultáneas desde `null` (solo una gana)
-- [ ] 5.5 Ruta en `diningCalendarsRouter` y traducción en `errorHandler.ts` (`409`/`503`); tests de la ruta (`403` a un `MEMBER` antes de validar, `404` con `id` no UUID, `400` de la fecha, respuesta `200`). Cablear en `composeApp`, `app.ts` y `appDoubles.ts`
-- [ ] 5.6 `diningDriveExport.int.test.ts`: flujo HTTP con la pasarela falsa (conectar, exportar, leer las celdas escritas, exportar otro día en la misma hoja, hoja en papelera, carpeta no disponible, revocada → `INVALID` en `GET /api/google-drive`, aislamiento entre colegios) y el log sin nombres de clases, tipos ni colegio
+- [x] 5.1 Extraer `googleAccessTokenFor` (descifrar → renovar → con `GoogleGrantInvalid`, `markInvalid`) de `GetGoogleDriveConnection` sin cambiar su comportamiento (sus tests siguen pasando) y con tests propios
+- [x] 5.2 `exportDiningDayToGoogleDrive.test.ts`, tests que fallan con dobles en memoria: el orden de D2 (fecha antes que conexión), los cinco rechazos con su evento, primera exportación (crea y recuerda), reutilización, hoja en la papelera (crea otra), carrera perdida en `replaceSpreadsheet` (borra la sobrante y escribe en la recordada; borrado fallido solo `warn`), plazo de 8 s agotado → `GoogleDriveUnavailable`, y eventos sin nombres ni ids de Google. Implementar `ExportDiningDayToGoogleDrive`
+- [x] 5.3 `PrismaDiningReportRepository.getDayMealTypesByClass` con test de integración: cruce por clase y tipo, añadidos, borrados y tipo de otro colegio en el grupo nulo, y la suma igual a los asistentes del día del informe
+- [x] 5.4 `PrismaGoogleDriveConnectionRepository.replaceSpreadsheet` (compara y sustituye, filtrado por colegio) con test de integración, incluidas dos llamadas simultáneas desde `null` (solo una gana)
+- [x] 5.5 Ruta en `diningCalendarsRouter` y traducción en `errorHandler.ts` (`409`/`503`); tests de la ruta (`403` a un `MEMBER` antes de validar, `404` con `id` no UUID, `400` de la fecha, respuesta `200`). Cablear en `composeApp`, `app.ts` y `appDoubles.ts`
+- [x] 5.6 `diningDriveExport.int.test.ts`: flujo HTTP con la pasarela falsa (conectar, exportar, leer las celdas escritas, exportar otro día en la misma hoja, hoja en papelera, carpeta no disponible, revocada → `INVALID` en `GET /api/google-drive`, aislamiento entre colegios) y el log sin nombres de clases, tipos ni colegio
 
 ## 6. Frontend (TDD)
 

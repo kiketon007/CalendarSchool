@@ -4,11 +4,15 @@ import {
   type GoogleDriveFolder,
 } from '../../domain/googleDrive/connectionStatus.js';
 import type { GoogleDriveConnectionRepository } from '../../domain/googleDrive/googleDriveConnectionRepository.js';
-import { GoogleGrantInvalid } from '../../domain/googleDrive/googleErrors.js';
+import {
+  GoogleDriveConnectionInvalid,
+  GoogleUnavailable,
+} from '../../domain/googleDrive/googleErrors.js';
 import type { Clock } from '../../domain/time/clock.js';
 import type { ApplicationLogger } from '../applicationLogger.js';
+import { googleAccessTokenFor } from './googleAccessToken.js';
 import type { GoogleDriveGateway } from './googleDriveGateway.js';
-import { TokenCipherError, type TokenCipher } from './tokenCipher.js';
+import type { TokenCipher } from './tokenCipher.js';
 
 export interface GoogleDriveConnectionView {
   status: GoogleDriveConnectionStatus;
@@ -63,26 +67,15 @@ export class GetGoogleDriveConnection {
       return { status, ...NO_DATA };
     }
 
-    const invalidate = async (reason: 'grant_revoked' | 'undecryptable_token') => {
-      await connectionRepository.markInvalid(schoolId, clock.now());
-      logger.warn(
-        {
-          event: 'GOOGLE_DRIVE_CONNECTION_INVALIDATED',
-          school_id: schoolId,
-          actor_id: actorId,
-          reason,
-        },
-        'La conexión con Google Drive ya no es válida',
-      );
-      return { status: 'INVALID', ...NO_DATA } as const;
-    };
-
     try {
-      await gateway.accessToken(tokenCipher.decrypt(connection.refreshTokenCiphertext));
+      await googleAccessTokenFor(
+        { gateway, connectionRepository, tokenCipher, clock, logger },
+        { schoolId, actorId, refreshTokenCiphertext: connection.refreshTokenCiphertext },
+      );
     } catch (error) {
-      if (error instanceof TokenCipherError) return invalidate('undecryptable_token');
-      if (error instanceof GoogleGrantInvalid) return invalidate('grant_revoked');
+      if (error instanceof GoogleDriveConnectionInvalid) return { status: 'INVALID', ...NO_DATA };
       // Google no responde: no se puede saber si el permiso sigue valiendo, así que se devuelve lo guardado.
+      if (!(error instanceof GoogleUnavailable)) throw error;
     }
     return {
       status: 'CONNECTED',

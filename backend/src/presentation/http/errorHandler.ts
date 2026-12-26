@@ -1,4 +1,10 @@
-import { GoogleDriveNotConfigured } from '../../domain/googleDrive/googleErrors.js';
+import {
+  GoogleDriveConnectionInvalid,
+  GoogleDriveFolderUnavailable,
+  GoogleDriveNotConfigured,
+  GoogleDriveNotConnected,
+  GoogleDriveUnavailable,
+} from '../../domain/googleDrive/googleErrors.js';
 import type { ErrorRequestHandler, RequestHandler } from 'express';
 import {
   CaptchaChallengeRequired,
@@ -180,6 +186,18 @@ function domainError(error: unknown): AppError | undefined {
   }
   if (error instanceof GoogleDriveNotConfigured) {
     return new AppError('GOOGLE_DRIVE_NOT_CONFIGURED', 409, error.message);
+  }
+  if (error instanceof GoogleDriveNotConnected) {
+    return new AppError('GOOGLE_DRIVE_NOT_CONNECTED', 409, error.message);
+  }
+  if (error instanceof GoogleDriveConnectionInvalid) {
+    return new AppError('GOOGLE_DRIVE_CONNECTION_INVALID', 409, error.message);
+  }
+  if (error instanceof GoogleDriveFolderUnavailable) {
+    return new AppError('GOOGLE_DRIVE_FOLDER_UNAVAILABLE', 409, error.message);
+  }
+  if (error instanceof GoogleDriveUnavailable) {
+    return new AppError('GOOGLE_DRIVE_UNAVAILABLE', 503, error.message);
   }
   if (error instanceof MealTypeNotFound) {
     // Otro colegio, inexistente o un id mal formado: no se distingue el caso.

@@ -2331,6 +2331,52 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/dining/calendars/{id}/report/days/{date}/google-drive-export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description Identificador del calendario del comedor. Un valor que no es un UUID se trata como un calendario
+                 *     inexistente (`404`), igual que el de otro colegio.
+                 */
+                id: components["parameters"]["DiningCalendarId"];
+                /** @description Día de la lista, `AAAA-MM-DD`. Una fecha que no existe es un `400` con `INVALID_FORMAT` en `date`. */
+                date: components["parameters"]["DiningAttendanceDate"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Exporta el informe de un día a la hoja de Google del colegio
+         * @description Escribe los recuentos del día por clase y tipo de comida en la hoja de cálculo de Google del colegio
+         *     (US-COMEDOR-20), sin cuerpo. **Solo el rol `ADMIN`**: un `MEMBER` recibe `403` antes de leer los
+         *     parámetros. Es un calendario del colegio, vigente o archivado.
+         *
+         *     Orden de las comprobaciones: `403`; `404` (el calendario no es del colegio, no existe o el `id` no es un
+         *     UUID); `400` de la fecha (`INVALID_FORMAT`, `OUT_OF_RANGE` fuera del periodo y `NOT_ALLOWED` en sábado,
+         *     domingo o día sin comedor); `409 GOOGLE_DRIVE_NOT_CONFIGURED`, `GOOGLE_DRIVE_NOT_CONNECTED` (sin conexión o
+         *     sin carpeta), `GOOGLE_DRIVE_CONNECTION_INVALID` (conexión marcada como no válida, token que no se puede
+         *     descifrar o permiso revocado en Google, que además la marca como no válida) y
+         *     `GOOGLE_DRIVE_FOLDER_UNAVAILABLE` (la carpeta ya no existe, está en la papelera o la cuenta ya no tiene
+         *     acceso); y `503 GOOGLE_DRIVE_UNAVAILABLE` si Google falla o el conjunto de llamadas supera 8 s. Una fecha
+         *     mala nunca llama a Google.
+         *
+         *     La primera exportación crea en la carpeta de destino la hoja «Comedor · {nombre del colegio}» y la
+         *     aplicación la recuerda; las siguientes sustituyen el contenido entero de su primera pestaña, en una sola
+         *     operación de la API de Sheets (la hoja queda como estaba o con el día completo, nunca a medias). Si la hoja
+         *     se borró o está en la papelera, se crea otra. La hoja solo lleva recuentos: la fecha en A1, una columna por
+         *     tipo de comida con su «Observaciones», «Sin tipo de comida» si hace falta, «TOTAL», una fila por clase y
+         *     una fila final «TOTAL». Los textos de la hoja van siempre en castellano. La respuesta lleva `no-store`.
+         */
+        post: operations["exportDiningDayToGoogleDrive"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/dining/today": {
         parameters: {
             query?: never;
@@ -4180,6 +4226,25 @@ export interface components {
                 classMonth: components["schemas"]["DiningClassMonth"];
             };
         };
+        DiningDriveExport: {
+            date: components["schemas"]["IsoDate"];
+            /**
+             * Format: uri
+             * @description Enlace de la hoja de cálculo de Google del colegio
+             */
+            spreadsheetUrl: string;
+            /** @description Filas de clase escritas (sin la cabecera ni la fila «TOTAL») */
+            rowCount: number;
+            /** @description `true` si esta exportación creó la hoja (la primera, o tras borrarla o enviarla a la papelera) */
+            createdSpreadsheet: boolean;
+        };
+        DiningDriveExportResponse: {
+            /** @constant */
+            success: true;
+            data: {
+                export: components["schemas"]["DiningDriveExport"];
+            };
+        };
         DiningToday: {
             date: components["schemas"]["IsoDate"];
             status: components["schemas"]["DiningDayStatus"];
@@ -4262,7 +4327,7 @@ export interface components {
          * @description Código de error estable que el frontend traduce por i18n
          * @enum {string}
          */
-        ErrorCode: "NOT_FOUND" | "INVALID_JSON" | "PAYLOAD_TOO_LARGE" | "UNSUPPORTED_MEDIA_TYPE" | "INTERNAL_ERROR" | "REQUEST_TIMEOUT" | "DATABASE_UNAVAILABLE" | "VALIDATION_ERROR" | "EMAIL_ALREADY_REGISTERED" | "SCHOOL_ALREADY_REGISTERED" | "CAPTCHA_CHALLENGE_REQUIRED" | "CAPTCHA_FAILED" | "TOO_MANY_REQUESTS" | "INVALID_SESSION" | "ORIGIN_NOT_ALLOWED" | "CAPTCHA_UNAVAILABLE" | "INVALID_CREDENTIALS" | "ACCOUNT_SUSPENDED" | "FORBIDDEN" | "LAST_ADMIN_REQUIRED" | "CANNOT_SUSPEND_SELF" | "USER_NOT_ACTIVE" | "ACCESS_LINK_INVALID" | "COURSE_ALREADY_EXISTS" | "COURSE_CHANGED" | "CLASS_ALREADY_HAS_TUTOR" | "PROFESSOR_ALREADY_TUTOR" | "CALENDAR_ALREADY_EXISTS" | "SUBJECT_ALREADY_EXISTS" | "SUBJECT_CODE_ALREADY_EXISTS" | "MEAL_TYPE_ALREADY_EXISTS" | "MEAL_TYPE_COLOR_IN_USE" | "MEAL_TYPE_LIMIT_REACHED" | "COURSE_HAS_NO_CALENDAR" | "SCHEDULE_NOT_READY" | "GENERATION_IN_PROGRESS" | "GENERATION_NOT_CANCELLABLE" | "SCHEDULE_NOT_DRAFT" | "DINING_CALENDAR_ALREADY_EXISTS" | "DINING_CALENDAR_ALREADY_ACTIVE" | "DINING_CALENDAR_ARCHIVED" | "DINING_DAY_NOT_OPEN" | "DINING_CALENDAR_DAYS_WITHOUT_LIST" | "GOOGLE_DRIVE_NOT_CONFIGURED";
+        ErrorCode: "NOT_FOUND" | "INVALID_JSON" | "PAYLOAD_TOO_LARGE" | "UNSUPPORTED_MEDIA_TYPE" | "INTERNAL_ERROR" | "REQUEST_TIMEOUT" | "DATABASE_UNAVAILABLE" | "VALIDATION_ERROR" | "EMAIL_ALREADY_REGISTERED" | "SCHOOL_ALREADY_REGISTERED" | "CAPTCHA_CHALLENGE_REQUIRED" | "CAPTCHA_FAILED" | "TOO_MANY_REQUESTS" | "INVALID_SESSION" | "ORIGIN_NOT_ALLOWED" | "CAPTCHA_UNAVAILABLE" | "INVALID_CREDENTIALS" | "ACCOUNT_SUSPENDED" | "FORBIDDEN" | "LAST_ADMIN_REQUIRED" | "CANNOT_SUSPEND_SELF" | "USER_NOT_ACTIVE" | "ACCESS_LINK_INVALID" | "COURSE_ALREADY_EXISTS" | "COURSE_CHANGED" | "CLASS_ALREADY_HAS_TUTOR" | "PROFESSOR_ALREADY_TUTOR" | "CALENDAR_ALREADY_EXISTS" | "SUBJECT_ALREADY_EXISTS" | "SUBJECT_CODE_ALREADY_EXISTS" | "MEAL_TYPE_ALREADY_EXISTS" | "MEAL_TYPE_COLOR_IN_USE" | "MEAL_TYPE_LIMIT_REACHED" | "COURSE_HAS_NO_CALENDAR" | "SCHEDULE_NOT_READY" | "GENERATION_IN_PROGRESS" | "GENERATION_NOT_CANCELLABLE" | "SCHEDULE_NOT_DRAFT" | "DINING_CALENDAR_ALREADY_EXISTS" | "DINING_CALENDAR_ALREADY_ACTIVE" | "DINING_CALENDAR_ARCHIVED" | "DINING_DAY_NOT_OPEN" | "DINING_CALENDAR_DAYS_WITHOUT_LIST" | "GOOGLE_DRIVE_NOT_CONFIGURED" | "GOOGLE_DRIVE_NOT_CONNECTED" | "GOOGLE_DRIVE_CONNECTION_INVALID" | "GOOGLE_DRIVE_FOLDER_UNAVAILABLE" | "GOOGLE_DRIVE_UNAVAILABLE";
         ErrorResponse: {
             /** @constant */
             success: false;
@@ -10917,6 +10982,92 @@ export interface operations {
             404: components["responses"]["DiningClassMonthNotFound"];
             500: components["responses"]["InternalError"];
             503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    exportDiningDayToGoogleDrive: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description Identificador del calendario del comedor. Un valor que no es un UUID se trata como un calendario
+                 *     inexistente (`404`), igual que el de otro colegio.
+                 */
+                id: components["parameters"]["DiningCalendarId"];
+                /** @description Día de la lista, `AAAA-MM-DD`. Una fecha que no existe es un `400` con `INVALID_FORMAT` en `date`. */
+                date: components["parameters"]["DiningAttendanceDate"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Día exportado */
+            200: {
+                headers: {
+                    "Cache-Control": components["headers"]["NoStore"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "success": true,
+                     *       "data": {
+                     *         "export": {
+                     *           "date": "2026-12-24",
+                     *           "spreadsheetUrl": "https://docs.google.com/spreadsheets/d/1AbC…/edit",
+                     *           "rowCount": 12,
+                     *           "createdSpreadsheet": false
+                     *         }
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["DiningDriveExportResponse"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["DiningCalendarNotFound"];
+            /**
+             * @description No se puede exportar por el estado de Google Drive: `GOOGLE_DRIVE_NOT_CONFIGURED`,
+             *     `GOOGLE_DRIVE_NOT_CONNECTED`, `GOOGLE_DRIVE_CONNECTION_INVALID` o `GOOGLE_DRIVE_FOLDER_UNAVAILABLE`.
+             */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "success": false,
+                     *       "error": {
+                     *         "code": "GOOGLE_DRIVE_FOLDER_UNAVAILABLE",
+                     *         "message": "La carpeta de destino ya no está disponible"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            500: components["responses"]["InternalError"];
+            /** @description Google Drive no responde o tarda más de 8 s (`GOOGLE_DRIVE_UNAVAILABLE`), o la base de datos no está disponible */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "success": false,
+                     *       "error": {
+                     *         "code": "GOOGLE_DRIVE_UNAVAILABLE",
+                     *         "message": "Google Drive no está disponible"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     getDiningToday: {

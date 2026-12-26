@@ -1,3 +1,4 @@
+import type { DaySheetCount } from '../../domain/dining/diningDaySheet.js';
 import type {
   ReportClass,
   ReportList,
@@ -34,6 +35,12 @@ interface ListRow {
   class_id: string;
   class_name: string;
   course_name: string;
+  attendees: number;
+}
+
+interface ClassMealTypeRow {
+  class_id: string;
+  meal_type_id: string | null;
   attendees: number;
 }
 
@@ -106,6 +113,37 @@ export class PrismaDiningReportRepository implements DiningReportRepository {
             }));
       return { lists, classes, mealTypes };
     });
+  }
+
+  /**
+   * Los asistentes de un día por clase y tipo de comida, para la hoja de Google (US-COMEDOR-20). Es la consulta
+   * de `countByMealType` agrupada también por clase: las mismas asistencias, el mismo cruce con la ficha de hoy
+   * filtrado por el colegio de la lista, así que un alumno sin tipo, borrado o con un tipo ajeno cae en el grupo
+   * nulo y la suma de todos los grupos es el total del día del informe (un test lo comprueba).
+   */
+  async getDayMealTypesByClass(
+    schoolId: string,
+    calendarId: string,
+    day: IsoDate,
+  ): Promise<readonly DaySheetCount[]> {
+    const rows = await translateDatabaseErrors(
+      () =>
+        this.prisma.$queryRaw<ClassMealTypeRow[]>`
+        SELECT l.class_id, mt.id AS meal_type_id, count(*)::int AS attendees
+        FROM dining_attendance_lists l
+        JOIN dining_attendances a ON a.list_id = l.id AND a.attended
+        LEFT JOIN students s ON s.id = a.student_id AND s.school_id = l.school_id
+        LEFT JOIN meal_types mt ON mt.id = s.meal_type_id AND mt.school_id = l.school_id
+        WHERE l.school_id = ${schoolId}::uuid
+          AND l.calendar_id = ${calendarId}::uuid
+          AND l.date = ${toDate(day)}::date
+        GROUP BY l.class_id, mt.id`,
+    );
+    return rows.map((row) => ({
+      classId: row.class_id,
+      mealTypeId: row.meal_type_id,
+      attendees: row.attendees,
+    }));
   }
 
   private countByMealType(
