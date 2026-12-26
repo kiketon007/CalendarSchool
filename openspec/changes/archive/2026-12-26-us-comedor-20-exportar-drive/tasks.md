@@ -71,6 +71,6 @@
 
 ## 12. Despliegue y comprobación en producción
 
-- [ ] 12.1 Abrir la PR con los grupos 0–11 y, tras integrarla la persona usuaria, verificar el despliegue automático y el smoke test
-- [ ] 12.2 Con la API de Sheets habilitada, la persona usuaria conecta la cuenta del colegio en producción y exporta un día real; comprobar la hoja y una segunda exportación en la misma hoja
-- [ ] 12.3 Documentar en `reports/<fecha>-step-12-production-drive-export.md`
+- [x] 12.1 Abrir la PR con los grupos 0–11 y, tras integrarla la persona usuaria, verificar el despliegue automático y el smoke test
+- [x] 12.2 Con la API de Sheets habilitada, la persona usuaria conecta la cuenta del colegio en producción y exporta un día real; comprobar la hoja y una segunda exportación en la misma hoja
+- [x] 12.3 Documentar en `reports/<fecha>-step-12-production-drive-export.md`
