@@ -5,7 +5,12 @@ import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
 import es from '../i18n/es.json';
 import i18n from '../i18n/i18n';
+import {
+  diningDriveExportService,
+  type DiningDriveExportOutcome,
+} from '../services/diningDriveExportService';
 import { diningReportsService, type DiningReport } from '../services/diningReportsService';
+import { googleDriveService, type GoogleDriveOutcome } from '../services/googleDriveService';
 import { sessionService } from '../services/sessionService';
 import { SessionProvider } from '../session/SessionProvider';
 import {
@@ -25,6 +30,37 @@ import { DiningReportPage } from './DiningReportPage';
 vi.mock('../utils/download', () => ({ downloadFile: vi.fn() }));
 
 const texts = es.dining.report;
+const drive = texts.drive;
+
+const connected: GoogleDriveOutcome = {
+  status: 'loaded',
+  connection: {
+    status: 'CONNECTED',
+    accountEmail: 'colegio@example.com',
+    folder: { id: 'folder-1', name: 'Comedor' },
+    connectedAt: '2026-12-25T10:00:00.000Z',
+  },
+};
+
+/** La conexión con un estado dado (sin cuenta ni carpeta salvo `CONNECTED`). */
+function connectionOutcome(
+  status: 'NOT_CONFIGURED' | 'DISCONNECTED' | 'INVALID',
+): GoogleDriveOutcome {
+  return {
+    status: 'loaded',
+    connection: { status, accountEmail: null, folder: null, connectedAt: null },
+  };
+}
+
+const exportedDay: DiningDriveExportOutcome = {
+  status: 'exported',
+  export: {
+    date: '2026-11-12',
+    spreadsheetUrl: 'https://docs.google.com/spreadsheets/d/sheet-1/edit',
+    rowCount: 2,
+    createdSpreadsheet: true,
+  },
+};
 
 /** El informe de un rango: los mismos días del informe de ejemplo que caen dentro. */
 function rangeOf(from: string, to: string, overrides: Partial<DiningReport> = {}): DiningReport {
@@ -77,6 +113,8 @@ describe('DiningReportPage', () => {
   let get: MockInstance<typeof diningReportsService.get>;
   let getClassList: MockInstance<typeof diningReportsService.getClassList>;
   let getClassMonth: MockInstance<typeof diningReportsService.getClassMonth>;
+  let getConnection: MockInstance<typeof googleDriveService.get>;
+  let exportDay: MockInstance<typeof diningDriveExportService.exportDay>;
   let media: MatchMediaControl;
 
   beforeEach(() => {
@@ -97,10 +135,16 @@ describe('DiningReportPage', () => {
     getClassList.mockResolvedValue({ status: 'loaded', classList: classListOf() });
     getClassMonth = vi.spyOn(diningReportsService, 'getClassMonth');
     getClassMonth.mockResolvedValue({ status: 'loaded', classMonth: classMonthOf() });
+    getConnection = vi.spyOn(googleDriveService, 'get');
+    getConnection.mockResolvedValue(connected);
+    exportDay = vi.spyOn(diningDriveExportService, 'exportDay');
+    exportDay.mockResolvedValue(exportedDay);
     vi.mocked(downloadFile).mockReset();
   });
 
   afterEach(async () => {
+    getConnection.mockRestore();
+    exportDay.mockRestore();
     media.restore();
     refresh.mockRestore();
     get.mockRestore();
@@ -322,6 +366,182 @@ describe('DiningReportPage', () => {
       await screen.findByTestId('dining-report-attendees');
 
       expect(screen.queryByRole('button', { name: /Ver alumnos de/u })).toBeNull();
+    });
+  });
+
+  describe('export to Google Drive', () => {
+    const driveButton = () => screen.findByRole('button', { name: drive.button });
+
+    it('shows «Exportar a Google Drive» next to «Exportar a HTML» in the day tab, with its hint', async () => {
+      renderPage('?vista=dia&fecha=2026-11-12');
+
+      const button = await driveButton();
+      expect(button).toBeEnabled();
+      expect(button).toHaveAccessibleDescription(drive.hint);
+      expect(screen.getByRole('button', { name: texts.export.button })).toBeEnabled();
+      expect(button.parentElement?.parentElement).toBe(
+        screen.getByRole('button', { name: texts.export.button }).parentElement,
+      );
+    });
+
+    it('is not in the month and calendar tabs', async () => {
+      renderPage('?vista=mes&mes=2026-11');
+      await screen.findByRole('button', { name: texts.export.button });
+
+      expect(screen.queryByRole('button', { name: drive.button })).not.toBeInTheDocument();
+    });
+
+    it('is not in the calendar tab', async () => {
+      renderPage('?vista=calendario');
+      await screen.findByRole('button', { name: texts.export.button });
+
+      expect(screen.queryByRole('button', { name: drive.button })).not.toBeInTheDocument();
+    });
+
+    it('reads the connection once, also with StrictMode, and not again when the day changes', async () => {
+      renderPage('?vista=dia&fecha=2026-11-12', true);
+      await driveButton();
+
+      fireEvent.change(screen.getByLabelText(texts.dayLabel), { target: { value: '2026-11-09' } });
+      await waitFor(() => {
+        expect(screen.getByLabelText(texts.dayLabel)).toHaveValue('2026-11-09');
+      });
+
+      expect(getConnection).toHaveBeenCalledTimes(1);
+    });
+
+    it('is not shown while the connection is being read', async () => {
+      getConnection.mockReturnValue(new Promise(() => undefined));
+      renderPage('?vista=dia&fecha=2026-11-12');
+
+      expect(await screen.findByRole('button', { name: texts.export.button })).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: drive.button })).not.toBeInTheDocument();
+    });
+
+    it('is not shown when the deployment has no Google', async () => {
+      getConnection.mockResolvedValue(connectionOutcome('NOT_CONFIGURED'));
+      renderPage('?vista=dia&fecha=2026-11-12');
+      await screen.findByRole('button', { name: texts.export.button });
+
+      await waitFor(() => {
+        expect(getConnection).toHaveBeenCalled();
+      });
+      expect(screen.queryByRole('button', { name: drive.button })).not.toBeInTheDocument();
+    });
+
+    it.each<[string, GoogleDriveOutcome]>([
+      ['not connected', connectionOutcome('DISCONNECTED')],
+      [
+        'connected without a folder',
+        {
+          status: 'loaded',
+          connection: { ...connected.connection, folder: null },
+        },
+      ],
+    ])('is disabled with the text and the link when %s', async (_name, outcome) => {
+      getConnection.mockResolvedValue(outcome);
+      renderPage('?vista=dia&fecha=2026-11-12');
+
+      expect(await driveButton()).toBeDisabled();
+      expect(screen.getByRole('link', { name: 'Configuración' })).toHaveAttribute(
+        'href',
+        '/configuracion',
+      );
+      expect(screen.getByText(/Conecta Google Drive en/u)).toBeInTheDocument();
+    });
+
+    it('is disabled with the message when the connection is no longer valid', async () => {
+      getConnection.mockResolvedValue(connectionOutcome('INVALID'));
+      renderPage('?vista=dia&fecha=2026-11-12');
+
+      expect(await driveButton()).toBeDisabled();
+      expect(screen.getByText(/La conexión con Google ya no es válida/u)).toBeInTheDocument();
+    });
+
+    it('stays enabled when the connection cannot be read: the export decides', async () => {
+      getConnection.mockResolvedValue({ status: 'unavailable' });
+      renderPage('?vista=dia&fecha=2026-11-12');
+
+      expect(await driveButton()).toBeEnabled();
+    });
+
+    it('is disabled on a day without dining', async () => {
+      renderPage('?vista=dia&fecha=2026-11-14');
+
+      expect(await driveButton()).toBeDisabled();
+    });
+
+    it('exports the day that is shown and announces it with the link to the sheet', async () => {
+      const user = userEvent.setup();
+      renderPage('?vista=dia&fecha=2026-11-12');
+
+      await user.click(await driveButton());
+
+      expect(exportDay).toHaveBeenCalledExactlyOnceWith(
+        expect.any(Function),
+        ACTIVE_ID,
+        '2026-11-12',
+      );
+      const status = await within(screen.getByTestId('dining-drive-export')).findByRole('status');
+      expect(status).toHaveTextContent('Informe del 12/11/2026 exportado a Google Drive');
+      expect(within(status).getByRole('link', { name: drive.openSheet })).toHaveAttribute(
+        'href',
+        'https://docs.google.com/spreadsheets/d/sheet-1/edit',
+      );
+    });
+
+    it('removes the notice when another day is chosen and exports that one next', async () => {
+      const user = userEvent.setup();
+      renderPage('?vista=dia&fecha=2026-11-12');
+      await user.click(await driveButton());
+      await within(screen.getByTestId('dining-drive-export')).findByRole('status');
+
+      fireEvent.change(screen.getByLabelText(texts.dayLabel), { target: { value: '2026-11-09' } });
+
+      await waitFor(() => {
+        expect(screen.getByLabelText(texts.dayLabel)).toHaveValue('2026-11-09');
+      });
+      await waitFor(() => {
+        expect(
+          within(screen.getByTestId('dining-drive-export')).queryByRole('status'),
+        ).not.toBeInTheDocument();
+      });
+      expect(screen.queryByText(drive.openSheet)).not.toBeInTheDocument();
+      await user.click(await driveButton());
+      expect(exportDay).toHaveBeenLastCalledWith(expect.any(Function), ACTIVE_ID, '2026-11-09');
+    });
+
+    it('disables the button for good when Google rejects the permission while exporting', async () => {
+      exportDay.mockResolvedValue({ status: 'connectionInvalid' });
+      const user = userEvent.setup();
+      renderPage('?vista=dia&fecha=2026-11-12');
+
+      await user.click(await driveButton());
+
+      await waitFor(() => {
+        expect(screen.getByRole('button', { name: drive.button })).toBeDisabled();
+      });
+      expect(screen.getAllByText(/La conexión con Google ya no es válida/u).length).toBeGreaterThan(
+        0,
+      );
+    });
+
+    it('treats a 403 like the rest of the report', async () => {
+      exportDay.mockResolvedValue({ status: 'forbidden' });
+      const user = userEvent.setup();
+      renderPage('?vista=dia&fecha=2026-11-12');
+
+      await user.click(await driveButton());
+
+      expect(await screen.findByRole('alert')).toHaveTextContent(texts.forbidden);
+    });
+
+    it('stays side by side without overflowing at 360 px, with no accessibility violations', async () => {
+      media.setWidth(360);
+      const { container } = renderPage('?vista=dia&fecha=2026-11-12');
+      await driveButton();
+
+      expect(await wcagViolations(container)).toEqual([]);
     });
   });
 

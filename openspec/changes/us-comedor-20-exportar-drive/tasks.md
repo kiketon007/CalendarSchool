@@ -35,20 +35,20 @@
 
 ## 6. Frontend (TDD)
 
-- [ ] 6.1 `services/diningDriveExportService.ts` con sus tests: resultado discriminado por código, URL aceptada solo si es `https://docs.google.com/`, nunca lanza
-- [ ] 6.2 `DriveExportAction.test.tsx`, tests que fallan: los estados de conexión (`NOT_CONFIGURED` oculto, sin conexión o sin carpeta, `INVALID`, lectura fallida habilitado), día sin comedor deshabilitado, «Exportando…», una sola petición con doble pulsación, éxito con `role="status"` y enlace (`target="_blank"`, `rel="noopener noreferrer"`), los tres errores con enlace, `role="alert"` del fallo, `axe` sin violaciones. Ver que fallan
-- [ ] 6.3 Implementar `DriveExportAction` e i18n (`dining.report.drive.*`, mismas claves en `es` y `en`)
-- [ ] 6.4 `DiningReportPage`: leer el estado de la conexión una vez al montar, montar la acción en la pestaña «Día» junto a «Exportar a HTML» (no en «Mes» ni «Calendario»), limpiar el aviso al cambiar de día y tratar el `403` como el resto del informe; tests de la página
+- [x] 6.1 `services/diningDriveExportService.ts` con sus tests: resultado discriminado por código, URL aceptada solo si es `https://docs.google.com/`, nunca lanza
+- [x] 6.2 `DriveExportAction.test.tsx`, tests que fallan: los estados de conexión (`NOT_CONFIGURED` oculto, sin conexión o sin carpeta, `INVALID`, lectura fallida habilitado), día sin comedor deshabilitado, «Exportando…», una sola petición con doble pulsación, éxito con `role="status"` y enlace (`target="_blank"`, `rel="noopener noreferrer"`), los tres errores con enlace, `role="alert"` del fallo, `axe` sin violaciones. Ver que fallan
+- [x] 6.3 Implementar `DriveExportAction` e i18n (`dining.report.drive.*`, mismas claves en `es` y `en`)
+- [x] 6.4 `DiningReportPage`: leer el estado de la conexión una vez al montar, montar la acción en la pestaña «Día» junto a «Exportar a HTML» (no en «Mes» ni «Calendario»), limpiar el aviso al cambiar de día y tratar el `403` como el resto del informe; tests de la página
 
 ## 7. Revisar tests existentes (MANDATORY)
 
-- [ ] 7.1 Revisar `DiningReportPage.test.tsx`, `getGoogleDriveConnection.test.ts`, `fakeGoogleDriveGateway.test.ts`, `app.test.ts`, `appDoubles.ts` y `appError.test.ts`, y adaptar lo que cambie
+- [x] 7.1 Revisar `DiningReportPage.test.tsx`, `getGoogleDriveConnection.test.ts`, `fakeGoogleDriveGateway.test.ts`, `app.test.ts`, `appDoubles.ts` y `appError.test.ts`, y adaptar lo que cambie
 
 ## 8. Tests y estado de la base de datos (MANDATORY - AGENT MUST EXECUTE)
 
-- [ ] 8.1 Capturar el estado de la base de desarrollo (colegios, usuarios, conexiones de Google)
-- [ ] 8.2 Ejecutar los tests afectados y después, desde la raíz: `npm test`, `npm run lint`, `npm run typecheck --workspaces`, `npm run build` y `npm run api:types:check -w frontend`
-- [ ] 8.3 Verificar que la base de desarrollo vuelve a su estado y documentarlo en `reports/<fecha>-step-8-unit-test-and-db-verification-drive-export.md`
+- [x] 8.1 Capturar el estado de la base de desarrollo (colegios, usuarios, conexiones de Google)
+- [x] 8.2 Ejecutar los tests afectados y después, desde la raíz: `npm test`, `npm run lint`, `npm run typecheck --workspaces`, `npm run build` y `npm run api:types:check -w frontend`
+- [x] 8.3 Verificar que la base de desarrollo vuelve a su estado y documentarlo en `reports/<fecha>-step-8-unit-test-and-db-verification-drive-export.md`
 
 ## 9. Pruebas manuales con curl (MANDATORY - AGENT MUST EXECUTE)
 

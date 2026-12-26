@@ -64,3 +64,9 @@ export function formatIsoDate(date: string, locale: string): string {
     new Date(`${date}T00:00:00Z`),
   );
 }
+
+/** Una fecha `AAAA-MM-DD` como `DD/MM/AAAA`, igual en todos los idiomas: es la que escribe la hoja de Google. */
+export function formatNumericDate(date: string): string {
+  const [year, month, day] = date.split('-');
+  return `${day ?? ''}/${month ?? ''}/${year ?? ''}`;
+}

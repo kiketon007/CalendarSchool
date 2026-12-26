@@ -13,6 +13,7 @@ import {
 import { DiningClassStudents } from '../components/DiningClassStudents';
 import { DiningDayStatus } from '../components/DiningDayStatus';
 import { DiningReportMonths } from '../components/DiningReportMonths';
+import { DriveExportAction, type DriveConnectionState } from '../components/DriveExportAction';
 import { MealTypeChip } from '../components/MealTypeChip';
 import { PageHeader } from '../components/PageHeader';
 import { useMediaQuery } from '../hooks/useMediaQuery';
@@ -21,6 +22,7 @@ import {
   type DiningReport,
   type DiningReportOutcome,
 } from '../services/diningReportsService';
+import { googleDriveService, type GoogleDriveOutcome } from '../services/googleDriveService';
 import { useSession } from '../session/SessionProvider';
 import { diningReportFile } from '../utils/diningReportExport';
 import {
@@ -44,6 +46,32 @@ type Shown =
   | { status: 'loading' }
   | { status: 'failed'; kind: FailureKind }
   | { status: 'loaded'; report: DiningReport };
+
+/**
+ * Qué se ve de «Exportar a Google Drive» (US-COMEDOR-20) según lo que dijo `GET /api/google-drive` al abrir la
+ * página: nada mientras se lee o si el despliegue no tiene Google (`NOT_CONFIGURED`), el botón deshabilitado
+ * con su aviso sin conexión (o sin carpeta) o con la conexión no válida, y el botón habilitado con la conexión
+ * lista o si la lectura falló (entonces decide la exportación).
+ */
+function driveStateOf(
+  outcome: GoogleDriveOutcome | undefined,
+  invalidated: boolean,
+): DriveConnectionState | undefined {
+  if (outcome === undefined) {
+    return undefined;
+  }
+  if (outcome.status !== 'loaded') {
+    return invalidated ? 'invalid' : 'ready';
+  }
+  const { status, folder } = outcome.connection;
+  if (status === 'NOT_CONFIGURED') {
+    return undefined;
+  }
+  if (status === 'INVALID' || invalidated) {
+    return 'invalid';
+  }
+  return status === 'CONNECTED' && folder !== null ? 'ready' : 'needsConnection';
+}
 
 function failureOf(outcome: DiningReportOutcome): FailureKind | null {
   switch (outcome.status) {
@@ -82,6 +110,9 @@ export function DiningReportPage() {
   const mounted = useRef(false);
   const requestedFull = useRef<string | undefined>(undefined);
   const requestedRange = useRef<string | undefined>(undefined);
+  const requestedDrive = useRef(false);
+  const [drive, setDrive] = useState<GoogleDriveOutcome | undefined>(undefined);
+  const [driveInvalidated, setDriveInvalidated] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [full, setFull] = useState<Shown>({ status: 'loading' });
   const [ranged, setRanged] = useState<{ key: string; shown: Shown } | undefined>(undefined);
@@ -92,6 +123,20 @@ export function DiningReportPage() {
       mounted.current = false;
     };
   }, []);
+
+  // La conexión con Google Drive, una sola vez al abrir la página (también con `StrictMode`): decide si se ve
+  // «Exportar a Google Drive» y si está habilitado.
+  useEffect(() => {
+    if (requestedDrive.current) {
+      return;
+    }
+    requestedDrive.current = true;
+    void googleDriveService.get(authorizedFetch).then((outcome) => {
+      if (mounted.current) {
+        setDrive(outcome);
+      }
+    });
+  }, [authorizedFetch]);
 
   // El informe del calendario completo: el periodo, el «hoy» del servidor y la pestaña «Calendario».
   useEffect(() => {
@@ -328,6 +373,13 @@ export function DiningReportPage() {
               euros={euros}
               date={date}
               onExport={exportReport}
+              drive={driveStateOf(drive, driveInvalidated)}
+              onDriveInvalid={() => {
+                setDriveInvalidated(true);
+              }}
+              onForbidden={() => {
+                setFull({ status: 'failed', kind: 'forbidden' });
+              }}
             />
           )}
         </>
@@ -348,6 +400,10 @@ interface ReportBodyProps {
   euros: (cents: number) => string;
   date: (value: string) => string;
   onExport: () => void;
+  /** La conexión con Google Drive para «Exportar a Google Drive» (solo en «Día»); sin valor, no se ve. */
+  drive: DriveConnectionState | undefined;
+  onDriveInvalid: () => void;
+  onForbidden: () => void;
 }
 
 function ReportBody({
@@ -359,6 +415,9 @@ function ReportBody({
   euros,
   date,
   onExport,
+  drive,
+  onDriveInvalid,
+  onForbidden,
 }: ReportBodyProps) {
   const { t } = useTranslation();
   const { totals } = report;
@@ -551,9 +610,22 @@ function ReportBody({
               )}
             </ul>
           </div>
-          <Button variant="outline-primary" onClick={onExport}>
-            {t('dining.report.export.button')}
-          </Button>
+          <div className="d-flex flex-wrap align-items-start gap-2 mw-100">
+            <Button variant="outline-primary" className="cs-dining-action" onClick={onExport}>
+              {t('dining.report.export.button')}
+            </Button>
+            {single && drive !== undefined && (
+              <DriveExportAction
+                key={report.days[0]?.date ?? report.from}
+                calendarId={report.calendar.id}
+                day={report.days[0]?.date ?? report.from}
+                hasDining={report.days.length > 0}
+                connection={drive}
+                onInvalid={onDriveInvalid}
+                onForbidden={onForbidden}
+              />
+            )}
+          </div>
         </div>
       </section>
 
