@@ -52,22 +52,22 @@
 
 ## 9. Pruebas manuales con curl (MANDATORY - AGENT MUST EXECUTE)
 
-- [ ] 9.1 Arrancar el backend local con la base de test en :3011 sin variables de Google (pasarela falsa) y preparar un colegio con un `ADMIN`, un `MEMBER`, un calendario de comedor, clases, tipos de comida y una lista de un día
-- [ ] 9.2 Comprobar con `curl`: sin conexión → `409 GOOGLE_DRIVE_NOT_CONNECTED`; conectar; exportar → `200` con `createdSpreadsheet: true`; repetir → `false` y la misma URL; sábado → `400 NOT_ALLOWED`; fuera del periodo → `OUT_OF_RANGE`; `MEMBER` → `403`; sin token → `401`; `fake-revoked` → `409 GOOGLE_DRIVE_CONNECTION_INVALID`; en el log, ni nombres ni ids de Google
-- [ ] 9.3 Con el cliente real de `backend/.env`: conectar una cuenta real en :3011, exportar un día, abrir la hoja en el navegador (la persona usuaria confirma el contenido), exportar otro día, enviar la hoja a la papelera y exportar (se crea otra) y desconectar
-- [ ] 9.4 Parar el backend y comprobar que el puerto queda libre; documentar en `reports/<fecha>-step-9-curl-manual-testing-drive-export.md`, sin tokens, ids ni emails
+- [x] 9.1 Arrancar el backend local con la base de test en :3011 sin variables de Google (pasarela falsa) y preparar un colegio con un `ADMIN`, un `MEMBER`, un calendario de comedor, clases, tipos de comida y una lista de un día
+- [x] 9.2 Comprobar con `curl`: sin conexión → `409 GOOGLE_DRIVE_NOT_CONNECTED`; conectar; exportar → `200` con `createdSpreadsheet: true`; repetir → `false` y la misma URL; sábado → `400 NOT_ALLOWED`; fuera del periodo → `OUT_OF_RANGE`; `MEMBER` → `403`; sin token → `401`; `fake-revoked` → `409 GOOGLE_DRIVE_CONNECTION_INVALID`; en el log, ni nombres ni ids de Google
+- [x] 9.3 Con el cliente real de `backend/.env`: conectar una cuenta real en :3011, exportar un día, abrir la hoja en el navegador (la persona usuaria confirma el contenido), exportar otro día, enviar la hoja a la papelera y exportar (se crea otra) y desconectar
+- [x] 9.4 Parar el backend y comprobar que el puerto queda libre; documentar en `reports/<fecha>-step-9-curl-manual-testing-drive-export.md`, sin tokens, ids ni emails
 
 ## 10. E2E con Cypress (MANDATORY - AGENT MUST EXECUTE)
 
-- [ ] 10.1 Spec del informe del comedor: conectar con la pasarela falsa, exportar un día con lista y ver la confirmación con «Abrir la hoja», exportar otro día con el mismo enlace, el botón deshabilitado con aviso y enlace sin conexión, y la pestaña «Día» a 360 px sin desplazamiento horizontal ni violaciones de `axe`
-- [ ] 10.2 Ejecutar en modo headless la spec y después `npm run test:e2e` completo (en segundo plano con un límite de 1 h)
-- [ ] 10.3 Documentar en `reports/<fecha>-step-10-e2e-cypress-drive-export.md`
+- [x] 10.1 Spec del informe del comedor: conectar con la pasarela falsa, exportar un día con lista y ver la confirmación con «Abrir la hoja», exportar otro día con el mismo enlace, el botón deshabilitado con aviso y enlace sin conexión, y la pestaña «Día» a 360 px sin desplazamiento horizontal ni violaciones de `axe`
+- [x] 10.2 Ejecutar en modo headless la spec y después `npm run test:e2e` completo (en segundo plano con un límite de 1 h)
+- [x] 10.3 Documentar en `reports/<fecha>-step-10-e2e-cypress-drive-export.md`
 
 ## 11. Documentación (MANDATORY)
 
-- [ ] 11.1 `docs/User_Stories_MVP.md` (estado), `CLAUDE.md` (línea de Google Drive y del comedor) y `docs/Modelo_de_Datos/MODELO_DATOS.md` (uso de `spreadsheet_id`)
-- [ ] 11.2 Aplicar la skill `update-docs`: `backend/CLAUDE.md` (exportación, pasarela ampliada, plazo conjunto y compara y sustituye), `frontend/CLAUDE.md` (acción de la pestaña «Día»), `docs/arquitectura/ARQUITECTURA_COMPLETA.md` (API de Sheets) y `docs/despliegue/PUESTA_EN_MARCHA.md` (habilitar la API de Google Sheets)
-- [ ] 11.3 Volver a Sonnet en `.claude/settings.json` para implementar, ejecutar `graphify update .` y `openspec validate us-comedor-20-exportar-drive --strict`
+- [x] 11.1 `docs/User_Stories_MVP.md` (estado), `CLAUDE.md` (línea de Google Drive y del comedor) y `docs/Modelo_de_Datos/MODELO_DATOS.md` (uso de `spreadsheet_id`)
+- [x] 11.2 Aplicar la skill `update-docs`: `backend/CLAUDE.md` (exportación, pasarela ampliada, plazo conjunto y compara y sustituye), `frontend/CLAUDE.md` (acción de la pestaña «Día»), `docs/arquitectura/ARQUITECTURA_COMPLETA.md` (API de Sheets) y `docs/despliegue/PUESTA_EN_MARCHA.md` (habilitar la API de Google Sheets)
+- [x] 11.3 Volver a Sonnet en `.claude/settings.json` para implementar, ejecutar `graphify update .` y `openspec validate us-comedor-20-exportar-drive --strict`
 
 ## 12. Despliegue y comprobación en producción
 

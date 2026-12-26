@@ -576,7 +576,7 @@ Conexión del colegio con la cuenta de Google que guardará sus informes (US-CON
 | `account_email` | VARCHAR(320) | NOT NULL | Cuenta de Google conectada (dato personal: solo se muestra al `ADMIN`, nunca se registra en el log) |
 | `refresh_token_ciphertext` | BYTEA | NOT NULL | Token de renovación cifrado con AES-256-GCM (`GOOGLE_TOKEN_ENCRYPTION_KEY`): nunca en claro |
 | `folder_id`, `folder_name` | VARCHAR(100), VARCHAR(300) | NULL | Carpeta de destino elegida en la autorización; nulas si no se eligió |
-| `spreadsheet_id` | VARCHAR(100) | NULL | Hoja reutilizable de los informes (la rellenará US-COMEDOR-20) |
+| `spreadsheet_id` | VARCHAR(100) | NULL | Hoja de cálculo de Google del comedor que reutiliza la exportación del informe de un día (US-COMEDOR-20): nula hasta la primera exportación; se sustituye con un compara-y-sustituye (`UPDATE … WHERE spreadsheet_id IS NOT DISTINCT FROM …`) si falta o está en la papelera, y se olvida al volver a conectar la cuenta o cambiar de carpeta |
 | `invalid_at` | TIMESTAMPTZ | NULL | Cuándo se detectó que Google había revocado el permiso (estado `INVALID`) |
 | `connected_by_id` | UUID | NULL, FK → `users.id` `ON DELETE SET NULL` | Quién conectó |
 | `connected_at`, `updated_at` | TIMESTAMPTZ | NOT NULL | |
